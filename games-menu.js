@@ -2,7 +2,7 @@
 const PARTY_GAMES = [
   {
     name: "TriviaPulse",
-    file: "index.html", // Change to "index.html" if you renamed it
+    file: "index.html",
     icon: "⚡",
     desc: "Fast-paced live multiplayer trivia with speed scoring."
   },
@@ -11,6 +11,12 @@ const PARTY_GAMES = [
     file: "draw_and_bluff.html",
     icon: "🎨",
     desc: "Draw weird prompts, write fake answers, and fool your friends."
+  },
+  {
+    name: "ClosestBid",
+    file: "closestbid.html",
+    icon: "🏷️",
+    desc: "Guess the price — closest without going over wins! First to 3."
   }
 ];
 
