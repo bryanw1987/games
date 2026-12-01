@@ -113,4 +113,61 @@ window.PARTY_GAMES = [
     <div id="gm-modal">
       <div class="gm-header">
         <h2>🎮 Switch Game</h2>
-        <button class="gm-close" aria-label="Close">&
+        <button class="gm-close" aria-label="Close">&times;</button>
+      </div>
+      <div class="gm-list">
+        ${window.PARTY_GAMES.map(g => {
+          const isCurrent = currentFile.toLowerCase() === g.file.toLowerCase();
+          return `
+            <a class="gm-card ${isCurrent ? "active" : ""}" href="./${g.file}">
+              <div class="gm-icon">${g.icon}</div>
+              <div>
+                <div class="gm-title">
+                  ${g.name}
+                  ${isCurrent ? '<span class="gm-badge">Playing</span>' : ""}
+                </div>
+                <div class="gm-desc">${g.desc}</div>
+              </div>
+            </a>
+          `;
+        }).join("")}
+      </div>
+      <a class="gm-hub-link" href="./index.html">🏠 Back to Bryan Games Hub</a>
+    </div>
+  `;
+
+  document.body.appendChild(bar);
+  document.body.appendChild(overlay);
+
+  bar.querySelector("#gm-fab").addEventListener("click", () => overlay.classList.add("open"));
+  overlay.querySelector(".gm-close").addEventListener("click", () => overlay.classList.remove("open"));
+  overlay.addEventListener("click", (e) => {
+    if (e.target === overlay) overlay.classList.remove("open");
+  });
+
+  // 3. Auto-hide when not on the game's home screen
+  function updateMenuVisibility() {
+    const homeEl = document.querySelector("#view-home, #screen-home, #home-view, #home-screen, [data-view='home']");
+    if (!homeEl) return;
+
+    const isHomeVisible =
+      !homeEl.classList.contains("hidden") &&
+      window.getComputedStyle(homeEl).display !== "none";
+
+    bar.style.display = isHomeVisible ? "flex" : "none";
+    if (!isHomeVisible) overlay.classList.remove("open");
+  }
+
+  updateMenuVisibility();
+  const observer = new MutationObserver(updateMenuVisibility);
+  observer.observe(document.body, {
+    attributes: true,
+    subtree: true,
+    attributeFilter: ["class", "style"]
+  });
+
+  window.setGamesMenuVisible = (show) => {
+    bar.style.display = show ? "flex" : "none";
+    if (!show) overlay.classList.remove("open");
+  };
+})();
