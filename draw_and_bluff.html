@@ -1,1957 +1,1611 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Draw & Bluff — Live Party Drawing Game</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Outfit & Inter -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800;900&display=swap" rel="stylesheet">
-    <!-- QRCode.js for scannable lobby QR codes -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SketchBluff — Draw, Bluff &amp; Fool Your Friends</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1c2842;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --pink: #ec4899;
+      --accent: #f59e0b;
+      --green: #22c55e;
+      --red: #ef4444;
+      --cyan: #38bdf8;
+    }
 
-    <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            background: radial-gradient(circle at top center, #2e1065 0%, #0f172a 58%, #070b14 100%);
-            min-height: 100vh;
-            color: #f8fafc;
-            overflow-x: hidden;
-        }
-        h1, h2, h3, .font-display {
-            font-family: 'Outfit', sans-serif;
-        }
-        .glass-card {
-            background: rgba(30, 41, 59, 0.74);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            border: 1px solid rgba(255, 255, 255, 0.11);
-            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.55);
-        }
-        .btn-primary {
-            background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%);
-            transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
-        }
-        .btn-primary:hover:not(:disabled) {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 25px -5px rgba(236, 72, 153, 0.5);
-            filter: brightness(1.08);
-        }
-        .btn-primary:active:not(:disabled) {
-            transform: translateY(0);
-        }
-        .btn-secondary {
-            background: linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%);
-            transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
-        }
-        .btn-secondary:hover:not(:disabled) {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 25px -5px rgba(59, 130, 246, 0.5);
-            filter: brightness(1.08);
-        }
-        .draw-canvas {
-            touch-action: none;
-            cursor: crosshair;
-            background: #ffffff;
-            border-radius: 1rem;
-            box-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.6);
-        }
-        .swatch-btn {
-            transition: transform 0.12s ease, box-shadow 0.12s ease;
-        }
-        .swatch-btn.active {
-            transform: scale(1.18);
-            box-shadow: 0 0 0 3px #ffffff, 0 0 0 5px #ec4899;
-        }
-        .size-btn.active {
-            background: rgba(236, 72, 153, 0.3);
-            border-color: #ec4899;
-            color: #ffffff;
-        }
-        .vote-card {
-            transition: transform 0.12s ease, border-color 0.2s ease, background 0.2s ease;
-        }
-        .vote-card:hover:not(:disabled) {
-            transform: translateY(-2px);
-            border-color: rgba(236, 72, 153, 0.7);
-            background: rgba(51, 65, 85, 0.9);
-        }
-        @keyframes popIn {
-            0% { transform: scale(0.6); opacity: 0; }
-            75% { transform: scale(1.05); opacity: 1; }
-            100% { transform: scale(1); opacity: 1; }
-        }
-        .animate-pop {
-            animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
-        }
-        #qrcode img, #qrcode canvas {
-            margin: 0 auto;
-            border-radius: 12px;
-        }
-        ::-webkit-scrollbar { width: 8px; height: 8px; }
-        ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.6); }
-        ::-webkit-scrollbar-thumb { background: rgba(236, 72, 153, 0.5); border-radius: 999px; }
-        ::-webkit-scrollbar-thumb:hover { background: rgba(236, 72, 153, 0.8); }
-    </style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #2e1065 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      padding-bottom: 90px;
+    }
+
+    .hidden { display: none !important; }
+    .container { width: 100%; max-width: 780px; margin: 0 auto; }
+
+    /* Topbar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      background: rgba(19, 28, 49, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      backdrop-filter: blur(10px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      font-size: 1.2rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--pink), var(--primary));
+      color: #fff;
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .room-pill {
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Cards & Controls */
+    .card {
+      background: rgba(19, 28, 49, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.4);
+      margin-bottom: 16px;
+    }
+
+    h1 { font-size: 2rem; font-weight: 900; margin-bottom: 8px; }
+    h2 { font-size: 1.35rem; font-weight: 800; margin-bottom: 12px; }
+    h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 8px; }
+    p.sub { color: var(--muted); font-size: 0.95rem; line-height: 1.45; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 20px;
+      border-radius: 14px;
+      border: none;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    .btn-primary { background: linear-gradient(135deg, var(--primary), #8b5cf6); }
+    .btn-pink { background: linear-gradient(135deg, var(--pink), #f43f5e); }
+    .btn-green { background: linear-gradient(135deg, #16a34a, var(--green)); }
+    .btn-amber { background: linear-gradient(135deg, var(--accent), #ea580c); }
+    .btn-ghost { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 8px 13px; font-size: 0.86rem; border-radius: 10px; }
+    .btn-block { width: 100%; }
+
+    input, select {
+      width: 100%;
+      padding: 13px 15px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 600;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--pink); }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .mt-12 { margin-top: 12px; }
+    .mt-16 { margin-top: 16px; }
+    .mt-20 { margin-top: 20px; }
+
+    /* Error & Toast */
+    #error-banner {
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid var(--red);
+      color: #fecaca;
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.92rem;
+    }
+
+    #toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      border: 1px solid var(--pink);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      z-index: 10000;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Lobby */
+    .join-code-big {
+      font-size: 2.6rem;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      color: var(--accent);
+      text-align: center;
+      margin: 6px 0;
+    }
+
+    .qr-wrap {
+      display: flex;
+      background: #fff;
+      padding: 12px;
+      border-radius: 16px;
+      width: fit-content;
+      margin: 12px auto;
+    }
+    .qr-wrap img { width: 170px; height: 170px; display: block; }
+
+    .player-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .chip.host { border-color: var(--accent); color: #fde68a; }
+    .chip.done { border-color: var(--green); color: #86efac; }
+
+    /* Timer */
+    .timer-wrap { margin-bottom: 14px; }
+    .timer-meta { display: flex; justify-content: space-between; font-size: 0.9rem; font-weight: 700; margin-bottom: 6px; }
+    .timer-track { width: 100%; height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+    .timer-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--green), var(--accent)); transition: width 0.2s linear; }
+    .timer-fill.danger { background: linear-gradient(90deg, #f97316, var(--red)); }
+
+    /* Drawing Canvas */
+    .prompt-banner {
+      text-align: center;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(236, 72, 153, 0.2), rgba(99, 102, 241, 0.2));
+      border: 1px solid rgba(236, 72, 153, 0.45);
+      margin-bottom: 14px;
+    }
+    .prompt-banner .lbl { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: #f9a8d4; font-weight: 800; }
+    .prompt-banner .txt { font-size: 1.4rem; font-weight: 900; margin-top: 4px; }
+
+    .canvas-wrap {
+      display: flex;
+      justify-content: center;
+      margin: 10px 0;
+    }
+
+    #draw-canvas {
+      background: #ffffff;
+      border-radius: 16px;
+      border: 3px solid rgba(255, 255, 255, 0.2);
+      width: 100%;
+      max-width: 400px;
+      aspect-ratio: 1 / 1;
+      touch-action: none;
+      cursor: crosshair;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+    }
+
+    .palette {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .color-dot {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 3px solid transparent;
+      cursor: pointer;
+      transition: transform 0.12s;
+    }
+    .color-dot.active { border-color: #fff; transform: scale(1.18); box-shadow: 0 0 0 2px var(--pink); }
+
+    .art-display {
+      display: block;
+      width: 100%;
+      max-width: 360px;
+      aspect-ratio: 1 / 1;
+      margin: 10px auto 16px;
+      background: #fff;
+      border-radius: 16px;
+      border: 3px solid rgba(255, 255, 255, 0.18);
+      object-fit: contain;
+    }
+
+    /* Voting & Reveal Cards */
+    .options-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+
+    .vote-btn {
+      width: 100%;
+      text-align: left;
+      padding: 15px 18px;
+      border-radius: 14px;
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      color: var(--text);
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    }
+    .vote-btn:hover:not(:disabled) { border-color: var(--pink); background: rgba(236, 72, 153, 0.12); }
+    .vote-btn.selected { border-color: var(--green); background: rgba(34, 197, 94, 0.18); }
+    .vote-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .reveal-card {
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+    }
+    .reveal-card.real { border-color: var(--green); background: rgba(34, 197, 94, 0.14); }
+    .reveal-card.decoy { border-color: var(--cyan); background: rgba(56, 189, 248, 0.12); }
+
+    .reveal-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .reveal-text { font-size: 1.1rem; font-weight: 800; }
+    .tag {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .tag-real { background: var(--green); color: #052e16; }
+    .tag-bluff { background: var(--pink); color: #fff; }
+    .tag-decoy { background: var(--cyan); color: #082f49; }
+
+    .voters-line { margin-top: 8px; font-size: 0.88rem; color: var(--muted); }
+    .voters-line strong { color: var(--text); }
+
+    /* Standings */
+    .standings-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .standing-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface-2);
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-weight: 700;
+    }
+    .standing-row.champ { border-color: var(--accent); background: rgba(245, 158, 11, 0.16); }
+
+    .custom-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface-2);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      margin-top: 6px;
+    }
+  </style>
 </head>
-<body class="antialiased selection:bg-pink-500 selection:text-white">
+<body>
+  <div id="toast" class="hidden"></div>
 
-    <!-- Top Navigation Bar -->
-    <header class="w-full border-b border-white/10 bg-slate-950/65 backdrop-blur-md sticky top-0 z-40">
-        <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-                <button id="nav-home-btn" type="button" class="flex items-center gap-2.5 group focus:outline-none">
-                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-pink-500 via-fuchsia-500 to-amber-400 flex items-center justify-center shadow-lg shadow-pink-500/30 group-hover:scale-105 transition">
-                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
-                        </svg>
-                    </div>
-                    <span class="font-display font-extrabold text-xl tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white to-pink-200">
-                        Draw &amp; Bluff
-                    </span>
-                </button>
-
-                <a href="index.html" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white transition">
-                    <span>←</span>
-                    <span>Back to Trivia</span>
-                </a>
-            </div>
-
-            <div class="flex items-center gap-2.5">
-                <a href="trivia_game.html" class="sm:hidden text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-slate-300">
-                    ← Trivia
-                </a>
-                <div id="connection-badge" class="flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-slate-800/80 border border-white/10 text-slate-300">
-                    <span id="connection-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-                    <span id="connection-text">Connecting...</span>
-                </div>
-                <button id="header-leave-btn" type="button" class="hidden text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/30 hover:bg-rose-500/30 transition">
-                    Leave
-                </button>
-            </div>
-        </div>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <span>🎨 SketchBluff</span>
+        <span class="badge">Draw &amp; Fool</span>
+      </div>
+      <div id="header-room" class="room-pill hidden">
+        <span>ROOM: <strong id="header-code">------</strong></span>
+        <button id="btn-leave-top" class="btn btn-ghost btn-sm" style="padding:4px 10px;">Leave</button>
+      </div>
     </header>
 
-    <!-- Dismissible Firebase Error Banner -->
-    <div id="error-banner" class="hidden max-w-5xl mx-auto px-4 pt-4">
-        <div class="rounded-2xl bg-rose-950/90 border border-rose-500/50 p-4 flex items-start justify-between gap-4 shadow-xl">
-            <div class="space-y-1">
-                <p id="error-banner-title" class="font-display font-bold text-rose-200 text-sm">Connection Error</p>
-                <p id="error-banner-detail" class="text-xs sm:text-sm text-rose-100/90"></p>
-            </div>
-            <button id="error-banner-close" type="button" class="shrink-0 px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/40 text-rose-200 text-xs font-bold">
-                Dismiss
-            </button>
-        </div>
+    <div id="error-banner" class="hidden">
+      <span id="error-text"></span>
+      <button id="btn-close-error" class="btn btn-ghost btn-sm">Dismiss</button>
     </div>
 
-    <!-- Main App Container -->
-    <main class="max-w-5xl mx-auto px-4 py-6 sm:py-10 min-h-[calc(100vh-64px)] flex flex-col justify-center">
+    <!-- ==================== VIEW: HOME ==================== -->
+    <section id="view-home">
+      <div class="card" style="text-align:center; padding: 30px 24px;">
+        <div style="font-size: 3rem; margin-bottom: 6px;">🎨🤥</div>
+        <h1>SketchBluff</h1>
+        <p class="sub" style="max-width: 540px; margin: 0 auto;">
+          Draw a weird secret prompt, write convincing fake titles for everyone else's art, and spot the real prompt — watch out for sneaky House Decoys!
+        </p>
+      </div>
 
-        <!-- ==================== VIEW 1: HOME SCREEN ==================== -->
-        <section id="view-home" class="w-full max-w-3xl mx-auto text-center space-y-8">
-            <div class="space-y-3">
-                <span class="inline-block px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-pink-500/20 text-pink-300 border border-pink-400/30">
-                    Multiplayer Party Drawing Game
-                </span>
-                <h1 class="font-display text-4xl sm:text-6xl font-black tracking-tight text-white leading-tight">
-                    Sketch Weird Stuff. <br>
-                    <span class="bg-clip-text text-transparent bg-gradient-to-r from-pink-400 via-amber-300 to-cyan-300">
-                        Fool Your Friends.
-                    </span>
-                </h1>
-                <p class="text-slate-300 text-base sm:text-lg max-w-xl mx-auto">
-                    Everyone gets a secret prompt to draw. Then write fake titles for each masterpiece and vote on which one is real!
-                </p>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-2">
-                <!-- Join Card -->
-                <div class="glass-card rounded-3xl p-6 sm:p-8 flex flex-col items-center text-center space-y-4 hover:border-cyan-400/40 transition">
-                    <div class="w-16 h-16 rounded-2xl bg-cyan-500/20 border border-cyan-400/30 flex items-center justify-center text-cyan-300">
-                        <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
-                        </svg>
-                    </div>
-                    <div>
-                        <h2 class="font-display text-2xl font-bold text-white">Join a Game</h2>
-                        <p class="text-sm text-slate-400 mt-1">Enter a 6-character room code or scan the host's QR code.</p>
-                    </div>
-                    <button id="btn-go-join" type="button" class="btn-secondary w-full py-3.5 px-6 rounded-2xl font-bold text-white text-lg shadow-lg">
-                        Join as Player
-                    </button>
-                </div>
-
-                <!-- Host Card -->
-                <div class="glass-card rounded-3xl p-6 sm:p-8 flex flex-col items-center text-center space-y-4 hover:border-pink-400/40 transition">
-                    <div class="w-16 h-16 rounded-2xl bg-pink-500/20 border border-pink-400/30 flex items-center justify-center text-pink-300">
-                        <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
-                        </svg>
-                    </div>
-                    <div>
-                        <h2 class="font-display text-2xl font-bold text-white">Host a Game</h2>
-                        <p class="text-sm text-slate-400 mt-1">Pick built-in or custom prompts, set timers, and launch a live room.</p>
-                    </div>
-                    <button id="btn-go-host" type="button" class="btn-primary w-full py-3.5 px-6 rounded-2xl font-bold text-white text-lg shadow-lg">
-                        Host a Game
-                    </button>
-                </div>
-            </div>
-        </section>
-
-        <!-- ==================== VIEW 2: PLAYER JOIN SCREEN ==================== -->
-        <section id="view-join" class="hidden w-full max-w-md mx-auto">
-            <div class="glass-card rounded-3xl p-6 sm:p-8 space-y-6">
-                <div class="text-center space-y-1">
-                    <h2 class="font-display text-3xl font-extrabold text-white">Join Draw &amp; Bluff</h2>
-                    <p class="text-sm text-slate-400">Enter the room code and your screen name</p>
-                </div>
-
-                <form id="form-join-game" class="space-y-4">
-                    <div>
-                        <label for="input-join-code" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Room Code</label>
-                        <input id="input-join-code" type="text" maxlength="6" placeholder="e.g. D4W8K2" autocomplete="off" required
-                            class="w-full px-4 py-3.5 rounded-2xl bg-slate-900/80 border border-white/15 text-center font-display text-2xl font-black tracking-widest uppercase text-white placeholder-slate-600 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/30">
-                    </div>
-
-                    <div>
-                        <label for="input-player-name" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Screen Name</label>
-                        <input id="input-player-name" type="text" maxlength="20" placeholder="Enter your nickname" autocomplete="off" required
-                            class="w-full px-4 py-3.5 rounded-2xl bg-slate-900/80 border border-white/15 text-white text-lg font-semibold placeholder-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/30">
-                    </div>
-
-                    <button type="submit" id="btn-submit-join" class="btn-secondary w-full py-4 rounded-2xl font-bold text-lg text-white shadow-lg">
-                        Enter Lobby
-                    </button>
-                </form>
-
-                <button id="btn-join-back" type="button" class="w-full py-2 text-sm font-semibold text-slate-400 hover:text-white transition">
-                    ← Back to Home
-                </button>
-            </div>
-        </section>
-
-        <!-- ==================== VIEW 3: HOST SETUP SCREEN ==================== -->
-        <section id="view-host-setup" class="hidden w-full max-w-2xl mx-auto space-y-6">
-            <div class="flex items-center justify-between">
-                <div>
-                    <h2 class="font-display text-3xl font-extrabold text-white">Game Setup</h2>
-                    <p class="text-slate-400 text-sm">Configure prompts and timers before opening your lobby.</p>
-                </div>
-                <button id="btn-setup-back" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-semibold transition">
-                    Back
-                </button>
-            </div>
-
-            <div class="glass-card rounded-3xl p-6 sm:p-8 space-y-6">
-                <!-- Prompt Source -->
-                <div class="space-y-3">
-                    <label class="block text-xs font-bold uppercase tracking-wider text-pink-300">Prompt Source</label>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5" id="prompt-mode-group">
-                        <button type="button" data-mode="builtin" class="prompt-mode-btn px-4 py-3 rounded-2xl border border-pink-400 bg-pink-500/25 text-white font-bold text-sm transition">
-                            Built-in Deck (65+)
-                        </button>
-                        <button type="button" data-mode="mix" class="prompt-mode-btn px-4 py-3 rounded-2xl border border-white/15 bg-slate-900/70 text-slate-300 hover:text-white font-bold text-sm transition">
-                            Mix Both
-                        </button>
-                        <button type="button" data-mode="custom" class="prompt-mode-btn px-4 py-3 rounded-2xl border border-white/15 bg-slate-900/70 text-slate-300 hover:text-white font-bold text-sm transition">
-                            Custom Only
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Custom Prompts Input -->
-                <div id="custom-prompts-wrapper" class="hidden space-y-2">
-                    <div class="flex items-center justify-between">
-                        <label for="input-custom-prompts" class="block text-xs font-bold uppercase tracking-wider text-cyan-300">
-                            Custom Prompts (one per line)
-                        </label>
-                        <span id="custom-prompt-count" class="text-xs font-semibold text-slate-400">0 prompts</span>
-                    </div>
-                    <textarea id="input-custom-prompts" rows="5" placeholder="A dog riding a skateboard&#10;Grandma winning a boxing match&#10;A robot baking a birthday cake"
-                        class="w-full px-4 py-3 rounded-2xl bg-slate-900/90 border border-white/15 text-white text-sm placeholder-slate-500 focus:outline-none focus:border-cyan-400"></textarea>
-                </div>
-
-                <!-- Timers -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div class="bg-slate-900/60 border border-white/10 rounded-2xl p-4 space-y-2">
-                        <div class="flex justify-between items-center">
-                            <label for="input-draw-time" class="text-xs font-bold uppercase tracking-wider text-slate-300">Draw Time</label>
-                            <span id="label-draw-time" class="font-display font-bold text-amber-300">60s</span>
-                        </div>
-                        <input id="input-draw-time" type="range" min="30" max="120" step="10" value="60" class="w-full accent-pink-500">
-                    </div>
-                    <div class="bg-slate-900/60 border border-white/10 rounded-2xl p-4 space-y-2">
-                        <div class="flex justify-between items-center">
-                            <label for="input-bluff-time" class="text-xs font-bold uppercase tracking-wider text-slate-300">Bluff Time</label>
-                            <span id="label-bluff-time" class="font-display font-bold text-cyan-300">30s</span>
-                        </div>
-                        <input id="input-bluff-time" type="range" min="15" max="60" step="5" value="30" class="w-full accent-cyan-400">
-                    </div>
-                </div>
-
-                <button id="btn-create-lobby" type="button" class="btn-primary w-full py-4 rounded-2xl font-display font-extrabold text-xl text-white shadow-xl">
-                    Open Game Lobby 🎨
-                </button>
-            </div>
-        </section>
-
-        <!-- ==================== VIEW 4: LOBBY ==================== -->
-        <section id="view-lobby" class="hidden w-full space-y-6">
-            <div class="glass-card rounded-3xl p-6 sm:p-8">
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                    <div class="lg:col-span-7 space-y-5 text-center lg:text-left">
-                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-bold uppercase tracking-wider">
-                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-                            Draw &amp; Bluff Lobby
-                        </div>
-
-                        <div class="bg-slate-950/70 border border-white/10 rounded-2xl p-5 inline-block w-full sm:w-auto">
-                            <p class="text-xs font-bold uppercase tracking-widest text-pink-300 mb-1">Room Code</p>
-                            <div class="flex items-center justify-center lg:justify-start gap-4">
-                                <span id="lobby-join-code" class="font-display text-5xl sm:text-6xl font-black tracking-widest text-white select-all">------</span>
-                                <button id="btn-copy-link" type="button" class="px-3.5 py-2 rounded-xl bg-pink-500/20 hover:bg-pink-500/35 text-pink-200 border border-pink-400/30 text-xs font-bold transition">
-                                    Copy Link
-                                </button>
-                            </div>
-                        </div>
-
-                        <div id="host-lobby-controls" class="hidden space-y-2 pt-1">
-                            <button id="btn-start-game" type="button" class="btn-primary w-full sm:w-auto px-10 py-4 rounded-2xl font-display font-extrabold text-xl text-white shadow-xl">
-                                Start Drawing! 🚀
-                            </button>
-                            <p id="lobby-start-hint" class="text-xs text-slate-400">Best with 3+ players. Solo test mode works with 1 player.</p>
-                        </div>
-
-                        <div id="player-lobby-status" class="hidden pt-2">
-                            <div class="inline-flex items-center gap-3 px-5 py-3 rounded-2xl bg-cyan-500/20 border border-cyan-400/30 text-cyan-100 font-semibold">
-                                <svg class="w-5 h-5 animate-spin text-cyan-300" fill="none" viewBox="0 0 24 24">
-                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-                                </svg>
-                                <span>You're in! Waiting for the host to start...</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- QR Code -->
-                    <div class="lg:col-span-5 flex flex-col items-center justify-center bg-white/5 rounded-3xl p-6 border border-white/10">
-                        <div id="qrcode" class="bg-white p-3 rounded-2xl shadow-lg min-w-[170px] min-h-[170px] flex items-center justify-center text-slate-900 text-xs font-bold text-center"></div>
-                        <p class="text-xs text-slate-300 font-medium mt-3 text-center">Scan to join on your phone</p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Players List -->
-            <div class="glass-card rounded-3xl p-6 space-y-4">
-                <h3 class="font-display text-xl font-bold text-white flex items-center gap-2">
-                    Players Joined
-                    <span id="lobby-player-count" class="px-2.5 py-0.5 rounded-full bg-pink-500/30 text-pink-200 text-sm">0</span>
-                </h3>
-                <div id="lobby-players-grid" class="flex flex-wrap gap-2.5"></div>
-            </div>
-        </section>
-
-        <!-- ==================== VIEW 5: PHASE 1 — DRAWING ==================== -->
-        <section id="view-drawing" class="hidden w-full space-y-5">
-            <!-- Top Timer Bar -->
-            <div class="glass-card rounded-2xl p-4 space-y-2">
-                <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider">
-                    <span class="text-pink-300">Phase 1: Draw Your Secret Prompt</span>
-                    <span id="draw-timer-text" class="font-display text-base text-amber-300">60s</span>
-                </div>
-                <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden">
-                    <div id="draw-timer-bar" class="h-full rounded-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 transition-all duration-100" style="width: 100%;"></div>
-                </div>
-            </div>
-
-            <!-- HOST DRAWING PROGRESS VIEW -->
-            <div id="drawing-host-panel" class="hidden glass-card rounded-3xl p-8 text-center space-y-6">
-                <div class="text-5xl">🎨</div>
-                <div class="space-y-1">
-                    <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-white">Artists at Work!</h2>
-                    <p id="host-draw-progress-text" class="text-lg font-bold text-cyan-300">0 / 0 players finished drawing</p>
-                </div>
-                <div id="host-draw-status-grid" class="flex flex-wrap justify-center gap-2.5 max-w-2xl mx-auto"></div>
-                <div class="pt-2">
-                    <button id="btn-force-after-draw" type="button" class="px-6 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-slate-200 font-bold text-sm transition">
-                        Force Next Phase →
-                    </button>
-                </div>
-            </div>
-
-            <!-- PLAYER DRAWING CANVAS VIEW -->
-            <div id="drawing-player-panel" class="hidden max-w-xl mx-auto space-y-4">
-                <div class="glass-card rounded-2xl p-4 text-center border-pink-400/30">
-                    <p class="text-[11px] font-bold uppercase tracking-widest text-pink-300">Your Secret Prompt</p>
-                    <h2 id="player-secret-prompt" class="font-display text-xl sm:text-2xl font-extrabold text-white mt-0.5">...</h2>
-                </div>
-
-                <!-- Submitted Waiting State -->
-                <div id="player-draw-submitted" class="hidden glass-card rounded-3xl p-8 text-center space-y-4 animate-pop">
-                    <div class="text-5xl">✅</div>
-                    <h3 class="font-display text-2xl font-bold text-white">Masterpiece Submitted!</h3>
-                    <p class="text-slate-300 text-sm">Waiting for the other players to finish drawing...</p>
-                </div>
-
-                <!-- Active Canvas + Tools -->
-                <div id="player-canvas-area" class="space-y-3">
-                    <div class="w-full max-w-[420px] mx-auto aspect-square">
-                        <canvas id="draw-canvas" width="400" height="400" class="draw-canvas w-full h-full block"></canvas>
-                    </div>
-
-                    <!-- Color Palette & Tools -->
-                    <div class="glass-card rounded-2xl p-3.5 space-y-3">
-                        <div id="color-palette" class="flex flex-wrap items-center justify-center gap-2.5">
-                            <!-- 8 Color Swatches -->
-                        </div>
-                        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
-                            <div class="flex items-center gap-1.5" id="brush-sizes">
-                                <button type="button" data-size="4" class="size-btn px-3 py-1.5 rounded-xl border border-white/15 text-xs font-bold text-slate-300">S</button>
-                                <button type="button" data-size="9" class="size-btn active px-3 py-1.5 rounded-xl border border-white/15 text-xs font-bold text-slate-300">M</button>
-                                <button type="button" data-size="18" class="size-btn px-3 py-1.5 rounded-xl border border-white/15 text-xs font-bold text-slate-300">L</button>
-                            </div>
-                            <div class="flex items-center gap-1.5">
-                                <button id="btn-tool-eraser" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-xs font-bold text-slate-200 transition">
-                                    Eraser
-                                </button>
-                                <button id="btn-tool-undo" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-xs font-bold text-slate-200 transition">
-                                    Undo
-                                </button>
-                                <button id="btn-tool-clear" type="button" class="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/30 text-xs font-bold text-rose-200 transition">
-                                    Clear
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <button id="btn-submit-drawing" type="button" class="btn-primary w-full py-4 rounded-2xl font-display font-extrabold text-lg text-white shadow-xl">
-                        Submit Drawing ✓
-                    </button>
-                </div>
-            </div>
-        </section>
-
-        <!-- ==================== VIEW 6: PHASES 2, 3, 4 — BLUFF / VOTE / REVEAL ==================== -->
-        <section id="view-round" class="hidden w-full max-w-3xl mx-auto space-y-5">
-            <!-- Round HUD & Timer -->
-            <div class="glass-card rounded-2xl p-4 space-y-2">
-                <div class="flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider">
-                    <span id="round-phase-label" class="text-cyan-300">Drawing 1 of 4 — Bluff Phase</span>
-                    <span id="round-timer-text" class="font-display text-base text-amber-300">30s</span>
-                </div>
-                <div id="round-timer-bar-wrap" class="w-full h-3 bg-slate-800 rounded-full overflow-hidden">
-                    <div id="round-timer-bar" class="h-full rounded-full bg-gradient-to-r from-cyan-400 via-amber-400 to-rose-500 transition-all duration-100" style="width: 100%;"></div>
-                </div>
-            </div>
-
-            <!-- Current Drawing Showcase -->
-            <div class="glass-card rounded-3xl p-4 sm:p-6 flex flex-col items-center space-y-3">
-                <div class="w-full max-w-[360px] aspect-square bg-white rounded-2xl overflow-hidden shadow-2xl border-4 border-white/20 flex items-center justify-center">
-                    <img id="round-drawing-img" src="" alt="Player drawing" class="w-full h-full object-contain">
-                </div>
-                <p id="round-artist-credit" class="hidden text-xs font-bold uppercase tracking-wider text-pink-300"></p>
-            </div>
-
-            <!-- PHASE 2: BLUFFING PANEL -->
-            <div id="panel-bluffing" class="hidden glass-card rounded-3xl p-6 space-y-4 text-center">
-                <!-- Artist Waiting -->
-                <div id="bluff-artist-msg" class="hidden space-y-2 py-2">
-                    <p class="text-3xl">🎨</p>
-                    <h3 class="font-display text-2xl font-bold text-white">This is YOUR masterpiece!</h3>
-                    <p class="text-slate-300 text-sm">Sit tight while everyone else tries to guess (or bluff) what you drew...</p>
-                </div>
-
-                <!-- Host Progress -->
-                <div id="bluff-host-panel" class="hidden space-y-4">
-                    <h3 class="font-display text-2xl font-bold text-white">What on earth is this?</h3>
-                    <p id="bluff-host-count" class="text-cyan-300 font-bold">0 / 0 bluffs submitted</p>
-                    <button id="btn-force-after-bluff" type="button" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-xs font-bold text-slate-200 transition">
-                        Force Voting Phase →
-                    </button>
-                </div>
-
-                <!-- Non-Artist Input -->
-                <form id="form-submit-bluff" class="hidden space-y-3 max-w-md mx-auto">
-                    <h3 class="font-display text-xl font-bold text-white">Write a believable title!</h3>
-                    <p class="text-xs text-slate-400">Guess the real prompt, or write a funny fake to fool other players.</p>
-                    <input id="input-bluff-text" type="text" maxlength="60" placeholder="Type your prompt..." autocomplete="off" required
-                        class="w-full px-4 py-3.5 rounded-2xl bg-slate-900/90 border border-white/15 text-white font-semibold placeholder-slate-500 focus:outline-none focus:border-cyan-400">
-                    <button type="submit" class="btn-secondary w-full py-3.5 rounded-2xl font-bold text-white text-base shadow-lg">
-                        Submit Bluff
-                    </button>
-                </form>
-
-                <!-- Bluff Submitted -->
-                <div id="bluff-submitted-msg" class="hidden py-2 space-y-1">
-                    <p class="text-emerald-300 font-bold text-lg">✓ Bluff locked in!</p>
-                    <p class="text-slate-400 text-xs">Waiting for everyone else to submit...</p>
-                </div>
-            </div>
-
-            <!-- PHASE 3: VOTING PANEL -->
-            <div id="panel-voting" class="hidden glass-card rounded-3xl p-6 space-y-4 text-center">
-                <h3 id="vote-heading" class="font-display text-2xl font-bold text-white">Pick the REAL Prompt!</h3>
-                <p id="vote-status-msg" class="text-sm text-slate-300"></p>
-                <div id="vote-options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left"></div>
-                <div id="vote-host-controls" class="hidden pt-2 space-y-2">
-                    <p id="vote-host-count" class="text-cyan-300 font-bold text-sm">0 / 0 votes cast</p>
-                    <button id="btn-force-after-vote" type="button" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-xs font-bold text-slate-200 transition">
-                        Reveal Answers →
-                    </button>
-                </div>
-            </div>
-
-            <!-- PHASE 4: REVEAL & SCORING PANEL -->
-            <div id="panel-reveal" class="hidden space-y-5">
-                <div class="glass-card rounded-3xl p-6 space-y-3">
-                    <h3 class="font-display text-2xl font-bold text-white text-center">The Truth Revealed!</h3>
-                    <div id="reveal-options-list" class="space-y-3"></div>
-                </div>
-
-                <!-- Host Next Button -->
-                <div id="reveal-host-controls" class="hidden flex justify-center">
-                    <button id="btn-next-round" type="button" class="btn-primary px-10 py-4 rounded-2xl font-display font-extrabold text-xl text-white shadow-xl">
-                        Next Drawing →
-                    </button>
-                </div>
-
-                <!-- Mini Leaderboard -->
-                <div class="glass-card rounded-3xl p-6 space-y-3">
-                    <h4 class="font-display text-lg font-bold text-slate-300 uppercase tracking-wider text-center">Standings</h4>
-                    <div id="reveal-leaderboard" class="space-y-2 max-w-md mx-auto"></div>
-                </div>
-            </div>
-        </section>
-
-        <!-- ==================== VIEW 7: PHASE 5 — FINAL PODIUM ==================== -->
-        <section id="view-finished" class="hidden w-full max-w-3xl mx-auto space-y-8 text-center">
-            <div class="space-y-2">
-                <span class="inline-block px-4 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 text-xs font-bold uppercase tracking-widest">
-                    Game Over
-                </span>
-                <h2 class="font-display text-4xl sm:text-5xl font-black text-white">Final Podium 🏆</h2>
-            </div>
-
-            <div id="podium-container" class="grid grid-cols-3 gap-3 sm:gap-5 items-end pt-4 max-w-xl mx-auto"></div>
-
-            <div class="glass-card rounded-3xl p-6 space-y-3 text-left">
-                <h3 class="font-display text-lg font-bold text-slate-300 uppercase tracking-wider text-center mb-2">Full Standings</h3>
-                <div id="final-standings-list" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
-            </div>
-
-            <div class="flex flex-wrap justify-center gap-3">
-                <button id="btn-copy-summary" type="button" class="px-6 py-3.5 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/35 text-emerald-100 font-bold transition">
-                    📋 Copy Text Summary
-                </button>
-                <button id="btn-play-again" type="button" class="btn-primary px-8 py-3.5 rounded-2xl font-bold text-white shadow-lg">
-                    Play Again
-                </button>
-                <button id="btn-end-home" type="button" class="px-6 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold border border-white/10 transition">
-                    Home
-                </button>
-            </div>
-        </section>
-
-    </main>
-
-    <!-- Toast Container -->
-    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
-
-    <!-- Custom Confirm Modal -->
-    <div id="custom-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="glass-card rounded-3xl p-6 max-w-sm w-full space-y-5 animate-pop">
-            <h3 id="modal-title" class="font-display text-xl font-bold text-white">Confirm</h3>
-            <p id="modal-message" class="text-slate-300 text-sm">Are you sure?</p>
-            <div class="flex justify-end gap-3">
-                <button id="modal-cancel-btn" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-semibold">Cancel</button>
-                <button id="modal-confirm-btn" type="button" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold">Confirm</button>
-            </div>
+      <div class="grid-2">
+        <div class="card">
+          <h2>🎤 Host a New Game</h2>
+          <p class="sub">Create a room, share the QR code, and customize timers or prompts.</p>
+          <div class="mt-16">
+            <label for="host-name-input">Your Screen Name</label>
+            <input id="host-name-input" type="text" maxlength="18" placeholder="e.g. Bryan" />
+          </div>
+          <button id="btn-host-game" class="btn btn-pink btn-block mt-16">Create Game Room</button>
         </div>
-    </div>
 
-    <!-- ==================== APPLICATION LOGIC & FIREBASE (v11.6.1) ==================== -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import {
-            getFirestore,
-            doc,
-            getDoc,
-            setDoc,
-            updateDoc,
-            collection,
-            onSnapshot
-        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        <div class="card">
+          <h2>🎟️ Join a Game</h2>
+          <p class="sub">Enter the 6-letter room code or scan the host's QR code.</p>
+          <div class="mt-16">
+            <label for="join-code-input">Room Code</label>
+            <input id="join-code-input" type="text" maxlength="6" placeholder="ABCDEF" style="text-transform:uppercase; letter-spacing:0.15em;" />
+          </div>
+          <div class="mt-12">
+            <label for="join-name-input">Your Screen Name</label>
+            <input id="join-name-input" type="text" maxlength="18" placeholder="Your name" />
+          </div>
+          <button id="btn-join-game" class="btn btn-primary btn-block mt-16">Join Room</button>
+        </div>
+      </div>
+    </section>
 
-        // =========================================================================
-        // 1. FIREBASE CONFIG & PATHS
-        // =========================================================================
-        const fallbackFirebaseConfig = {
-            apiKey: "AIzaSyAdZ5auDDA3El1UReu52GcMv88L7MVjyM4",
-            authDomain: "bwtrivia.firebaseapp.com",
-            projectId: "bwtrivia",
-            storageBucket: "bwtrivia.firebasestorage.app",
-            messagingSenderId: "905208729759",
-            appId: "1:905208729759:web:07633ff00736c3a387d2aa",
-            measurementId: "G-QKW9L9WHMZ"
-        };
+    <!-- ==================== VIEW: LOBBY ==================== -->
+    <section id="view-lobby" class="hidden">
+      <div class="card" style="text-align:center;">
+        <p class="sub" style="text-transform:uppercase; font-weight:800; letter-spacing:0.08em;">Join Code</p>
+        <div id="lobby-code" class="join-code-big">------</div>
+        <div class="qr-wrap">
+          <img id="lobby-qr" alt="Scan to join SketchBluff" />
+        </div>
+        <div class="row" style="justify-content:center; margin-top:8px;">
+          <button id="btn-copy-link" class="btn btn-ghost btn-sm">📋 Copy Join Link</button>
+        </div>
+      </div>
 
-        const isPreviewEnv = typeof __firebase_config !== 'undefined';
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'drawbluff-default';
-        const firebaseConfig = isPreviewEnv ? JSON.parse(__firebase_config) : fallbackFirebaseConfig;
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <h2>Players (<span id="lobby-player-count">0</span>)</h2>
+          <span class="sub" id="lobby-round-rule" style="font-weight:700; color:#f9a8d4;">2 Rounds (≤5 players)</span>
+        </div>
+        <div id="lobby-players" class="player-chips"></div>
+      </div>
 
-        let app = null;
-        let auth = null;
-        let db = null;
+      <div id="host-lobby-controls" class="card hidden">
+        <h2>⚙️ Game Settings</h2>
+        <div class="grid-3 mt-12">
+          <div>
+            <label for="setting-draw-sec">Draw Time</label>
+            <select id="setting-draw-sec">
+              <option value="90">90 Seconds</option>
+              <option value="120" selected>120 Seconds (Default)</option>
+              <option value="150">150 Seconds</option>
+            </select>
+          </div>
+          <div>
+            <label for="setting-bluff-sec">Bluff Time</label>
+            <select id="setting-bluff-sec">
+              <option value="30">30 Seconds</option>
+              <option value="40" selected>40 Seconds (Default)</option>
+              <option value="60">60 Seconds</option>
+            </select>
+          </div>
+          <div>
+            <label for="setting-decoys">🤖 House Decoys</label>
+            <select id="setting-decoys">
+              <option value="auto" selected>Auto (2 if ≤4p, 1 if 5+p)</option>
+              <option value="2">Always 2 Decoys</option>
+              <option value="1">Always 1 Decoy</option>
+              <option value="0">Off (Players Only)</option>
+            </select>
+          </div>
+        </div>
 
-        try {
-            app = initializeApp(firebaseConfig);
-            auth = getAuth(app);
-            db = getFirestore(app);
-        } catch (err) {
-            console.error('Firebase init error:', err);
+        <details class="mt-16" style="background:var(--surface-2); padding:12px 14px; border-radius:12px; border:1px solid var(--border);">
+          <summary style="cursor:pointer; font-weight:700;">➕ Add Custom Prompts (Optional)</summary>
+          <p class="sub mt-12">Mix your own inside jokes into the 70+ built-in prompts.</p>
+          <div class="row mt-12">
+            <input id="custom-prompt-input" type="text" maxlength="60" placeholder="e.g. A raccoon stealing a slice of pizza" style="flex:1;" />
+            <button id="btn-add-prompt" class="btn btn-ghost btn-sm" type="button">Add</button>
+          </div>
+          <div id="custom-prompts-list" class="mt-12"></div>
+        </details>
+
+        <button id="btn-start-game" class="btn btn-green btn-block mt-20">🚀 Start SketchBluff</button>
+      </div>
+
+      <div id="guest-lobby-wait" class="card hidden" style="text-align:center;">
+        <h3>Waiting for the host to start...</h3>
+        <p class="sub" id="guest-lobby-summary">120s draw • 40s bluff • House Decoys active</p>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: DRAWING ==================== -->
+    <section id="view-drawing" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+          <span class="chip" id="draw-round-badge">Round 1 of 2</span>
+          <span class="sub" id="draw-progress-text" style="font-weight:700;">0 / 0 submitted</span>
+        </div>
+
+        <div class="timer-wrap">
+          <div class="timer-meta">
+            <span>🎨 Draw Your Secret Prompt</span>
+            <span id="draw-timer-text">120s</span>
+          </div>
+          <div class="timer-track"><div id="draw-timer-fill" class="timer-fill"></div></div>
+        </div>
+
+        <div class="prompt-banner">
+          <div class="lbl">Your Secret Prompt</div>
+          <div id="my-secret-prompt" class="txt">Loading...</div>
+        </div>
+
+        <div id="draw-workspace">
+          <div class="canvas-wrap">
+            <canvas id="draw-canvas" width="400" height="400"></canvas>
+          </div>
+
+          <div class="palette" id="color-palette"></div>
+
+          <div class="row" style="justify-content:center; margin-bottom:14px;">
+            <button class="btn btn-ghost btn-sm" data-size="4">Small</button>
+            <button class="btn btn-primary btn-sm" data-size="9">Medium</button>
+            <button class="btn btn-ghost btn-sm" data-size="18">Thick</button>
+            <button id="btn-eraser" class="btn btn-ghost btn-sm">🧽 Eraser</button>
+            <button id="btn-undo" class="btn btn-ghost btn-sm">↩️ Undo</button>
+            <button id="btn-clear" class="btn btn-ghost btn-sm">🗑️ Clear</button>
+          </div>
+
+          <button id="btn-submit-drawing" class="btn btn-green btn-block">✅ Submit Drawing</button>
+        </div>
+
+        <div id="draw-waiting" class="hidden" style="text-align:center; padding: 24px 10px;">
+          <div style="font-size:2.5rem; margin-bottom:8px;">✅</div>
+          <h3>Drawing Submitted!</h3>
+          <p class="sub">Waiting for the rest of the artists to finish...</p>
+          <div id="draw-status-chips" class="player-chips" style="justify-content:center; margin-top:14px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: BLUFFING ==================== -->
+    <section id="view-bluffing" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+          <span class="chip" id="bluff-round-badge">Round 1 • Drawing 1 of 4</span>
+          <span class="sub" id="bluff-progress-text" style="font-weight:700;">0 / 0 bluffs in</span>
+        </div>
+
+        <div class="timer-wrap">
+          <div class="timer-meta">
+            <span>🤥 Write a Convincing Fake Prompt</span>
+            <span id="bluff-timer-text">40s</span>
+          </div>
+          <div class="timer-track"><div id="bluff-timer-fill" class="timer-fill"></div></div>
+        </div>
+
+        <img id="bluff-art-img" class="art-display" alt="Player drawing" />
+
+        <div id="bluff-artist-msg" class="hidden" style="text-align:center; padding:12px;">
+          <h3>🎨 That's Your Masterpiece!</h3>
+          <p class="sub">Sit tight while everyone else tries to guess (or fake) your prompt.</p>
+        </div>
+
+        <div id="bluff-input-box" class="hidden">
+          <label for="bluff-text-input">What is this supposed to be?</label>
+          <div class="row">
+            <input id="bluff-text-input" type="text" maxlength="60" placeholder="Type a believable fake prompt..." style="flex:1;" />
+            <button id="btn-submit-bluff" class="btn btn-pink">Submit Bluff</button>
+          </div>
+        </div>
+
+        <div id="bluff-submitted-msg" class="hidden" style="text-align:center; padding:12px;">
+          <h3>✅ Bluff Locked In!</h3>
+          <p class="sub">Waiting for the remaining players...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: VOTING ==================== -->
+    <section id="view-voting" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+          <span class="chip" id="vote-round-badge">Vote for the Real Prompt</span>
+          <span class="sub" id="vote-progress-text" style="font-weight:700;">0 / 0 voted</span>
+        </div>
+
+        <img id="vote-art-img" class="art-display" alt="Player drawing" />
+
+        <div id="vote-artist-msg" class="hidden" style="text-align:center; padding:8px 0 12px;">
+          <h3>🎨 You're the Artist!</h3>
+          <p class="sub">Watch everyone try to spot your real prompt (and avoid the House Decoys).</p>
+        </div>
+
+        <div id="vote-options-list" class="options-list"></div>
+
+        <div id="host-force-reveal-wrap" class="mt-16 hidden">
+          <button id="btn-force-reveal" class="btn btn-ghost btn-sm btn-block">⏭️ Reveal Answers Now</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: REVEAL ==================== -->
+    <section id="view-reveal" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+          <span class="chip" id="reveal-round-badge">Results</span>
+          <span class="sub" id="reveal-artist-label" style="font-weight:700;">Artist: —</span>
+        </div>
+
+        <img id="reveal-art-img" class="art-display" alt="Player drawing" style="max-width:260px;" />
+
+        <div id="reveal-results-list" class="options-list"></div>
+
+        <div id="host-reveal-next" class="mt-20 hidden">
+          <button id="btn-next-step" class="btn btn-primary btn-block">➡️ Next Drawing</button>
+        </div>
+        <p id="guest-reveal-wait" class="sub mt-16 hidden" style="text-align:center;">
+          Waiting for host to continue...
+        </p>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: FINISHED ==================== -->
+    <section id="view-finished" class="hidden">
+      <div class="card" style="text-align:center;">
+        <div style="font-size:4rem;">🏆</div>
+        <h1 id="champ-headline">Champion!</h1>
+        <p id="champ-sub" class="sub"></p>
+
+        <div id="final-standings" class="standings-list mt-20"></div>
+
+        <div class="row mt-20" style="justify-content:center;">
+          <button id="btn-play-again" class="btn btn-green hidden">🔄 Play Again (Same Room)</button>
+          <button id="btn-back-home" class="btn btn-ghost">🏠 Back to SketchBluff Home</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot,
+      collection, query, where, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAdZ5auDDA3El1UReu52GcMv88L7MVjyM4",
+      authDomain: "bwtrivia.firebaseapp.com",
+      projectId: "bwtrivia",
+      storageBucket: "bwtrivia.firebasestorage.app",
+      messagingSenderId: "905208729759",
+      appId: "1:905208729759:web:07633ff00736c3a387d2aa",
+      measurementId: "G-QKW9L9WHMZ"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // 72 built-in prompts (used both as real prompts and as sneaky House Decoys)
+    const BUILTIN_PROMPTS = [
+      "A cat trying to use a treadmill",
+      "Bigfoot ordering at a drive-thru",
+      "A giraffe with a sore throat",
+      "An octopus juggling chainsaws",
+      "A squirrel robbing a bird feeder",
+      "A snowman sun tanning on a beach",
+      "A dinosaur trying to make a bed",
+      "A pirate who is terrified of water",
+      "A dog driving a lawnmower",
+      "A ghost getting stuck in a vacuum",
+      "A penguin riding a skateboard",
+      "A ninja slipping on a banana peel",
+      "A vampire brushing his teeth",
+      "A shark wearing a tuxedo",
+      "An alien abducting a lawn flamingo",
+      "A bear stuck in a hammock",
+      "A superhero doing laundry",
+      "A robot learning how to salsa dance",
+      "A raccoon hosting a cooking show",
+      "A frog lifting heavy weights",
+      "A wizard losing his wand in a couch",
+      "A chicken crossing a busy highway",
+      "A lobster playing the drums",
+      "A moose trying to fit in a kayak",
+      "A sloth winning a marathon",
+      "A cowboy riding a giant rubber duck",
+      "A dragon roasting marshmallows",
+      "A kangaroo boxing a snowman",
+      "A flamingo standing on a bowling ball",
+      "A mermaid stuck in a kiddie pool",
+      "A skeleton eating spaghetti",
+      "A koala drinking an iced coffee",
+      "A seagull stealing an entire pizza",
+      "A horse trying to use a smartphone",
+      "A turtle with rocket boosters",
+      "A clown stuck in traffic",
+      "A yeti getting a haircut",
+      "A duck wearing rain boots",
+      "A monkey assembling IKEA furniture",
+      "A hippo doing ballet",
+      "A zombie trying to hail a taxi",
+      "A deer wearing sunglasses",
+      "A cat knocking a mug off a table",
+      "A dog tangled in Christmas lights",
+      "A hamster driving a monster truck",
+      "A chef fighting a giant meatball",
+      "A knight jousting on a bicycle",
+      "An astronaut grilling burgers on the moon",
+      "A walrus playing the saxophone",
+      "A cactus trying to give a hug",
+      "A pigeon running for mayor",
+      "A goat eating a homework assignment",
+      "A crocodile at the dentist",
+      "A hedgehog popping birthday balloons",
+      "A panda rolling down a hill",
+      "A bee wearing a tiny hard hat",
+      "A crab holding a magnifying glass",
+      "A fox stealing a camper's cooler",
+      "A llama wearing a winter scarf",
+      "A seagull wearing a crown",
+      "A toaster launching toast into orbit",
+      "A bowling ball with a mohawk",
+      "A haunted refrigerator",
+      "A taco riding a unicycle",
+      "A pineapple wearing headphones",
+      "A melting ice cream cone running away",
+      "A couch potato literally watching TV",
+      "A flying saucer parallel parking",
+      "A submarine in a bathtub",
+      "A campfire telling ghost stories",
+      "A giant rubber duck in a tornado",
+      "A lawn gnome mowing the grass"
+    ];
+
+    const COLORS = ["#0f172a", "#ef4444", "#f97316", "#eab308", "#22c55e", "#3b82f6", "#a855f7", "#ec4899", "#8b5a2b"];
+
+    let currentUser = null;
+    let currentGameCode = null;
+    let currentGame = null;
+    let playersList = [];
+    let customPrompts = [];
+    let unsubGame = null;
+    let unsubPlayers = null;
+    let timerInterval = null;
+    let phaseKey = "";
+    let autoAdvanceLock = "";
+
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(t._tid);
+      t._tid = setTimeout(() => t.classList.add("hidden"), 2600);
+    }
+
+    function showError(msg) {
+      $("error-text").textContent = msg;
+      $("error-banner").classList.remove("hidden");
+    }
+    $("btn-close-error").addEventListener("click", () => $("error-banner").classList.add("hidden"));
+
+    function showView(id) {
+      ["view-home", "view-lobby", "view-drawing", "view-bluffing", "view-voting", "view-reveal", "view-finished"].forEach((v) => {
+        $(v).classList.toggle("hidden", v !== id);
+      });
+      $("header-room").classList.toggle("hidden", id === "view-home");
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function genCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let c = "";
+      for (let i = 0; i < 6; i++) c += chars[Math.floor(Math.random() * chars.length)];
+      return c;
+    }
+
+    // Auth
+    async function ensureAuth() {
+      if (auth.currentUser) { currentUser = auth.currentUser; return currentUser; }
+      try {
+        const cred = await signInAnonymously(auth);
+        currentUser = cred.user;
+        return currentUser;
+      } catch (err) {
+        showError(`Firebase Auth error (${err.code || err.message}). Ensure Anonymous Sign-In is enabled.`);
+        throw err;
+      }
+    }
+    onAuthStateChanged(auth, (u) => { if (u) currentUser = u; });
+
+    const urlCode = new URLSearchParams(window.location.search).get("code");
+    if (urlCode) {
+      $("join-code-input").value = urlCode.toUpperCase().slice(0, 6);
+      setTimeout(() => $("join-name-input").focus(), 100);
+    }
+
+    // ==================== CANVAS SETUP ====================
+    const canvas = $("draw-canvas");
+    const ctx = canvas.getContext("2d");
+    let drawing = false;
+    let brushColor = COLORS[0];
+    let brushSize = 9;
+    let isEraser = false;
+    let strokes = []; // history for Undo
+
+    function resetCanvas() {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      strokes = [canvas.toDataURL("image/png")];
+    }
+    resetCanvas();
+
+    // Build color palette
+    $("color-palette").innerHTML = COLORS.map((c, idx) => `
+      <button type="button" class="color-dot ${idx === 0 ? "active" : ""}" style="background:${c};" data-color="${c}"></button>
+    `).join("");
+
+    $("color-palette").addEventListener("click", (e) => {
+      const dot = e.target.closest(".color-dot");
+      if (!dot) return;
+      isEraser = false;
+      brushColor = dot.dataset.color;
+      $("btn-eraser").classList.remove("btn-primary");
+      $("btn-eraser").classList.add("btn-ghost");
+      document.querySelectorAll(".color-dot").forEach((d) => d.classList.toggle("active", d === dot));
+    });
+
+    document.querySelectorAll("[data-size]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        brushSize = Number(btn.dataset.size);
+        document.querySelectorAll("[data-size]").forEach((b) => {
+          b.classList.toggle("btn-primary", b === btn);
+          b.classList.toggle("btn-ghost", b !== btn);
+        });
+      });
+    });
+
+    $("btn-eraser").addEventListener("click", () => {
+      isEraser = !isEraser;
+      $("btn-eraser").classList.toggle("btn-primary", isEraser);
+      $("btn-eraser").classList.toggle("btn-ghost", !isEraser);
+    });
+
+    $("btn-undo").addEventListener("click", () => {
+      if (strokes.length <= 1) return;
+      strokes.pop();
+      const img = new Image();
+      img.onload = () => { ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(img, 0, 0); };
+      img.src = strokes[strokes.length - 1];
+    });
+
+    $("btn-clear").addEventListener("click", resetCanvas);
+
+    function getPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const pt = e.touches ? e.touches[0] : e;
+      return {
+        x: (pt.clientX - rect.left) * (canvas.width / rect.width),
+        y: (pt.clientY - rect.top) * (canvas.height / rect.height)
+      };
+    }
+
+    function startStroke(e) {
+      e.preventDefault();
+      drawing = true;
+      const { x, y } = getPos(e);
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = isEraser ? "#ffffff" : brushColor;
+      ctx.lineWidth = isEraser ? brushSize * 2.2 : brushSize;
+      ctx.lineTo(x + 0.1, y + 0.1);
+      ctx.stroke();
+    }
+
+    function moveStroke(e) {
+      if (!drawing) return;
+      e.preventDefault();
+      const { x, y } = getPos(e);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+    }
+
+    function endStroke() {
+      if (!drawing) return;
+      drawing = false;
+      ctx.closePath();
+      strokes.push(canvas.toDataURL("image/png"));
+      if (strokes.length > 25) strokes.shift();
+    }
+
+    canvas.addEventListener("mousedown", startStroke);
+    canvas.addEventListener("mousemove", moveStroke);
+    window.addEventListener("mouseup", endStroke);
+    canvas.addEventListener("touchstart", startStroke, { passive: false });
+    canvas.addEventListener("touchmove", moveStroke, { passive: false });
+    window.addEventListener("touchend", endStroke);
+
+    // ==================== CUSTOM PROMPTS ====================
+    function renderCustomPrompts() {
+      $("custom-prompts-list").innerHTML = customPrompts.map((p, i) => `
+        <div class="custom-row">
+          <span>${escapeHtml(p)}</span>
+          <button class="btn btn-ghost btn-sm" data-del-prompt="${i}">✕</button>
+        </div>
+      `).join("");
+    }
+
+    $("btn-add-prompt").addEventListener("click", () => {
+      const val = $("custom-prompt-input").value.trim();
+      if (!val) return;
+      customPrompts.push(val);
+      $("custom-prompt-input").value = "";
+      renderCustomPrompts();
+    });
+
+    $("custom-prompts-list").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-del-prompt]");
+      if (!btn) return;
+      customPrompts.splice(Number(btn.dataset.delPrompt), 1);
+      renderCustomPrompts();
+    });
+
+    // ==================== ROOM CREATE / JOIN ====================
+    $("btn-host-game").addEventListener("click", async () => {
+      const name = $("host-name-input").value.trim();
+      if (!name) { showToast("Enter your screen name first."); return; }
+      $("btn-host-game").disabled = true;
+      try {
+        const user = await ensureAuth();
+        const code = genCode();
+        await setDoc(doc(db, "games", code), {
+          gameType: "draw_bluff",
+          code,
+          hostId: user.uid,
+          status: "lobby",
+          drawSeconds: 120,
+          bluffSeconds: 40,
+          decoyMode: "auto",
+          currentRound: 1,
+          totalRounds: 2,
+          artistOrder: [],
+          artistIndex: 0,
+          phaseEndsAt: 0,
+          usedPrompts: [],
+          bluffs: {},
+          voteOptions: [],
+          votes: {},
+          createdAt: serverTimestamp()
+        });
+        await setDoc(doc(db, "players", `${code}_${user.uid}`), {
+          gameCode: code,
+          uid: user.uid,
+          name,
+          score: 0,
+          prompt: "",
+          drawingData: "",
+          submittedDrawing: false,
+          joinedAt: Date.now()
+        });
+        enterRoom(code);
+      } catch (err) {
+        showError(`Could not create room: ${err.message}`);
+      } finally {
+        $("btn-host-game").disabled = false;
+      }
+    });
+
+    $("btn-join-game").addEventListener("click", async () => {
+      const code = $("join-code-input").value.trim().toUpperCase();
+      const name = $("join-name-input").value.trim();
+      if (code.length < 4) { showToast("Enter a valid room code."); return; }
+      if (!name) { showToast("Enter your screen name."); return; }
+      $("btn-join-game").disabled = true;
+      try {
+        const user = await ensureAuth();
+        const snap = await getDoc(doc(db, "games", code));
+        if (!snap.exists() || snap.data().gameType !== "draw_bluff") {
+          showToast("SketchBluff room not found.");
+          return;
         }
-
-        const getCol = (colName) => isPreviewEnv
-            ? collection(db, 'artifacts', appId, 'public', 'data', colName)
-            : collection(db, colName);
-
-        const getDocRef = (colName, docId) => isPreviewEnv
-            ? doc(db, 'artifacts', appId, 'public', 'data', colName, docId)
-            : doc(db, colName, docId);
-
-        // =========================================================================
-        // 2. BUILT-IN FUNNY PROMPT DECK (66 PROMPTS)
-        // =========================================================================
-        const BUILTIN_PROMPTS = [
-            "A giraffe trying to tie its shoes",
-            "Pizza delivery on Mars",
-            "Cat driving a tractor",
-            "Penguin at a beach resort",
-            "T-Rex trying to make a bed",
-            "Grandma winning a skateboarding contest",
-            "Octopus juggling tacos",
-            "A snowman sunbathing",
-            "Bear trying to parallel park",
-            "Alien ordering fast food",
-            "Dog paying taxes",
-            "Shark afraid of a rubber duck",
-            "Robot walking a goldfish",
-            "Flamingo playing basketball",
-            "Squirrel robbing a bank",
-            "Cow jumping over a skyscraper",
-            "Pirate at the dentist",
-            "Hamster lifting weights",
-            "Wizard stuck in traffic",
-            "Ninja baking cupcakes",
-            "Sloth running a marathon",
-            "Chicken crossing a laser maze",
-            "Frog playing a tiny violin",
-            "Astronaut walking a dog on the moon",
-            "Ghost scared of a spider",
-            "Duck wearing a business suit",
-            "Elephant hiding behind a lamp post",
-            "Vampire eating garlic bread",
-            "Kangaroo delivering mail",
-            "Raccoon hosting a cooking show",
-            "Horse riding a bicycle",
-            "Cactus hugging a balloon",
-            "Pigeon piloting an airplane",
-            "Mummy wrapped in toilet paper",
-            "Monkey fixing a flat tire",
-            "Turtle on a rollercoaster",
-            "Llama getting a haircut",
-            "Crab playing the drums",
-            "Yeti drinking iced coffee",
-            "Knight fighting a giant broccoli",
-            "Fox roasting marshmallows",
-            "Owl working the night shift",
-            "Pig flying a helicopter",
-            "Dinosaur at a bowling alley",
-            "Mermaid riding a skateboard",
-            "Bee stuck in a traffic jam",
-            "Unicorn mowing the lawn",
-            "Panda doing karate",
-            "Goat eating a homework assignment",
-            "Lobster in a hot tub",
-            "Chameleon failing at hide and seek",
-            "Zebra losing its stripes",
-            "Koala drinking an energy drink",
-            "Duck driving a monster truck",
-            "Mouse lifting a block of cheese",
-            "Whale in a swimming pool",
-            "Snail getting a speeding ticket",
-            "Hedgehog at a balloon party",
-            "Bat sleeping upside down on a bus",
-            "Peacock showing off at a wedding",
-            "Walrus playing the saxophone",
-            "Beaver building a mansion",
-            "Ostrich skiing down a mountain",
-            "Pelican carrying too many groceries",
-            "Chimpanzee typing an email",
-            "Hippo doing ballet"
-        ];
-
-        const PALETTE_COLORS = [
-            '#111827', // Black
-            '#ef4444', // Red
-            '#f97316', // Orange
-            '#eab308', // Yellow
-            '#22c55e', // Green
-            '#3b82f6', // Blue
-            '#a855f7', // Purple
-            '#92400e'  // Brown
-        ];
-
-        // =========================================================================
-        // 3. STATE
-        // =========================================================================
-        const state = {
-            user: null,
-            role: null, // 'host' | 'player'
-            promptMode: 'builtin', // 'builtin' | 'mix' | 'custom'
-            customPrompts: [],
-            drawTimeSec: 60,
-            bluffTimeSec: 30,
-            voteTimeSec: 25,
-            gameCode: null,
-            gameData: null,
-            players: [],
-            unsubGame: null,
-            unsubPlayers: null,
-            lastPhaseKey: null,
-            localPhaseStart: 0,
-            timerRafId: null,
-            autoSubmittedDraw: false,
-            scoringInProgress: false
-        };
-
-        // Canvas drawing state
-        const drawState = {
-            canvas: null,
-            ctx: null,
-            isDrawing: false,
-            color: PALETTE_COLORS[0],
-            size: 9,
-            isEraser: false,
-            strokes: [], // array of { color, size, points: [{x, y}] }
-            currentStroke: null
-        };
-
-        // =========================================================================
-        // 4. UI HELPERS & DIAGNOSTICS
-        // =========================================================================
-        const views = {
-            home: document.getElementById('view-home'),
-            join: document.getElementById('view-join'),
-            hostSetup: document.getElementById('view-host-setup'),
-            lobby: document.getElementById('view-lobby'),
-            drawing: document.getElementById('view-drawing'),
-            round: document.getElementById('view-round'),
-            finished: document.getElementById('view-finished')
-        };
-
-        function showView(key) {
-            Object.entries(views).forEach(([k, el]) => {
-                el.classList.toggle('hidden', k !== key);
-            });
-            const inGame = ['lobby', 'drawing', 'round', 'finished'].includes(key);
-            document.getElementById('header-leave-btn').classList.toggle('hidden', !inGame);
-        }
-
-        function showErrorBanner(title, detail) {
-            document.getElementById('error-banner-title').textContent = title;
-            document.getElementById('error-banner-detail').textContent = detail;
-            document.getElementById('error-banner').classList.remove('hidden');
-        }
-
-        function hideErrorBanner() {
-            document.getElementById('error-banner').classList.add('hidden');
-        }
-
-        function diagnoseFirebaseError(err, context = 'Firebase') {
-            const code = err?.code || 'unknown-error';
-            let hint = err?.message || 'An unexpected error occurred.';
-            if (code === 'auth/operation-not-allowed') {
-                hint = 'Enable Anonymous Authentication in Firebase Console > Build > Authentication > Sign-in method.';
-            } else if (code === 'auth/unauthorized-domain') {
-                hint = `Add "${window.location.hostname}" to Firebase Console > Authentication > Settings > Authorized domains.`;
-            } else if (code === 'permission-denied') {
-                hint = 'Firestore blocked access. Ensure your Firestore Rules allow read/write on games and players when request.auth != null.';
-            }
-            showErrorBanner(`${context} Error (${code})`, hint);
-            showToast(`${context} error: ${code}`, 'error');
-        }
-
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            const colors = {
-                info: 'bg-slate-800 border-cyan-400/40 text-white',
-                success: 'bg-emerald-900/90 border-emerald-400/50 text-emerald-100',
-                error: 'bg-rose-900/90 border-rose-400/50 text-rose-100'
-            };
-            const toast = document.createElement('div');
-            toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-sm font-semibold animate-pop ${colors[type] || colors.info}`;
-            toast.textContent = message;
-            container.appendChild(toast);
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                toast.style.transition = 'opacity 0.3s ease';
-                setTimeout(() => toast.remove(), 300);
-            }, 3200);
-        }
-
-        function showConfirmModal(title, message, onConfirm) {
-            const modal = document.getElementById('custom-modal');
-            document.getElementById('modal-title').textContent = title;
-            document.getElementById('modal-message').textContent = message;
-            modal.classList.remove('hidden');
-
-            const cancelBtn = document.getElementById('modal-cancel-btn');
-            const confirmBtn = document.getElementById('modal-confirm-btn');
-            const cleanup = () => {
-                modal.classList.add('hidden');
-                cancelBtn.onclick = null;
-                confirmBtn.onclick = null;
-            };
-            cancelBtn.onclick = cleanup;
-            confirmBtn.onclick = () => {
-                cleanup();
-                onConfirm();
-            };
-        }
-
-        function copyTextToClipboard(text, successMsg = 'Copied!') {
-            const ta = document.createElement('textarea');
-            ta.value = text;
-            ta.style.position = 'fixed';
-            ta.style.opacity = '0';
-            document.body.appendChild(ta);
-            ta.select();
-            try {
-                document.execCommand('copy');
-                showToast(successMsg, 'success');
-            } catch {
-                showToast('Could not copy automatically.', 'error');
-            }
-            document.body.removeChild(ta);
-        }
-
-        function escapeHtml(str) {
-            const div = document.createElement('div');
-            div.textContent = str ?? '';
-            return div.innerHTML;
-        }
-
-        function generateJoinCode() {
-            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-            let code = '';
-            for (let i = 0; i < 6; i++) {
-                code += chars.charAt(Math.floor(Math.random() * chars.length));
-            }
-            return code;
-        }
-
-        function shuffleArray(arr) {
-            const copy = [...arr];
-            for (let i = copy.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [copy[i], copy[j]] = [copy[j], copy[i]];
-            }
-            return copy;
-        }
-
-        // =========================================================================
-        // 5. AUTHENTICATION
-        // =========================================================================
-        async function initAuth() {
-            if (!auth || !db) {
-                document.getElementById('connection-dot').className = 'w-2 h-2 rounded-full bg-rose-500';
-                document.getElementById('connection-text').textContent = 'Init Failed';
-                return;
-            }
-            try {
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
-                    state.user = cred.user;
-                } else {
-                    const cred = await signInAnonymously(auth);
-                    state.user = cred.user;
-                }
-                document.getElementById('connection-dot').className = 'w-2 h-2 rounded-full bg-emerald-400';
-                document.getElementById('connection-text').textContent = 'Live';
-
-                const params = new URLSearchParams(window.location.search);
-                const codeParam = params.get('code');
-                if (codeParam) {
-                    document.getElementById('input-join-code').value = codeParam.toUpperCase().slice(0, 6);
-                    showView('join');
-                    document.getElementById('input-player-name').focus();
-                }
-            } catch (err) {
-                console.error('Auth error:', err);
-                document.getElementById('connection-dot').className = 'w-2 h-2 rounded-full bg-rose-500';
-                document.getElementById('connection-text').textContent = 'Offline';
-                diagnoseFirebaseError(err, 'Authentication');
-            }
-        }
-
-        // =========================================================================
-        // 6. CANVAS DRAWING ENGINE (MOUSE + TOUCH)
-        // =========================================================================
-        function initCanvas() {
-            const canvas = document.getElementById('draw-canvas');
-            const ctx = canvas.getContext('2d');
-            drawState.canvas = canvas;
-            drawState.ctx = ctx;
-
-            // Render color swatches
-            const paletteEl = document.getElementById('color-palette');
-            paletteEl.innerHTML = '';
-            PALETTE_COLORS.forEach((hex, idx) => {
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = `swatch-btn w-8 h-8 rounded-full border-2 border-white/25 ${idx === 0 ? 'active' : ''}`;
-                btn.style.backgroundColor = hex;
-                btn.dataset.color = hex;
-                paletteEl.appendChild(btn);
-            });
-
-            clearCanvasData();
-
-            const getCoords = (e) => {
-                const rect = canvas.getBoundingClientRect();
-                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-                return {
-                    x: ((clientX - rect.left) / rect.width) * canvas.width,
-                    y: ((clientY - rect.top) / rect.height) * canvas.height
-                };
-            };
-
-            const startStroke = (e) => {
-                e.preventDefault();
-                drawState.isDrawing = true;
-                const pt = getCoords(e);
-                drawState.currentStroke = {
-                    color: drawState.isEraser ? '#ffffff' : drawState.color,
-                    size: drawState.isEraser ? drawState.size * 2 : drawState.size,
-                    points: [pt]
-                };
-                drawState.strokes.push(drawState.currentStroke);
-                redrawCanvas();
-            };
-
-            const moveStroke = (e) => {
-                if (!drawState.isDrawing || !drawState.currentStroke) return;
-                e.preventDefault();
-                const pt = getCoords(e);
-                drawState.currentStroke.points.push(pt);
-                redrawCanvas();
-            };
-
-            const endStroke = () => {
-                drawState.isDrawing = false;
-                drawState.currentStroke = null;
-            };
-
-            canvas.addEventListener('mousedown', startStroke);
-            canvas.addEventListener('mousemove', moveStroke);
-            window.addEventListener('mouseup', endStroke);
-
-            canvas.addEventListener('touchstart', startStroke, { passive: false });
-            canvas.addEventListener('touchmove', moveStroke, { passive: false });
-            canvas.addEventListener('touchend', endStroke);
-        }
-
-        function redrawCanvas() {
-            const { ctx, canvas, strokes } = drawState;
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            ctx.lineCap = 'round';
-            ctx.lineJoin = 'round';
-
-            strokes.forEach((stroke) => {
-                if (stroke.points.length === 0) return;
-                ctx.strokeStyle = stroke.color;
-                ctx.fillStyle = stroke.color;
-                ctx.lineWidth = stroke.size;
-
-                if (stroke.points.length === 1) {
-                    ctx.beginPath();
-                    ctx.arc(stroke.points[0].x, stroke.points[0].y, stroke.size / 2, 0, Math.PI * 2);
-                    ctx.fill();
-                } else {
-                    ctx.beginPath();
-                    ctx.moveTo(stroke.points[0].x, stroke.points[0].y);
-                    for (let i = 1; i < stroke.points.length; i++) {
-                        ctx.lineTo(stroke.points[i].x, stroke.points[i].y);
-                    }
-                    ctx.stroke();
-                }
-            });
-        }
-
-        function clearCanvasData() {
-            drawState.strokes = [];
-            drawState.currentStroke = null;
-            if (drawState.ctx) redrawCanvas();
-        }
-
-        // =========================================================================
-        // 7. LOBBY CREATION, JOINING & SUBSCRIPTIONS
-        // =========================================================================
-        function getActivePromptPool() {
-            const customLines = document.getElementById('input-custom-prompts').value
-                .split('\n')
-                .map((s) => s.trim())
-                .filter(Boolean);
-
-            if (state.promptMode === 'custom') return customLines;
-            if (state.promptMode === 'mix') return [...customLines, ...BUILTIN_PROMPTS];
-            return [...BUILTIN_PROMPTS];
-        }
-
-        async function createLobby() {
-            if (!state.user) {
-                showToast('Still connecting to Firebase...', 'error');
-                return;
-            }
-            const pool = getActivePromptPool();
-            if (state.promptMode === 'custom' && pool.length === 0) {
-                showToast('Please enter at least 1 custom prompt, or switch to Built-in Deck.', 'error');
-                return;
-            }
-
-            const code = generateJoinCode();
-            state.drawTimeSec = Number(document.getElementById('input-draw-time').value) || 60;
-            state.bluffTimeSec = Number(document.getElementById('input-bluff-time').value) || 30;
-            state.customPrompts = pool;
-
-            const gameDoc = {
-                code,
-                gameType: 'draw_bluff',
-                hostId: state.user.uid,
-                status: 'lobby',
-                drawTimeSec: state.drawTimeSec,
-                bluffTimeSec: state.bluffTimeSec,
-                voteTimeSec: state.voteTimeSec,
-                roundOrder: [],
-                currentRoundIndex: 0,
-                currentOptions: [],
-                scoredRounds: {},
-                phaseStartedAt: Date.now(),
-                createdAt: Date.now()
-            };
-
-            try {
-                await setDoc(getDocRef('games', code), gameDoc);
-                state.role = 'host';
-                state.gameCode = code;
-                subscribeToRoom(code);
-                renderLobbyQRCode(code);
-                showView('lobby');
-                showToast(`Room ${code} opened!`, 'success');
-            } catch (err) {
-                console.error('Create lobby error:', err);
-                diagnoseFirebaseError(err, 'Create Lobby');
-            }
-        }
-
-        async function joinLobby(codeInput, playerName) {
-            if (!state.user) {
-                showToast('Still connecting to Firebase...', 'error');
-                return;
-            }
-            const code = codeInput.trim().toUpperCase();
-            const name = playerName.trim();
-            if (code.length < 4 || !name) {
-                showToast('Enter a valid room code and screen name.', 'error');
-                return;
-            }
-
-            try {
-                const snap = await getDoc(getDocRef('games', code));
-                if (!snap.exists()) {
-                    showToast(`Room "${code}" not found.`, 'error');
-                    return;
-                }
-                const g = snap.data();
-                if (g.gameType && g.gameType !== 'draw_bluff') {
-                    showToast('That code belongs to a Trivia game, not Draw & Bluff.', 'error');
-                    return;
-                }
-                if (g.status !== 'lobby') {
-                    showToast('This game has already started!', 'error');
-                    return;
-                }
-
-                const playerDocId = `${code}_${state.user.uid}`;
-                await setDoc(getDocRef('players', playerDocId), {
-                    gameCode: code,
-                    userId: state.user.uid,
-                    name,
-                    score: 0,
-                    assignedPrompt: '',
-                    hasDrawn: false,
-                    drawingData: '',
-                    bluffs: {},
-                    votes: {},
-                    joinedAt: Date.now()
-                });
-
-                state.role = 'player';
-                state.gameCode = code;
-                subscribeToRoom(code);
-                renderLobbyQRCode(code);
-                showView('lobby');
-                showToast(`Joined room ${code}!`, 'success');
-            } catch (err) {
-                console.error('Join error:', err);
-                diagnoseFirebaseError(err, 'Join Game');
-            }
-        }
-
-        function renderLobbyQRCode(code) {
-            const qrEl = document.getElementById('qrcode');
-            qrEl.innerHTML = '';
-            const url = `${window.location.origin}${window.location.pathname}?code=${code}`;
-            if (typeof QRCode !== 'undefined') {
-                new QRCode(qrEl, {
-                    text: url,
-                    width: 170,
-                    height: 170,
-                    colorDark: '#0f172a',
-                    colorLight: '#ffffff',
-                    correctLevel: QRCode.CorrectLevel.M
-                });
-            } else {
-                qrEl.innerHTML = `<div class="p-2 text-slate-800">Code: <strong>${escapeHtml(code)}</strong></div>`;
-            }
-        }
-
-        function subscribeToRoom(code) {
-            cleanupSubscriptions();
-            state.unsubGame = onSnapshot(
-                getDocRef('games', code),
-                (snap) => {
-                    if (!snap.exists()) {
-                        showToast('Game room closed.', 'info');
-                        leaveGame();
-                        return;
-                    }
-                    state.gameData = snap.data();
-                    syncUI();
-                },
-                (err) => {
-                    console.error('Game snapshot error:', err);
-                    diagnoseFirebaseError(err, 'Game Sync');
-                }
-            );
-
-            state.unsubPlayers = onSnapshot(
-                getCol('players'),
-                (snapshot) => {
-                    const list = [];
-                    snapshot.forEach((docSnap) => {
-                        const p = docSnap.data();
-                        if (p.gameCode === code) {
-                            list.push({ id: docSnap.id, ...p });
-                        }
-                    });
-                    list.sort((a, b) => (b.score || 0) - (a.score || 0));
-                    state.players = list;
-                    syncPlayersUI();
-                },
-                (err) => {
-                    console.error('Players snapshot error:', err);
-                }
-            );
-        }
-
-        function cleanupSubscriptions() {
-            if (state.unsubGame) { state.unsubGame(); state.unsubGame = null; }
-            if (state.unsubPlayers) { state.unsubPlayers(); state.unsubPlayers = null; }
-            stopTimerBar();
-        }
-
-        function stopTimerBar() {
-            if (state.timerRafId) {
-                cancelAnimationFrame(state.timerRafId);
-                state.timerRafId = null;
-            }
-        }
-
-        function leaveGame() {
-            cleanupSubscriptions();
-            state.gameCode = null;
-            state.gameData = null;
-            state.players = [];
-            state.role = null;
-            state.lastPhaseKey = null;
-            if (window.location.search) {
-                window.history.replaceState({}, '', window.location.pathname);
-            }
-            showView('home');
-        }
-
-        function getMyPlayer() {
-            if (!state.user) return null;
-            return state.players.find((p) => p.userId === state.user.uid) || null;
-        }
-
-        // =========================================================================
-        // 8. HOST GAME FLOW TRANSITIONS
-        // =========================================================================
-        async function startGameFromLobby() {
-            if (state.role !== 'host' || !state.gameCode) return;
-            if (state.players.length === 0) {
-                showToast('Wait for at least 1 player to join before starting!', 'error');
-                return;
-            }
-
-            const pool = shuffleArray(state.customPrompts.length ? state.customPrompts : BUILTIN_PROMPTS);
-            const roundOrder = [];
-
-            try {
-                for (let i = 0; i < state.players.length; i++) {
-                    const p = state.players[i];
-                    const prompt = pool[i % pool.length];
-                    roundOrder.push({
-                        playerId: p.userId,
-                        playerName: p.name,
-                        prompt
-                    });
-                    await updateDoc(getDocRef('players', p.id), {
-                        assignedPrompt: prompt,
-                        hasDrawn: false,
-                        drawingData: '',
-                        bluffs: {},
-                        votes: {},
-                        score: 0
-                    });
-                }
-
-                await updateDoc(getDocRef('games', state.gameCode), {
-                    status: 'drawing',
-                    roundOrder,
-                    currentRoundIndex: 0,
-                    currentOptions: [],
-                    scoredRounds: {},
-                    phaseStartedAt: Date.now()
-                });
-            } catch (err) {
-                console.error('Start game error:', err);
-                diagnoseFirebaseError(err, 'Start Game');
-            }
-        }
-
-        async function advanceToBluffPhase(roundIndex) {
-            if (state.role !== 'host' || !state.gameCode) return;
-            try {
-                await updateDoc(getDocRef('games', state.gameCode), {
-                    status: 'bluffing',
-                    currentRoundIndex: roundIndex,
-                    currentOptions: [],
-                    phaseStartedAt: Date.now()
-                });
-            } catch (err) {
-                console.error('Advance to bluff error:', err);
-            }
-        }
-
-        async function advanceToVotingPhase() {
-            if (state.role !== 'host' || !state.gameCode || !state.gameData) return;
-            const rIdx = state.gameData.currentRoundIndex || 0;
-            const roundInfo = state.gameData.roundOrder?.[rIdx];
-            if (!roundInfo) return;
-
-            // Build deduplicated shuffled options (Real prompt + submitted bluffs)
-            const mapByNorm = new Map();
-            const norm = (s) => s.trim().toLowerCase();
-
-            mapByNorm.set(norm(roundInfo.prompt), {
-                id: 'real',
-                text: roundInfo.prompt.trim(),
-                isReal: true,
-                authorIds: [roundInfo.playerId]
-            });
-
-            state.players.forEach((p) => {
-                if (p.userId === roundInfo.playerId) return;
-                const bluffText = (p.bluffs?.[String(rIdx)] || '').trim();
-                if (!bluffText) return;
-                const key = norm(bluffText);
-                if (mapByNorm.has(key)) {
-                    const existing = mapByNorm.get(key);
-                    if (!existing.isReal && !existing.authorIds.includes(p.userId)) {
-                        existing.authorIds.push(p.userId);
-                    }
-                } else {
-                    mapByNorm.set(key, {
-                        id: `bluff_${p.userId}`,
-                        text: bluffText,
-                        isReal: false,
-                        authorIds: [p.userId]
-                    });
-                }
-            });
-
-            const shuffledOptions = shuffleArray(Array.from(mapByNorm.values()));
-
-            try {
-                await updateDoc(getDocRef('games', state.gameCode), {
-                    status: 'voting',
-                    currentOptions: shuffledOptions,
-                    phaseStartedAt: Date.now()
-                });
-            } catch (err) {
-                console.error('Advance to voting error:', err);
-            }
-        }
-
-        async function advanceToRevealAndScore() {
-            if (state.role !== 'host' || !state.gameCode || !state.gameData || state.scoringInProgress) return;
-            const rIdx = state.gameData.currentRoundIndex || 0;
-            const roundKey = String(rIdx);
-            const roundInfo = state.gameData.roundOrder?.[rIdx];
-            if (!roundInfo) return;
-
-            // Prevent double scoring
-            if (state.gameData.scoredRounds && state.gameData.scoredRounds[roundKey]) {
-                await updateDoc(getDocRef('games', state.gameCode), {
-                    status: 'reveal',
-                    phaseStartedAt: Date.now()
-                });
-                return;
-            }
-
-            state.scoringInProgress = true;
-            try {
-                const options = state.gameData.currentOptions || [];
-                const pointsDelta = {}; // userId -> added points
-                const addPts = (uid, pts) => {
-                    pointsDelta[uid] = (pointsDelta[uid] || 0) + pts;
-                };
-
-                state.players.forEach((voter) => {
-                    if (voter.userId === roundInfo.playerId) return;
-                    const votedId = voter.votes?.[roundKey];
-                    if (!votedId) return;
-                    const chosenOpt = options.find((o) => o.id === votedId);
-                    if (!chosenOpt) return;
-
-                    if (chosenOpt.isReal) {
-                        addPts(voter.userId, 1000);
-                        addPts(roundInfo.playerId, 500);
-                    } else {
-                        (chosenOpt.authorIds || []).forEach((authorId) => {
-                            if (authorId !== voter.userId) {
-                                addPts(authorId, 500);
-                            }
-                        });
-                    }
-                });
-
-                for (const p of state.players) {
-                    const delta = pointsDelta[p.userId] || 0;
-                    if (delta > 0) {
-                        await updateDoc(getDocRef('players', p.id), {
-                            score: (p.score || 0) + delta
-                        });
-                    }
-                }
-
-                await updateDoc(getDocRef('games', state.gameCode), {
-                    status: 'reveal',
-                    [`scoredRounds.${roundKey}`]: true,
-                    phaseStartedAt: Date.now()
-                });
-            } catch (err) {
-                console.error('Scoring error:', err);
-                diagnoseFirebaseError(err, 'Scoring');
-            } finally {
-                state.scoringInProgress = false;
-            }
-        }
-
-        async function advanceToNextRoundOrFinish() {
-            if (state.role !== 'host' || !state.gameCode || !state.gameData) return;
-            const nextIdx = (state.gameData.currentRoundIndex || 0) + 1;
-            const totalRounds = (state.gameData.roundOrder || []).length;
-
-            if (nextIdx >= totalRounds) {
-                await updateDoc(getDocRef('games', state.gameCode), {
-                    status: 'finished',
-                    phaseStartedAt: Date.now()
-                });
-            } else {
-                await advanceToBluffPhase(nextIdx);
-            }
-        }
-
-        // =========================================================================
-        // 9. PLAYER ACTIONS (SUBMIT DRAWING, BLUFF, VOTE)
-        // =========================================================================
-        async function submitDrawing() {
-            const myPlayer = getMyPlayer();
-            if (!myPlayer || myPlayer.hasDrawn || !state.gameCode) return;
-
-            const dataUrl = drawState.canvas.toDataURL('image/jpeg', 0.65);
-            try {
-                await updateDoc(getDocRef('players', myPlayer.id), {
-                    drawingData: dataUrl,
-                    hasDrawn: true
-                });
-                showToast('Drawing submitted!', 'success');
-            } catch (err) {
-                console.error('Submit drawing error:', err);
-                diagnoseFirebaseError(err, 'Submit Drawing');
-            }
-        }
-
-        async function submitBluff(text) {
-            const myPlayer = getMyPlayer();
-            if (!myPlayer || !state.gameCode || !state.gameData) return;
-            const rIdx = String(state.gameData.currentRoundIndex || 0);
-            const clean = text.trim();
-            if (!clean) return;
-
-            try {
-                await updateDoc(getDocRef('players', myPlayer.id), {
-                    [`bluffs.${rIdx}`]: clean
-                });
-                document.getElementById('input-bluff-text').value = '';
-                showToast('Bluff submitted!', 'success');
-            } catch (err) {
-                console.error('Submit bluff error:', err);
-                diagnoseFirebaseError(err, 'Submit Bluff');
-            }
-        }
-
-        async function submitVote(optionId) {
-            const myPlayer = getMyPlayer();
-            if (!myPlayer || !state.gameCode || !state.gameData) return;
-            const rIdx = String(state.gameData.currentRoundIndex || 0);
-
-            try {
-                await updateDoc(getDocRef('players', myPlayer.id), {
-                    [`votes.${rIdx}`]: optionId
-                });
-                showToast('Vote cast!', 'success');
-            } catch (err) {
-                console.error('Submit vote error:', err);
-                diagnoseFirebaseError(err, 'Submit Vote');
-            }
-        }
-
-        // =========================================================================
-        // 10. UI SYNCHRONIZATION & TIMERS
-        // =========================================================================
-        function startTimerBar(barId, textId, durationSec, onExpire) {
-            stopTimerBar();
-            const barEl = document.getElementById(barId);
-            const textEl = document.getElementById(textId);
-            const totalMs = durationSec * 1000;
-            const start = state.localPhaseStart;
-
-            function tick() {
-                const elapsed = Date.now() - start;
-                const remaining = Math.max(0, totalMs - elapsed);
-                const pct = (remaining / totalMs) * 100;
-                barEl.style.width = `${pct}%`;
-                textEl.textContent = `${Math.ceil(remaining / 1000)}s`;
-
-                if (remaining > 0) {
-                    state.timerRafId = requestAnimationFrame(tick);
-                } else {
-                    state.timerRafId = null;
-                    if (onExpire) onExpire();
-                }
-            }
-            state.timerRafId = requestAnimationFrame(tick);
-        }
-
-        function syncUI() {
-            const g = state.gameData;
-            if (!g) return;
-
-            const isHost = state.role === 'host';
-            const rIdx = g.currentRoundIndex || 0;
-            const phaseKey = `${g.status}_${rIdx}_${g.phaseStartedAt}`;
-            const isNewPhase = phaseKey !== state.lastPhaseKey;
-
-            if (isNewPhase) {
-                state.lastPhaseKey = phaseKey;
-                state.localPhaseStart = Date.now();
-                state.autoSubmittedDraw = false;
-                stopTimerBar();
-            }
-
-            if (g.status === 'lobby') {
-                document.getElementById('lobby-join-code').textContent = g.code;
-                document.getElementById('host-lobby-controls').classList.toggle('hidden', !isHost);
-                document.getElementById('player-lobby-status').classList.toggle('hidden', isHost);
-                showView('lobby');
-                syncPlayersUI();
-                return;
-            }
-
-            if (g.status === 'drawing') {
-                showView('drawing');
-                document.getElementById('drawing-host-panel').classList.toggle('hidden', !isHost);
-                document.getElementById('drawing-player-panel').classList.toggle('hidden', isHost);
-
-                if (isNewPhase) {
-                    if (!isHost) clearCanvasData();
-                    startTimerBar('draw-timer-bar', 'draw-timer-text', g.drawTimeSec || 60, () => {
-                        if (!isHost && !state.autoSubmittedDraw) {
-                            state.autoSubmittedDraw = true;
-                            submitDrawing();
-                        }
-                        if (isHost && state.gameData?.status === 'drawing') {
-                            setTimeout(() => {
-                                if (state.gameData?.status === 'drawing') advanceToBluffPhase(0);
-                            }, 1200);
-                        }
-                    });
-                }
-                syncPlayersUI();
-                return;
-            }
-
-            if (['bluffing', 'voting', 'reveal'].includes(g.status)) {
-                showView('round');
-                const totalRounds = (g.roundOrder || []).length;
-                const roundInfo = g.roundOrder?.[rIdx];
-                const artist = state.players.find((p) => p.userId === roundInfo?.playerId);
-
-                const imgEl = document.getElementById('round-drawing-img');
-                imgEl.src = artist?.drawingData || '';
-
-                const creditEl = document.getElementById('round-artist-credit');
-                if (g.status === 'reveal' && roundInfo) {
-                    creditEl.textContent = `Drawn by ${roundInfo.playerName}`;
-                    creditEl.classList.remove('hidden');
-                } else {
-                    creditEl.classList.add('hidden');
-                }
-
-                const phaseLabels = {
-                    bluffing: `Drawing ${rIdx + 1} of ${totalRounds} — Write a Bluff!`,
-                    voting: `Drawing ${rIdx + 1} of ${totalRounds} — Vote for the Real Prompt!`,
-                    reveal: `Drawing ${rIdx + 1} of ${totalRounds} — Reveal & Points`
-                };
-                document.getElementById('round-phase-label').textContent = phaseLabels[g.status];
-
-                document.getElementById('panel-bluffing').classList.toggle('hidden', g.status !== 'bluffing');
-                document.getElementById('panel-voting').classList.toggle('hidden', g.status !== 'voting');
-                document.getElementById('panel-reveal').classList.toggle('hidden', g.status !== 'reveal');
-                document.getElementById('round-timer-bar-wrap').classList.toggle('hidden', g.status === 'reveal');
-                document.getElementById('round-timer-text').classList.toggle('hidden', g.status === 'reveal');
-
-                if (isNewPhase) {
-                    if (g.status === 'bluffing') {
-                        startTimerBar('round-timer-bar', 'round-timer-text', g.bluffTimeSec || 30, () => {
-                            if (isHost && state.gameData?.status === 'bluffing') advanceToVotingPhase();
-                        });
-                    } else if (g.status === 'voting') {
-                        startTimerBar('round-timer-bar', 'round-timer-text', g.voteTimeSec || 25, () => {
-                            if (isHost && state.gameData?.status === 'voting') advanceToRevealAndScore();
-                        });
-                    }
-                }
-                syncPlayersUI();
-                return;
-            }
-
-            if (g.status === 'finished') {
-                stopTimerBar();
-                showView('finished');
-                renderPodium();
-            }
-        }
-
-        function syncPlayersUI() {
-            const g = state.gameData;
-            if (!g) return;
-
-            const isHost = state.role === 'host';
-            const myPlayer = getMyPlayer();
-            const rIdx = g.currentRoundIndex || 0;
-            const roundKey = String(rIdx);
-            const roundInfo = g.roundOrder?.[rIdx];
-
-            // Lobby players list
-            document.getElementById('lobby-player-count').textContent = state.players.length;
-            const lobbyGrid = document.getElementById('lobby-players-grid');
-            lobbyGrid.innerHTML = '';
-            if (state.players.length === 0) {
-                lobbyGrid.innerHTML = `<p class="text-sm text-slate-400">Waiting for players to scan the QR code or enter the room code...</p>`;
-            } else {
-                state.players.forEach((p) => {
-                    const pill = document.createElement('div');
-                    pill.className = 'px-4 py-2 rounded-full bg-pink-500/20 border border-pink-400/30 text-white font-semibold text-sm flex items-center gap-2 animate-pop';
-                    pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span>${escapeHtml(p.name)}`;
-                    lobbyGrid.appendChild(pill);
-                });
-            }
-
-            // Phase 1: Drawing
-            if (g.status === 'drawing') {
-                const doneCount = state.players.filter((p) => p.hasDrawn).length;
-                if (isHost) {
-                    document.getElementById('host-draw-progress-text').textContent = `${doneCount} / ${state.players.length} players finished drawing`;
-                    const statusGrid = document.getElementById('host-draw-status-grid');
-                    statusGrid.innerHTML = '';
-                    state.players.forEach((p) => {
-                        const badge = document.createElement('div');
-                        badge.className = `px-3.5 py-2 rounded-xl text-sm font-bold border ${p.hasDrawn ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200' : 'bg-slate-800/80 border-white/10 text-slate-400'}`;
-                        badge.textContent = `${p.hasDrawn ? '✓ ' : '🎨 '}${p.name}`;
-                        statusGrid.appendChild(badge);
-                    });
-                    if (state.players.length > 0 && doneCount >= state.players.length) {
-                        advanceToBluffPhase(0);
-                    }
-                } else if (myPlayer) {
-                    document.getElementById('player-secret-prompt').textContent = myPlayer.assignedPrompt || 'Draw something fun!';
-                    document.getElementById('player-draw-submitted').classList.toggle('hidden', !myPlayer.hasDrawn);
-                    document.getElementById('player-canvas-area').classList.toggle('hidden', Boolean(myPlayer.hasDrawn));
-                }
-                return;
-            }
-
-            // Phase 2: Bluffing
-            if (g.status === 'bluffing' && roundInfo) {
-                const nonArtists = state.players.filter((p) => p.userId !== roundInfo.playerId);
-                const submittedCount = nonArtists.filter((p) => p.bluffs && p.bluffs[roundKey]).length;
-
-                const isArtist = !isHost && myPlayer && myPlayer.userId === roundInfo.playerId;
-                const hasBluffed = !isHost && myPlayer && Boolean(myPlayer.bluffs?.[roundKey]);
-
-                document.getElementById('bluff-host-panel').classList.toggle('hidden', !isHost);
-                document.getElementById('bluff-artist-msg').classList.toggle('hidden', !isArtist);
-                document.getElementById('form-submit-bluff').classList.toggle('hidden', isHost || isArtist || hasBluffed);
-                document.getElementById('bluff-submitted-msg').classList.toggle('hidden', isHost || isArtist || !hasBluffed);
-
-                if (isHost) {
-                    document.getElementById('bluff-host-count').textContent = `${submittedCount} / ${nonArtists.length} bluffs submitted`;
-                    if (nonArtists.length > 0 && submittedCount >= nonArtists.length) {
-                        advanceToVotingPhase();
-                    }
-                }
-                return;
-            }
-
-            // Phase 3: Voting
-            if (g.status === 'voting' && roundInfo) {
-                const nonArtists = state.players.filter((p) => p.userId !== roundInfo.playerId);
-                const votedCount = nonArtists.filter((p) => p.votes && p.votes[roundKey]).length;
-                const isArtist = !isHost && myPlayer && myPlayer.userId === roundInfo.playerId;
-                const myVote = myPlayer?.votes?.[roundKey] || null;
-
-                document.getElementById('vote-host-controls').classList.toggle('hidden', !isHost);
-                if (isHost) {
-                    document.getElementById('vote-host-count').textContent = `${votedCount} / ${nonArtists.length} votes cast`;
-                    document.getElementById('vote-status-msg').textContent = 'Players are voting on their devices...';
-                    if (nonArtists.length > 0 && votedCount >= nonArtists.length) {
-                        advanceToRevealAndScore();
-                    }
-                } else if (isArtist) {
-                    document.getElementById('vote-status-msg').textContent = 'This is your drawing — wait while others vote!';
-                } else if (myVote) {
-                    document.getElementById('vote-status-msg').textContent = '✓ Vote locked in! Waiting for everyone else...';
-                } else {
-                    document.getElementById('vote-status-msg').textContent = 'Tap the prompt you think is the REAL one:';
-                }
-
-                const grid = document.getElementById('vote-options-grid');
-                grid.innerHTML = '';
-                (g.currentOptions || []).forEach((opt) => {
-                    const isMyBluff = !opt.isReal && myPlayer && (opt.authorIds || []).includes(myPlayer.userId);
-                    const isChosen = myVote === opt.id;
-                    const btn = document.createElement('button');
-                    btn.type = 'button';
-                    btn.dataset.optionId = opt.id;
-                    btn.disabled = isHost || isArtist || Boolean(myVote) || isMyBluff;
-
-                    let styleCls = 'bg-slate-900/80 border-white/15 text-white';
-                    if (isChosen) styleCls = 'bg-cyan-500/30 border-cyan-400 text-white ring-2 ring-cyan-400';
-                    else if (isMyBluff) styleCls = 'bg-slate-900/40 border-white/10 text-slate-400 opacity-65';
-
-                    btn.className = `vote-card ${styleCls} rounded-2xl p-4 border font-bold text-base flex items-center justify-between gap-2 disabled:cursor-default`;
-                    btn.innerHTML = `
-                        <span>${escapeHtml(opt.text)}</span>
-                        ${isMyBluff ? `<span class="text-[11px] uppercase tracking-wider px-2 py-0.5 rounded-lg bg-slate-800 text-slate-400 shrink-0">Your bluff</span>` : ''}
-                    `;
-                    grid.appendChild(btn);
-                });
-                return;
-            }
-
-            // Phase 4: Reveal
-            if (g.status === 'reveal' && roundInfo) {
-                const listEl = document.getElementById('reveal-options-list');
-                listEl.innerHTML = '';
-                const options = g.currentOptions || [];
-
-                options.forEach((opt) => {
-                    const voters = state.players.filter((p) => p.userId !== roundInfo.playerId && p.votes?.[roundKey] === opt.id);
-                    const authorNames = (opt.authorIds || [])
-                        .map((uid) => state.players.find((p) => p.userId === uid)?.name)
-                        .filter(Boolean);
-
-                    const card = document.createElement('div');
-                    card.className = `rounded-2xl p-4 border ${opt.isReal ? 'bg-emerald-500/20 border-emerald-400 shadow-lg shadow-emerald-500/15' : 'bg-slate-900/75 border-white/10'}`;
-
-                    const voterBadges = voters.length > 0
-                        ? voters.map((v) => `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${opt.isReal ? 'bg-emerald-500/30 text-emerald-100' : 'bg-rose-500/25 text-rose-200'}">${escapeHtml(v.name)}</span>`).join('')
-                        : `<span class="text-xs text-slate-500 italic">No votes</span>`;
-
-                    card.innerHTML = `
-                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                            <div class="font-display font-bold text-lg text-white flex items-center gap-2">
-                                <span>${opt.isReal ? '✅' : '🎭'}</span>
-                                <span>${escapeHtml(opt.text)}</span>
-                            </div>
-                            <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg ${opt.isReal ? 'bg-emerald-500/30 text-emerald-200' : 'bg-pink-500/20 text-pink-200'}">
-                                ${opt.isReal ? 'REAL PROMPT' : `Bluff by ${escapeHtml(authorNames.join(', ') || 'Player')}`}
-                            </span>
-                        </div>
-                        <div class="flex flex-wrap items-center gap-1.5">
-                            <span class="text-xs font-semibold text-slate-400 mr-1">${opt.isReal ? 'Guessed right (+1000):' : 'Fooled (+500 to bluffer):'}</span>
-                            ${voterBadges}
-                        </div>
-                    `;
-                    listEl.appendChild(card);
-                });
-
-                document.getElementById('reveal-host-controls').classList.toggle('hidden', !isHost);
-                const nextBtn = document.getElementById('btn-next-round');
-                const isLast = rIdx + 1 >= (g.roundOrder || []).length;
-                nextBtn.textContent = isLast ? 'Show Final Podium 🏆' : 'Next Drawing →';
-
-                const lb = document.getElementById('reveal-leaderboard');
-                lb.innerHTML = '';
-                state.players.forEach((p, idx) => {
-                    const row = document.createElement('div');
-                    row.className = 'flex items-center justify-between px-4 py-2.5 rounded-xl bg-slate-900/70 border border-white/10';
-                    row.innerHTML = `
-                        <div class="flex items-center gap-3">
-                            <span class="font-display font-black text-slate-400 w-6">#${idx + 1}</span>
-                            <span class="font-bold text-white">${escapeHtml(p.name)}</span>
-                        </div>
-                        <span class="font-display font-extrabold text-amber-300">${p.score || 0} pts</span>
-                    `;
-                    lb.appendChild(row);
-                });
-            }
-
-            if (g.status === 'finished') {
-                renderPodium();
-            }
-        }
-
-        function renderPodium() {
-            const podium = document.getElementById('podium-container');
-            const list = document.getElementById('final-standings-list');
-            podium.innerHTML = '';
-            list.innerHTML = '';
-
-            const top3 = [state.players[1], state.players[0], state.players[2]];
-            const styles = [
-                { rank: '2nd', height: 'h-32 sm:h-40', bg: 'from-slate-400 to-slate-600', medal: '🥈' },
-                { rank: '1st', height: 'h-44 sm:h-52', bg: 'from-amber-300 to-amber-500', medal: '🥇' },
-                { rank: '3rd', height: 'h-24 sm:h-32', bg: 'from-amber-700 to-orange-800', medal: '🥉' }
-            ];
-
-            top3.forEach((p, idx) => {
-                const st = styles[idx];
-                const col = document.createElement('div');
-                col.className = 'flex flex-col items-center justify-end space-y-2 animate-pop';
-                col.innerHTML = `
-                    <div class="text-center">
-                        <div class="text-2xl sm:text-3xl">${st.medal}</div>
-                        <div class="font-display font-bold text-white text-sm sm:text-base truncate max-w-[110px]">${p ? escapeHtml(p.name) : '—'}</div>
-                        <div class="text-xs font-bold text-amber-300">${p ? (p.score || 0) + ' pts' : ''}</div>
-                    </div>
-                    <div class="w-full ${st.height} rounded-t-2xl bg-gradient-to-b ${st.bg} flex items-start justify-center pt-3 shadow-xl">
-                        <span class="font-display font-black text-slate-950/80 text-xl sm:text-2xl">${st.rank}</span>
-                    </div>
-                `;
-                podium.appendChild(col);
-            });
-
-            state.players.forEach((p, idx) => {
-                const row = document.createElement('div');
-                row.className = 'flex items-center justify-between px-4 py-2.5 rounded-xl bg-slate-900/70 border border-white/10';
-                row.innerHTML = `
-                    <div class="flex items-center gap-3">
-                        <span class="font-display font-bold text-slate-400 w-6">#${idx + 1}</span>
-                        <span class="font-semibold text-white">${escapeHtml(p.name)}</span>
-                    </div>
-                    <span class="font-display font-extrabold text-amber-300">${p.score || 0} pts</span>
-                `;
-                list.appendChild(row);
-            });
-        }
-
-        function copyTextSummary() {
-            const medals = ['🥇', '🥈', '🥉'];
-            const lines = [`🎨 Draw & Bluff Results (Room ${state.gameCode || '------'})`, ''];
-            state.players.forEach((p, idx) => {
-                const prefix = idx < 3 ? medals[idx] : `#${idx + 1}`;
-                lines.push(`${prefix} ${p.name} — ${p.score || 0} pts`);
-            });
-            copyTextToClipboard(lines.join('\n'), 'Results summary copied!');
-        }
-
-        // =========================================================================
-        // 11. EVENT BINDINGS
-        // =========================================================================
-        function bindEvents() {
-            document.getElementById('error-banner-close').addEventListener('click', hideErrorBanner);
-
-            document.getElementById('nav-home-btn').addEventListener('click', () => {
-                if (state.gameCode) {
-                    showConfirmModal('Leave Game?', 'Return to the home screen?', leaveGame);
-                } else {
-                    showView('home');
-                }
-            });
-
-            document.getElementById('header-leave-btn').addEventListener('click', () => {
-                showConfirmModal('Leave Game?', 'Return to the home screen?', leaveGame);
-            });
-
-            document.getElementById('btn-go-join').addEventListener('click', () => {
-                showView('join');
-                document.getElementById('input-join-code').focus();
-            });
-            document.getElementById('btn-join-back').addEventListener('click', () => showView('home'));
-
-            document.getElementById('btn-go-host').addEventListener('click', () => showView('hostSetup'));
-            document.getElementById('btn-setup-back').addEventListener('click', () => showView('home'));
-
-            // Prompt Mode Toggle
-            document.getElementById('prompt-mode-group').addEventListener('click', (e) => {
-                const btn = e.target.closest('button[data-mode]');
-                if (!btn) return;
-                state.promptMode = btn.dataset.mode;
-                document.querySelectorAll('.prompt-mode-btn').forEach((b) => {
-                    const active = b.dataset.mode === state.promptMode;
-                    b.className = `prompt-mode-btn px-4 py-3 rounded-2xl border font-bold text-sm transition ${active ? 'border-pink-400 bg-pink-500/25 text-white' : 'border-white/15 bg-slate-900/70 text-slate-300 hover:text-white'}`;
-                });
-                document.getElementById('custom-prompts-wrapper').classList.toggle('hidden', state.promptMode === 'builtin');
-            });
-
-            document.getElementById('input-custom-prompts').addEventListener('input', (e) => {
-                const count = e.target.value.split('\n').map((s) => s.trim()).filter(Boolean).length;
-                document.getElementById('custom-prompt-count').textContent = `${count} prompt${count === 1 ? '' : 's'}`;
-            });
-
-            document.getElementById('input-draw-time').addEventListener('input', (e) => {
-                document.getElementById('label-draw-time').textContent = `${e.target.value}s`;
-            });
-            document.getElementById('input-bluff-time').addEventListener('input', (e) => {
-                document.getElementById('label-bluff-time').textContent = `${e.target.value}s`;
-            });
-
-            document.getElementById('btn-create-lobby').addEventListener('click', createLobby);
-
-            document.getElementById('form-join-game').addEventListener('submit', (e) => {
-                e.preventDefault();
-                joinLobby(
-                    document.getElementById('input-join-code').value,
-                    document.getElementById('input-player-name').value
-                );
-            });
-
-            document.getElementById('btn-copy-link').addEventListener('click', () => {
-                if (!state.gameCode) return;
-                const url = `${window.location.origin}${window.location.pathname}?code=${state.gameCode}`;
-                copyTextToClipboard(url, 'Join link copied!');
-            });
-
-            document.getElementById('btn-start-game').addEventListener('click', startGameFromLobby);
-
-            // Drawing Tools
-            document.getElementById('color-palette').addEventListener('click', (e) => {
-                const btn = e.target.closest('button[data-color]');
-                if (!btn) return;
-                drawState.color = btn.dataset.color;
-                drawState.isEraser = false;
-                document.getElementById('btn-tool-eraser').classList.remove('ring-2', 'ring-pink-400');
-                document.querySelectorAll('.swatch-btn').forEach((b) => b.classList.toggle('active', b === btn));
-            });
-
-            document.getElementById('brush-sizes').addEventListener('click', (e) => {
-                const btn = e.target.closest('button[data-size]');
-                if (!btn) return;
-                drawState.size = Number(btn.dataset.size);
-                document.querySelectorAll('.size-btn').forEach((b) => b.classList.toggle('active', b === btn));
-            });
-
-            document.getElementById('btn-tool-eraser').addEventListener('click', (e) => {
-                drawState.isEraser = !drawState.isEraser;
-                e.currentTarget.classList.toggle('ring-2', drawState.isEraser);
-                e.currentTarget.classList.toggle('ring-pink-400', drawState.isEraser);
-            });
-
-            document.getElementById('btn-tool-undo').addEventListener('click', () => {
-                drawState.strokes.pop();
-                redrawCanvas();
-            });
-
-            document.getElementById('btn-tool-clear').addEventListener('click', clearCanvasData);
-            document.getElementById('btn-submit-drawing').addEventListener('click', submitDrawing);
-
-            // Host Force Advance Buttons
-            document.getElementById('btn-force-after-draw').addEventListener('click', () => advanceToBluffPhase(0));
-            document.getElementById('btn-force-after-bluff').addEventListener('click', advanceToVotingPhase);
-            document.getElementById('btn-force-after-vote').addEventListener('click', advanceToRevealAndScore);
-            document.getElementById('btn-next-round').addEventListener('click', advanceToNextRoundOrFinish);
-
-            // Player Bluff Submit
-            document.getElementById('form-submit-bluff').addEventListener('submit', (e) => {
-                e.preventDefault();
-                submitBluff(document.getElementById('input-bluff-text').value);
-            });
-
-            // Player Vote Delegation
-            document.getElementById('vote-options-grid').addEventListener('click', (e) => {
-                const btn = e.target.closest('button[data-option-id]');
-                if (!btn || btn.disabled) return;
-                submitVote(btn.dataset.optionId);
-            });
-
-            // Podium Actions
-            document.getElementById('btn-copy-summary').addEventListener('click', copyTextSummary);
-            document.getElementById('btn-play-again').addEventListener('click', () => {
-                leaveGame();
-                showView('hostSetup');
-            });
-            document.getElementById('btn-end-home').addEventListener('click', leaveGame);
-        }
-
-        // Boot
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', () => {
-                initCanvas();
-                bindEvents();
-                initAuth();
-            });
+        const pRef = doc(db, "players", `${code}_${user.uid}`);
+        const existing = await getDoc(pRef);
+        if (!existing.exists()) {
+          await setDoc(pRef, {
+            gameCode: code,
+            uid: user.uid,
+            name,
+            score: 0,
+            prompt: "",
+            drawingData: "",
+            submittedDrawing: false,
+            joinedAt: Date.now()
+          });
         } else {
-            initCanvas();
-            bindEvents();
-            initAuth();
+          await updateDoc(pRef, { name });
         }
-    </script>
-    <script src="games-menu.js"></script>
+        enterRoom(code);
+      } catch (err) {
+        showError(`Could not join room: ${err.message}`);
+      } finally {
+        $("btn-join-game").disabled = false;
+      }
+    });
+
+    function enterRoom(code) {
+      cleanup();
+      currentGameCode = code;
+      $("header-code").textContent = code;
+
+      unsubGame = onSnapshot(doc(db, "games", code), (snap) => {
+        if (!snap.exists()) { leaveRoom(); return; }
+        currentGame = snap.data();
+        renderState();
+      }, (err) => showError(`Sync error: ${err.message}`));
+
+      const pq = query(collection(db, "players"), where("gameCode", "==", code));
+      unsubPlayers = onSnapshot(pq, (snap) => {
+        playersList = snap.docs.map((d) => d.data()).sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
+        renderState();
+      });
+    }
+
+    function cleanup() {
+      if (unsubGame) { unsubGame(); unsubGame = null; }
+      if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+
+    function leaveRoom() {
+      cleanup();
+      currentGameCode = null;
+      currentGame = null;
+      playersList = [];
+      phaseKey = "";
+      autoAdvanceLock = "";
+      showView("view-home");
+    }
+
+    $("btn-leave-top").addEventListener("click", leaveRoom);
+    $("btn-back-home").addEventListener("click", leaveRoom);
+
+    $("btn-copy-link").addEventListener("click", async () => {
+      const url = `${window.location.origin}${window.location.pathname}?code=${currentGameCode}`;
+      try { await navigator.clipboard.writeText(url); showToast("Join link copied!"); }
+      catch { showToast(`Room code: ${currentGameCode}`); }
+    });
+
+    // Lobby Settings Sync
+    ["setting-draw-sec", "setting-bluff-sec", "setting-decoys"].forEach((id) => {
+      $(id).addEventListener("change", () => {
+        if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+        updateDoc(doc(db, "games", currentGameCode), {
+          drawSeconds: Number($("setting-draw-sec").value),
+          bluffSeconds: Number($("setting-bluff-sec").value),
+          decoyMode: $("setting-decoys").value
+        });
+      });
+    });
+
+    // ==================== GAME FLOW (HOST) ====================
+    async function dealRoundAndStartDrawing(roundNum, totalRounds, usedPrompts) {
+      const pool = shuffle([...customPrompts, ...BUILTIN_PROMPTS].filter((p) => !usedPrompts.includes(p)));
+      const fallbackPool = shuffle([...customPrompts, ...BUILTIN_PROMPTS]);
+      const newUsed = [...usedPrompts];
+
+      const artistOrder = shuffle(playersList.map((p) => p.uid));
+      for (let i = 0; i < playersList.length; i++) {
+        const p = playersList[i];
+        const prompt = pool[i] || fallbackPool[i % fallbackPool.length];
+        newUsed.push(prompt);
+        await updateDoc(doc(db, "players", `${currentGameCode}_${p.uid}`), {
+          prompt,
+          drawingData: "",
+          submittedDrawing: false
+        });
+      }
+
+      const drawSec = currentGame?.drawSeconds || Number($("setting-draw-sec").value) || 120;
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "drawing",
+        currentRound: roundNum,
+        totalRounds,
+        artistOrder,
+        artistIndex: 0,
+        usedPrompts: newUsed,
+        bluffs: {},
+        voteOptions: [],
+        votes: {},
+        phaseEndsAt: Date.now() + drawSec * 1000
+      });
+    }
+
+    $("btn-start-game").addEventListener("click", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      if (playersList.length < 2) {
+        showToast("Need at least 2 players to start SketchBluff!");
+        return;
+      }
+      $("btn-start-game").disabled = true;
+      try {
+        // <= 5 players => 2 rounds, > 5 players => 1 round
+        const totalRounds = playersList.length <= 5 ? 2 : 1;
+        await updateDoc(doc(db, "games", currentGameCode), {
+          drawSeconds: Number($("setting-draw-sec").value) || 120,
+          bluffSeconds: Number($("setting-bluff-sec").value) || 40,
+          decoyMode: $("setting-decoys").value || "auto"
+        });
+        await dealRoundAndStartDrawing(1, totalRounds, []);
+      } catch (err) {
+        showError(`Could not start: ${err.message}`);
+      } finally {
+        $("btn-start-game").disabled = false;
+      }
+    });
+
+    // Submit Drawing
+    async function submitMyDrawing() {
+      if (!currentGame || currentGame.status !== "drawing") return;
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
+      await updateDoc(doc(db, "players", `${currentGameCode}_${currentUser.uid}`), {
+        drawingData: dataUrl,
+        submittedDrawing: true
+      });
+    }
+
+    $("btn-submit-drawing").addEventListener("click", async () => {
+      $("btn-submit-drawing").disabled = true;
+      try {
+        await submitMyDrawing();
+        showToast("Drawing submitted!");
+      } catch (err) {
+        showError(`Upload failed: ${err.message}`);
+      } finally {
+        $("btn-submit-drawing").disabled = false;
+      }
+    });
+
+    // Transition: Drawing -> Bluffing (Host)
+    async function moveToBluffing(artistIdx) {
+      const bluffSec = currentGame.bluffSeconds || 40;
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "bluffing",
+        artistIndex: artistIdx,
+        bluffs: {},
+        voteOptions: [],
+        votes: {},
+        phaseEndsAt: Date.now() + bluffSec * 1000
+      });
+    }
+
+    // Submit Bluff
+    $("btn-submit-bluff").addEventListener("click", async () => {
+      const txt = $("bluff-text-input").value.trim();
+      if (!txt) { showToast("Type a fake prompt first!"); return; }
+      const artistUid = currentGame.artistOrder[currentGame.artistIndex];
+      const artist = playersList.find((p) => p.uid === artistUid);
+      if (artist && txt.toLowerCase() === (artist.prompt || "").toLowerCase()) {
+        showToast("Whoa — that's the exact real prompt! Try a fake one instead.");
+        return;
+      }
+      $("btn-submit-bluff").disabled = true;
+      try {
+        await updateDoc(doc(db, "games", currentGameCode), {
+          [`bluffs.${currentUser.uid}`]: txt
+        });
+        $("bluff-text-input").value = "";
+      } catch (err) {
+        showError(`Could not submit bluff: ${err.message}`);
+      } finally {
+        $("btn-submit-bluff").disabled = false;
+      }
+    });
+
+    $("bluff-text-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") $("btn-submit-bluff").click();
+    });
+
+    // Transition: Bluffing -> Voting (with House Decoys!)
+    async function moveToVoting() {
+      const artistUid = currentGame.artistOrder[currentGame.artistIndex];
+      const artist = playersList.find((p) => p.uid === artistUid);
+      const realPrompt = artist?.prompt || "Mystery Drawing";
+
+      const options = [{
+        id: "opt_real",
+        text: realPrompt,
+        type: "real",
+        authorUid: artistUid
+      }];
+
+      const seenLower = new Set([realPrompt.toLowerCase()]);
+      const bluffs = currentGame.bluffs || {};
+      Object.entries(bluffs).forEach(([uid, text]) => {
+        const clean = String(text || "").trim();
+        if (!clean || seenLower.has(clean.toLowerCase())) return;
+        seenLower.add(clean.toLowerCase());
+        options.push({
+          id: `opt_bluff_${uid}`,
+          text: clean,
+          type: "bluff",
+          authorUid: uid
+        });
+      });
+
+      // Inject 1 or 2 House Decoys (Red Herrings)
+      const mode = currentGame.decoyMode || "auto";
+      let decoyCount = 0;
+      if (mode === "auto") decoyCount = playersList.length <= 4 ? 2 : 1;
+      else decoyCount = Number(mode) || 0;
+
+      if (decoyCount > 0) {
+        const usedSet = new Set((currentGame.usedPrompts || []).map((p) => p.toLowerCase()));
+        const decoyPool = shuffle(
+          [...BUILTIN_PROMPTS, ...customPrompts].filter((p) => !seenLower.has(p.toLowerCase()) && !usedSet.has(p.toLowerCase()))
+        );
+        const fallbackDecoys = shuffle(BUILTIN_PROMPTS.filter((p) => !seenLower.has(p.toLowerCase())));
+        const picks = decoyPool.length >= decoyCount ? decoyPool : fallbackDecoys;
+
+        for (let i = 0; i < decoyCount && i < picks.length; i++) {
+          options.push({
+            id: `opt_decoy_${i}`,
+            text: picks[i],
+            type: "decoy",
+            authorUid: "HOUSE"
+          });
+        }
+      }
+
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "voting",
+        voteOptions: shuffle(options),
+        votes: {},
+        phaseEndsAt: 0
+      });
+    }
+
+    // Cast Vote
+    $("vote-options-list").addEventListener("click", async (e) => {
+      const btn = e.target.closest(".vote-btn");
+      if (!btn || btn.disabled) return;
+      const optId = btn.dataset.optId;
+      try {
+        await updateDoc(doc(db, "games", currentGameCode), {
+          [`votes.${currentUser.uid}`]: optId
+        });
+      } catch (err) {
+        showError(`Vote failed: ${err.message}`);
+      }
+    });
+
+    // Transition: Voting -> Reveal & Score Calculation (Host)
+    async function moveToReveal() {
+      const artistUid = currentGame.artistOrder[currentGame.artistIndex];
+      const options = currentGame.voteOptions || [];
+      const votes = currentGame.votes || {};
+      const optMap = Object.fromEntries(options.map((o) => [o.id, o]));
+
+      const deltas = {};
+      Object.entries(votes).forEach(([voterUid, optId]) => {
+        const chosen = optMap[optId];
+        if (!chosen) return;
+        if (chosen.type === "real") {
+          deltas[voterUid] = (deltas[voterUid] || 0) + 1000;
+          deltas[artistUid] = (deltas[artistUid] || 0) + 500;
+        } else if (chosen.type === "bluff" && chosen.authorUid) {
+          deltas[chosen.authorUid] = (deltas[chosen.authorUid] || 0) + 500;
+        }
+        // If chosen.type === "decoy", 0 points awarded (fooled by the House!)
+      });
+
+      for (const [uid, addPts] of Object.entries(deltas)) {
+        const p = playersList.find((pl) => pl.uid === uid);
+        if (p) {
+          await updateDoc(doc(db, "players", `${currentGameCode}_${uid}`), {
+            score: (p.score || 0) + addPts
+          });
+        }
+      }
+
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "reveal"
+      });
+    }
+
+    $("btn-force-reveal").addEventListener("click", () => {
+      if (currentGame?.hostId === currentUser?.uid && currentGame.status === "voting") {
+        moveToReveal();
+      }
+    });
+
+    // Next Drawing / Next Round / Finish (Host)
+    $("btn-next-step").addEventListener("click", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      const nextArtistIdx = (currentGame.artistIndex || 0) + 1;
+
+      if (nextArtistIdx < currentGame.artistOrder.length) {
+        await moveToBluffing(nextArtistIdx);
+      } else if (currentGame.currentRound < currentGame.totalRounds) {
+        await dealRoundAndStartDrawing(
+          currentGame.currentRound + 1,
+          currentGame.totalRounds,
+          currentGame.usedPrompts || []
+        );
+      } else {
+        await updateDoc(doc(db, "games", currentGameCode), { status: "finished" });
+      }
+    });
+
+    // Play Again (Same Room, Host)
+    $("btn-play-again").addEventListener("click", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      for (const p of playersList) {
+        await updateDoc(doc(db, "players", `${currentGameCode}_${p.uid}`), {
+          score: 0,
+          prompt: "",
+          drawingData: "",
+          submittedDrawing: false
+        });
+      }
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "lobby",
+        currentRound: 1,
+        artistOrder: [],
+        artistIndex: 0,
+        usedPrompts: [],
+        bluffs: {},
+        voteOptions: [],
+        votes: {}
+      });
+    });
+
+    // ==================== RENDER STATE ====================
+    function renderState() {
+      if (!currentGame) return;
+      const isHost = currentGame.hostId === currentUser?.uid;
+      const playerMap = Object.fromEntries(playersList.map((p) => [p.uid, p]));
+      const me = playerMap[currentUser?.uid];
+
+      // ---- LOBBY ----
+      if (currentGame.status === "lobby") {
+        clearInterval(timerInterval);
+        showView("view-lobby");
+        $("lobby-code").textContent = currentGame.code;
+        const joinUrl = `${window.location.origin}${window.location.pathname}?code=${currentGame.code}`;
+        const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(joinUrl)}`;
+        if ($("lobby-qr").src !== qrSrc) $("lobby-qr").src = qrSrc;
+
+        $("lobby-player-count").textContent = playersList.length;
+        const plannedRounds = playersList.length <= 5 ? 2 : 1;
+        $("lobby-round-rule").textContent = plannedRounds === 2
+          ? "2 Rounds (≤5 players)"
+          : "1 Round (6+ players)";
+
+        $("lobby-players").innerHTML = playersList.map((p) => `
+          <span class="chip ${p.uid === currentGame.hostId ? "host" : ""}">
+            ${p.uid === currentGame.hostId ? "👑" : "🎨"} ${escapeHtml(p.name)}
+          </span>
+        `).join("");
+
+        $("host-lobby-controls").classList.toggle("hidden", !isHost);
+        $("guest-lobby-wait").classList.toggle("hidden", isHost);
+        if (isHost) {
+          $("setting-draw-sec").value = String(currentGame.drawSeconds || 120);
+          $("setting-bluff-sec").value = String(currentGame.bluffSeconds || 40);
+          $("setting-decoys").value = currentGame.decoyMode || "auto";
+        } else {
+          $("guest-lobby-summary").textContent = `${currentGame.drawSeconds || 120}s draw • ${currentGame.bluffSeconds || 40}s bluff • ${plannedRounds} round${plannedRounds > 1 ? "s" : ""}`;
+        }
+        return;
+      }
+
+      // ---- DRAWING ----
+      if (currentGame.status === "drawing") {
+        showView("view-drawing");
+        $("draw-round-badge").textContent = `Round ${currentGame.currentRound} of ${currentGame.totalRounds}`;
+        const submittedCount = playersList.filter((p) => p.submittedDrawing).length;
+        $("draw-progress-text").textContent = `${submittedCount} / ${playersList.length} submitted`;
+        $("my-secret-prompt").textContent = me?.prompt || "Draw anything funny!";
+
+        const key = `draw_${currentGame.currentRound}`;
+        if (phaseKey !== key) {
+          phaseKey = key;
+          resetCanvas();
+          startCountdown(currentGame.phaseEndsAt, (currentGame.drawSeconds || 120) * 1000, "draw-timer-text", "draw-timer-fill", async () => {
+            if (!me?.submittedDrawing) await submitMyDrawing();
+            if (isHost && autoAdvanceLock !== key) {
+              autoAdvanceLock = key;
+              setTimeout(() => moveToBluffing(0), 600);
+            }
+          });
+        }
+
+        const done = Boolean(me?.submittedDrawing);
+        $("draw-workspace").classList.toggle("hidden", done);
+        $("draw-waiting").classList.toggle("hidden", !done);
+        if (done) {
+          $("draw-status-chips").innerHTML = playersList.map((p) => `
+            <span class="chip ${p.submittedDrawing ? "done" : ""}">
+              ${p.submittedDrawing ? "✅" : "✏️"} ${escapeHtml(p.name)}
+            </span>
+          `).join("");
+        }
+
+        // Auto-advance as soon as everyone submits
+        if (isHost && playersList.length > 0 && submittedCount === playersList.length && autoAdvanceLock !== key) {
+          autoAdvanceLock = key;
+          moveToBluffing(0);
+        }
+        return;
+      }
+
+      // ---- BLUFFING ----
+      if (currentGame.status === "bluffing") {
+        showView("view-bluffing");
+        const artistUid = currentGame.artistOrder[currentGame.artistIndex];
+        const artist = playerMap[artistUid];
+        const isArtist = artistUid === currentUser?.uid;
+        const bluffs = currentGame.bluffs || {};
+        const nonArtists = playersList.filter((p) => p.uid !== artistUid);
+        const bluffCount = nonArtists.filter((p) => Boolean(bluffs[p.uid])).length;
+
+        $("bluff-round-badge").textContent = `Round ${currentGame.currentRound}/${currentGame.totalRounds} • Drawing ${currentGame.artistIndex + 1} of ${currentGame.artistOrder.length}`;
+        $("bluff-progress-text").textContent = `${bluffCount} / ${nonArtists.length} bluffs in`;
+        $("bluff-art-img").src = artist?.drawingData || "";
+
+        const hasBluffed = Boolean(bluffs[currentUser?.uid]);
+        $("bluff-artist-msg").classList.toggle("hidden", !isArtist);
+        $("bluff-input-box").classList.toggle("hidden", isArtist || hasBluffed);
+        $("bluff-submitted-msg").classList.toggle("hidden", isArtist || !hasBluffed);
+
+        const key = `bluff_${currentGame.currentRound}_${currentGame.artistIndex}`;
+        if (phaseKey !== key) {
+          phaseKey = key;
+          startCountdown(currentGame.phaseEndsAt, (currentGame.bluffSeconds || 40) * 1000, "bluff-timer-text", "bluff-timer-fill", () => {
+            if (isHost && autoAdvanceLock !== key) {
+              autoAdvanceLock = key;
+              moveToVoting();
+            }
+          });
+        }
+
+        if (isHost && bluffCount >= nonArtists.length && autoAdvanceLock !== key) {
+          autoAdvanceLock = key;
+          moveToVoting();
+        }
+        return;
+      }
+
+      // ---- VOTING ----
+      if (currentGame.status === "voting") {
+        clearInterval(timerInterval);
+        showView("view-voting");
+        const artistUid = currentGame.artistOrder[currentGame.artistIndex];
+        const artist = playerMap[artistUid];
+        const isArtist = artistUid === currentUser?.uid;
+        const votes = currentGame.votes || {};
+        const myVote = votes[currentUser?.uid];
+        const nonArtists = playersList.filter((p) => p.uid !== artistUid);
+        const voteCount = nonArtists.filter((p) => Boolean(votes[p.uid])).length;
+
+        $("vote-round-badge").textContent = `Round ${currentGame.currentRound}/${currentGame.totalRounds} • Pick the Real Prompt`;
+        $("vote-progress-text").textContent = `${voteCount} / ${nonArtists.length} voted`;
+        $("vote-art-img").src = artist?.drawingData || "";
+        $("vote-artist-msg").classList.toggle("hidden", !isArtist);
+        $("host-force-reveal-wrap").classList.toggle("hidden", !isHost);
+
+        $("vote-options-list").innerHTML = (currentGame.voteOptions || []).map((opt) => {
+          const isMine = opt.type === "bluff" && opt.authorUid === currentUser?.uid;
+          const isSelected = myVote === opt.id;
+          const disabled = isArtist || isMine || Boolean(myVote);
+          return `
+            <button type="button" class="vote-btn ${isSelected ? "selected" : ""}" data-opt-id="${opt.id}" ${disabled ? "disabled" : ""}>
+              <span>${escapeHtml(opt.text)}</span>
+              ${isMine ? '<span class="tag tag-bluff">Your Bluff</span>' : ""}
+              ${isSelected ? '<span class="tag tag-real">Voted</span>' : ""}
+            </button>
+          `;
+        }).join("");
+
+        const key = `vote_${currentGame.currentRound}_${currentGame.artistIndex}`;
+        if (isHost && voteCount >= nonArtists.length && autoAdvanceLock !== key) {
+          autoAdvanceLock = key;
+          moveToReveal();
+        }
+        return;
+      }
+
+      // ---- REVEAL ----
+      if (currentGame.status === "reveal") {
+        clearInterval(timerInterval);
+        showView("view-reveal");
+        const artistUid = currentGame.artistOrder[currentGame.artistIndex];
+        const artist = playerMap[artistUid];
+        const votes = currentGame.votes || {};
+
+        $("reveal-round-badge").textContent = `Round ${currentGame.currentRound}/${currentGame.totalRounds} • Drawing ${currentGame.artistIndex + 1}/${currentGame.artistOrder.length}`;
+        $("reveal-artist-label").textContent = `Artist: ${artist?.name || "—"}`;
+        $("reveal-art-img").src = artist?.drawingData || "";
+
+        $("reveal-results-list").innerHTML = (currentGame.voteOptions || []).map((opt) => {
+          const voters = Object.entries(votes)
+            .filter(([, oid]) => oid === opt.id)
+            .map(([uid]) => playerMap[uid]?.name || "Player");
+
+          let cardCls = "";
+          let badge = "";
+          if (opt.type === "real") {
+            cardCls = "real";
+            badge = `<span class="tag tag-real">✅ Real Prompt (+1,000)</span>`;
+          } else if (opt.type === "decoy") {
+            cardCls = "decoy";
+            badge = `<span class="tag tag-decoy">🤖 House Decoy (0 pts)</span>`;
+          } else {
+            const authorName = playerMap[opt.authorUid]?.name || "Player";
+            badge = `<span class="tag tag-bluff">🤥 ${escapeHtml(authorName)}'s Bluff (+500/fooled)</span>`;
+          }
+
+          const votersHtml = voters.length
+            ? `Voted by: <strong>${voters.map(escapeHtml).join(", ")}</strong>`
+            : `<span style="opacity:0.6;">No one picked this</span>`;
+
+          return `
+            <div class="reveal-card ${cardCls}">
+              <div class="reveal-top">
+                <span class="reveal-text">${escapeHtml(opt.text)}</span>
+                ${badge}
+              </div>
+              <div class="voters-line">${votersHtml}</div>
+            </div>
+          `;
+        }).join("");
+
+        $("host-reveal-next").classList.toggle("hidden", !isHost);
+        $("guest-reveal-wait").classList.toggle("hidden", isHost);
+        if (isHost) {
+          const isLastDrawing = currentGame.artistIndex + 1 >= currentGame.artistOrder.length;
+          if (!isLastDrawing) {
+            $("btn-next-step").textContent = "➡️ Next Drawing";
+          } else if (currentGame.currentRound < currentGame.totalRounds) {
+            $("btn-next-step").textContent = `🎨 Start Round ${currentGame.currentRound + 1} of ${currentGame.totalRounds}`;
+          } else {
+            $("btn-next-step").textContent = "🏆 Show Final Scoreboard";
+          }
+        }
+        return;
+      }
+
+      // ---- FINISHED ----
+      if (currentGame.status === "finished") {
+        clearInterval(timerInterval);
+        showView("view-finished");
+        const sorted = [...playersList].sort((a, b) => (b.score || 0) - (a.score || 0));
+        const champ = sorted[0];
+        $("champ-headline").textContent = `${champ?.name || "Champion"} Wins!`;
+        $("champ-sub").textContent = `Finished with ${(champ?.score || 0).toLocaleString()} points across ${currentGame.totalRounds} round${currentGame.totalRounds > 1 ? "s" : ""}.`;
+
+        const medals = ["🥇", "🥈", "🥉"];
+        $("final-standings").innerHTML = sorted.map((p, i) => `
+          <div class="standing-row ${i === 0 ? "champ" : ""}">
+            <span>${medals[i] || `#${i + 1}`} ${escapeHtml(p.name)}</span>
+            <span>${(p.score || 0).toLocaleString()} pts</span>
+          </div>
+        `).join("");
+
+        $("btn-play-again").classList.toggle("hidden", !isHost);
+      }
+    }
+
+    function startCountdown(endsAt, totalMs, textId, fillId, onDone) {
+      clearInterval(timerInterval);
+      const target = endsAt || (Date.now() + totalMs);
+      function tick() {
+        const left = Math.max(0, target - Date.now());
+        const secs = Math.ceil(left / 1000);
+        const pct = Math.max(0, Math.min(100, (left / totalMs) * 100));
+        $(textId).textContent = `${secs}s`;
+        $(fillId).style.width = `${pct}%`;
+        $(fillId).classList.toggle("danger", secs <= 10);
+        if (left <= 0) {
+          clearInterval(timerInterval);
+          if (onDone) onDone();
+        }
+      }
+      tick();
+      timerInterval = setInterval(tick, 200);
+    }
+
+    ensureAuth().catch(() => {});
+  </script>
+
+  <script src="games-menu.js"></script>
 </body>
 </html>
