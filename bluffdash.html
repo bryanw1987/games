@@ -541,12 +541,19 @@
 
         <div id="reveal-results-list" class="options-list"></div>
 
-        <div id="host-reveal-next" class="mt-20 hidden">
-          <button id="btn-next-round" class="btn btn-primary btn-block">➡️ Next Round</button>
+        <!-- Auto-advance Countdown Bar -->
+        <div class="timer-wrap mt-20">
+          <div class="timer-meta">
+            <span id="reveal-timer-label">Next round in...</span>
+            <span id="reveal-timer-secs">15s</span>
+          </div>
+          <div class="timer-track"><div id="reveal-timer-fill" class="timer-fill"></div></div>
         </div>
-        <p id="guest-reveal-wait" class="sub mt-16 hidden" style="text-align:center;">
-          Waiting for host to start the next round...
-        </p>
+
+        <div id="host-reveal-next" class="row mt-12 hidden">
+          <button id="btn-pause-reveal" class="btn btn-ghost" type="button">⏸️ Pause</button>
+          <button id="btn-next-round" class="btn btn-primary" style="flex:1;" type="button">➡️ Next Now</button>
+        </div>
       </div>
     </section>
 
@@ -588,6 +595,8 @@
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
+
+    const REVEAL_AUTO_MS = 15000;
 
     // 122 Real Obscure Balderdash-Style Words
     const OBSCURE_WORDS = [
@@ -900,6 +909,9 @@
           voteOptions: [],
           votes: {},
           phaseEndsAt: 0,
+          revealEndsAt: 0,
+          revealPaused: false,
+          revealRemainingMs: REVEAL_AUTO_MS,
           createdAt: serverTimestamp()
         });
         await setDoc(doc(db, "players", `${code}_${user.uid}`), {
@@ -1019,6 +1031,8 @@
         bluffs: {},
         voteOptions: [],
         votes: {},
+        revealEndsAt: 0,
+        revealPaused: false,
         phaseEndsAt: Date.now() + writeSeconds * 1000
       });
     }
@@ -1133,7 +1147,12 @@
         }
       }
 
-      await updateDoc(doc(db, "games", currentGameCode), { status: "reveal" });
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "reveal",
+        revealEndsAt: Date.now() + REVEAL_AUTO_MS,
+        revealPaused: false,
+        revealRemainingMs: REVEAL_AUTO_MS
+      });
     }
 
     $("btn-force-reveal").addEventListener("click", () => {
@@ -1142,9 +1161,9 @@
       }
     });
 
-    // Next Round or Finish (Host)
-    $("btn-next-round").addEventListener("click", async () => {
-      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+    // Advance from Reveal -> Next Round or Finish (Host)
+    async function advanceFromReveal() {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "reveal") return;
       if (currentGame.roundNumber >= currentGame.totalRounds) {
         await updateDoc(doc(db, "games", currentGameCode), { status: "finished" });
       } else {
@@ -1154,6 +1173,26 @@
           currentGame.totalRounds,
           currentGame.writeSeconds
         );
+      }
+    }
+
+    $("btn-next-round").addEventListener("click", advanceFromReveal);
+
+    // Host Pause / Resume Reveal Timer
+    $("btn-pause-reveal").addEventListener("click", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "reveal") return;
+      if (currentGame.revealPaused) {
+        const rem = Math.max(1000, currentGame.revealRemainingMs || REVEAL_AUTO_MS);
+        await updateDoc(doc(db, "games", currentGameCode), {
+          revealPaused: false,
+          revealEndsAt: Date.now() + rem
+        });
+      } else {
+        const rem = Math.max(1000, (currentGame.revealEndsAt || Date.now()) - Date.now());
+        await updateDoc(doc(db, "games", currentGameCode), {
+          revealPaused: true,
+          revealRemainingMs: rem
+        });
       }
     });
 
@@ -1289,7 +1328,6 @@
 
       // ---- REVEAL ----
       if (currentGame.status === "reveal") {
-        clearInterval(timerInterval);
         showView("view-reveal");
         const votes = currentGame.votes || {};
         const options = currentGame.voteOptions || [];
@@ -1336,12 +1374,19 @@
           `;
         }).join("");
 
+        const isLast = currentGame.roundNumber >= currentGame.totalRounds;
+        const nextLabel = isLast ? "Final Scoreboard" : `Round ${currentGame.roundNumber + 1}`;
+
         $("host-reveal-next").classList.toggle("hidden", !isHost);
-        $("guest-reveal-wait").classList.toggle("hidden", isHost);
         if (isHost) {
-          $("btn-next-round").textContent = currentGame.roundNumber >= currentGame.totalRounds
-            ? "🏆 Show Final Scoreboard"
-            : `➡️ Next Round (${currentGame.roundNumber + 1}/${currentGame.totalRounds})`;
+          $("btn-pause-reveal").textContent = currentGame.revealPaused ? "▶️ Resume" : "⏸️ Pause";
+          $("btn-next-round").textContent = `➡️ ${nextLabel} Now`;
+        }
+
+        const revKey = `rev_${currentGame.roundNumber}_${currentGame.revealPaused}_${currentGame.revealEndsAt}`;
+        if (phaseKey !== revKey) {
+          phaseKey = revKey;
+          startRevealTimer(isHost, `rev_${currentGame.roundNumber}`, nextLabel);
         }
         return;
       }
@@ -1384,6 +1429,39 @@
       }
       tick();
       timerInterval = setInterval(tick, 200);
+    }
+
+    function startRevealTimer(isHost, lockKey, nextLabel) {
+      clearInterval(timerInterval);
+      if (currentGame.revealPaused) {
+        const rem = currentGame.revealRemainingMs || REVEAL_AUTO_MS;
+        $("reveal-timer-label").textContent = "⏸️ Paused by host";
+        $("reveal-timer-secs").textContent = `${Math.ceil(rem / 1000)}s`;
+        $("reveal-timer-fill").style.width = `${Math.max(0, Math.min(100, (rem / REVEAL_AUTO_MS) * 100))}%`;
+        $("reveal-timer-fill").classList.remove("danger");
+        return;
+      }
+
+      const endsAt = currentGame.revealEndsAt || (Date.now() + REVEAL_AUTO_MS);
+      function tick() {
+        const left = Math.max(0, endsAt - Date.now());
+        const secs = Math.ceil(left / 1000);
+        const pct = Math.max(0, Math.min(100, (left / REVEAL_AUTO_MS) * 100));
+        $("reveal-timer-label").textContent = `⏭️ ${nextLabel} in...`;
+        $("reveal-timer-secs").textContent = `${secs}s`;
+        $("reveal-timer-fill").style.width = `${pct}%`;
+        $("reveal-timer-fill").classList.toggle("danger", secs <= 4);
+
+        if (left <= 0) {
+          clearInterval(timerInterval);
+          if (isHost && currentGame?.status === "reveal" && !currentGame.revealPaused && autoAdvanceLock !== lockKey) {
+            autoAdvanceLock = lockKey;
+            advanceFromReveal();
+          }
+        }
+      }
+      tick();
+      timerInterval = setInterval(tick, 150);
     }
 
     ensureAuth().catch(() => {});
