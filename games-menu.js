@@ -1,8 +1,8 @@
-// games-menu.js — Add new games to this list and every page updates automatically!
+// games-menu.js — Automatically hides the Games button once you leave the home screen
 const PARTY_GAMES = [
   {
     name: "TriviaPulse",
-    file: "index.html", // Change to "index.html" if you renamed it
+    file: "trivia_game.html", // Change to "index.html" if you renamed it
     icon: "⚡",
     desc: "Fast-paced live multiplayer trivia with speed scoring."
   },
@@ -12,8 +12,6 @@ const PARTY_GAMES = [
     icon: "🎨",
     desc: "Draw weird prompts, write fake answers, and fool your friends."
   }
-  // Add future games here:
-  // { name: "Game 3", file: "game3.html", icon: "🎲", desc: "Short description." }
 ];
 
 (function initGamesMenu() {
@@ -103,4 +101,32 @@ const PARTY_GAMES = [
   overlay.addEventListener("click", (e) => {
     if (e.target === overlay) overlay.classList.remove("open");
   });
+
+  // 3. Auto-hide when not on the home screen
+  function updateMenuVisibility() {
+    const homeEl = document.querySelector("#view-home, #screen-home, #home-view, #home-screen, [data-view='home']");
+    if (!homeEl) return; // If a page has no home-screen container, keep it visible
+
+    const isHomeVisible =
+      !homeEl.classList.contains("hidden") &&
+      window.getComputedStyle(homeEl).display !== "none";
+
+    btn.style.display = isHomeVisible ? "flex" : "none";
+    if (!isHomeVisible) overlay.classList.remove("open");
+  }
+
+  // Run on load and whenever screens switch
+  updateMenuVisibility();
+  const observer = new MutationObserver(updateMenuVisibility);
+  observer.observe(document.body, {
+    attributes: true,
+    subtree: true,
+    attributeFilter: ["class", "style"]
+  });
+
+  // Optional manual override for future games
+  window.setGamesMenuVisible = (show) => {
+    btn.style.display = show ? "flex" : "none";
+    if (!show) overlay.classList.remove("open");
+  };
 })();
