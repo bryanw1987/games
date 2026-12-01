@@ -423,11 +423,10 @@
         <!-- ==================== VIEW 7: END SCREEN / PODIUM ==================== -->
         <section id="view-ended" class="hidden w-full max-w-3xl mx-auto space-y-8 text-center">
             <div class="space-y-2">
-                <span id="end-status-badge" class="inline-block px-4 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 text-xs font-bold uppercase tracking-widest">
+                <span class="inline-block px-4 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 text-xs font-bold uppercase tracking-widest">
                     Game Over
                 </span>
                 <h2 class="font-display text-4xl sm:text-5xl font-black text-white">Final Podium 🏆</h2>
-                <p id="end-quiz-meta" class="text-slate-300 text-sm sm:text-base font-medium"></p>
             </div>
 
             <!-- Top 3 Podium -->
@@ -440,29 +439,6 @@
                 <h3 class="font-display text-lg font-bold text-slate-300 uppercase tracking-wider text-center mb-2">Full Standings</h3>
                 <div id="final-standings-list" class="space-y-2 max-h-64 overflow-y-auto pr-1">
                     <!-- All players injected here -->
-                </div>
-            </div>
-
-            <!-- Share Results Bar -->
-            <div class="glass-card rounded-3xl p-5 space-y-3">
-                <p class="text-xs font-bold uppercase tracking-widest text-indigo-300">Share Game Results</p>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                    <button id="btn-share-link" class="px-3 py-3 rounded-2xl bg-indigo-500/20 hover:bg-indigo-500/35 border border-indigo-400/30 text-indigo-100 font-semibold text-xs sm:text-sm transition flex flex-col sm:flex-row items-center justify-center gap-1.5">
-                        <span>🔗</span>
-                        <span>Copy Results Link</span>
-                    </button>
-                    <button id="btn-share-png" class="px-3 py-3 rounded-2xl bg-pink-500/20 hover:bg-pink-500/35 border border-pink-400/30 text-pink-100 font-semibold text-xs sm:text-sm transition flex flex-col sm:flex-row items-center justify-center gap-1.5">
-                        <span>🖼️</span>
-                        <span>Podium Card</span>
-                    </button>
-                    <button id="btn-share-text" class="px-3 py-3 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/30 text-emerald-100 font-semibold text-xs sm:text-sm transition flex flex-col sm:flex-row items-center justify-center gap-1.5">
-                        <span>📋</span>
-                        <span>Text Summary</span>
-                    </button>
-                    <button id="btn-download-csv" class="px-3 py-3 rounded-2xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/30 text-amber-100 font-semibold text-xs sm:text-sm transition flex flex-col sm:flex-row items-center justify-center gap-1.5">
-                        <span>📊</span>
-                        <span>Download CSV</span>
-                    </button>
                 </div>
             </div>
 
@@ -495,13 +471,12 @@
 
     <!-- ==================== APPLICATION LOGIC & FIREBASE ==================== -->
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import {
             getFirestore,
             doc,
             getDoc,
-            getDocs,
             setDoc,
             updateDoc,
             deleteDoc,
@@ -509,10 +484,11 @@
             collection,
             onSnapshot
         } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
         // =========================================================================
         // 1. FIREBASE CONFIGURATION & INITIALIZATION
         // =========================================================================
-        // Baked-in Firebase configuration for GitHub Pages deployment (bwtrivia).
+        // Your Firebase project configuration (used automatically when hosted on GitHub Pages)
         const fallbackFirebaseConfig = {
             apiKey: "AIzaSyAdZ5auDDA3El1UReu52GcMv88L7MVjyM4",
             authDomain: "bwtrivia.firebaseapp.com",
@@ -523,7 +499,8 @@
             measurementId: "G-QKW9L9WHMZ"
         };
 
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'triviapulse-default';
+        const isCanvasEnv = typeof __app_id !== 'undefined';
+        const appId = isCanvasEnv ? __app_id : 'triviapulse-bwtrivia';
         const firebaseConfig = typeof __firebase_config !== 'undefined'
             ? JSON.parse(__firebase_config)
             : fallbackFirebaseConfig;
@@ -532,9 +509,13 @@
         const auth = getAuth(app);
         const db = getFirestore(app);
 
-        // Helper for strict Firestore public data paths
-        const publicCol = (colName) => collection(db, 'artifacts', appId, 'public', 'data', colName);
-        const publicDoc = (colName, docId) => doc(db, 'artifacts', appId, 'public', 'data', colName, docId);
+        // Use artifacts path in Canvas preview; clean top-level collections on GitHub Pages
+        const publicCol = (colName) => isCanvasEnv
+            ? collection(db, 'artifacts', appId, 'public', 'data', colName)
+            : collection(db, colName);
+        const publicDoc = (colName, docId) => isCanvasEnv
+            ? doc(db, 'artifacts', appId, 'public', 'data', colName, docId)
+            : doc(db, colName, docId);
 
         // =========================================================================
         // 2. APPLICATION STATE
@@ -632,7 +613,7 @@
             };
         }
 
-        function copyTextToClipboard(text, successMessage = 'Copied to clipboard!') {
+        function copyTextToClipboard(text) {
             const textarea = document.createElement('textarea');
             textarea.value = text;
             textarea.style.position = 'fixed';
@@ -641,9 +622,9 @@
             textarea.select();
             try {
                 document.execCommand('copy');
-                showToast(successMessage, 'success');
+                showToast('Join link copied to clipboard!', 'success');
             } catch (err) {
-                showToast('Could not copy automatically.', 'error');
+                showToast('Could not copy link automatically.', 'error');
             }
             document.body.removeChild(textarea);
         }
@@ -683,14 +664,14 @@
                 } else {
                     const cred = await signInAnonymously(auth);
                     state.user = cred.user;
-                // Check URL query parameters (?results=XXXX or ?code=XXXX)
-                const params = new URLSearchParams(window.location.search);
-                const resultsParam = params.get('results');
-                const codeParam = params.get('code');
+                }
+                document.getElementById('connection-dot').className = 'w-2 h-2 rounded-full bg-emerald-400';
+                document.getElementById('connection-text').textContent = 'Connected';
 
-                if (resultsParam) {
-                    await loadReadOnlyResults(resultsParam.toUpperCase().slice(0, 6));
-                } else if (codeParam) {
+                // Check URL query parameter ?code=XXXX for QR code auto-fill
+                const params = new URLSearchParams(window.location.search);
+                const codeParam = params.get('code');
+                if (codeParam) {
                     document.getElementById('input-join-code').value = codeParam.toUpperCase().slice(0, 6);
                     showView('join');
                     document.getElementById('input-player-name').focus();
@@ -699,7 +680,11 @@
                 console.error('Auth error:', err);
                 document.getElementById('connection-dot').className = 'w-2 h-2 rounded-full bg-rose-500';
                 document.getElementById('connection-text').textContent = 'Offline';
-                showToast('Failed to connect to database. Check Firebase config.', 'error');
+                if (err?.code === 'auth/operation-not-allowed' || err?.code === 'auth/configuration-not-found') {
+                    showToast('Enable Anonymous Authentication in Firebase Console > Build > Authentication.', 'error');
+                } else {
+                    showToast('Failed to connect to Firebase. Check your Auth & Firestore settings.', 'error');
+                }
             }
         }
 
@@ -724,7 +709,11 @@
                 },
                 (err) => {
                     console.error('Quizzes snapshot error:', err);
-                    showToast('Error loading quizzes.', 'error');
+                    if (err?.code === 'permission-denied') {
+                        showToast('Firestore permission denied. Enable Firestore in Test Mode or update Rules.', 'error');
+                    } else {
+                        showToast('Error loading quizzes from Firestore.', 'error');
+                    }
                 }
             );
         }
@@ -1032,7 +1021,6 @@
                         userId: state.user.uid,
                         name,
                         score: 0,
-                        correctCount: 0,
                         joinedAt: Date.now(),
                         answers: {}
                     });
@@ -1135,43 +1123,110 @@
             state.players = [];
             state.role = null;
             state.lastPhaseKey = null;
-            if (window.location.search) {
-                window.history.replaceState({}, '', window.location.pathname);
-            }
             showView('home');
         }
 
-        async function loadReadOnlyResults(code) {
-            if (!state.user || !code) return;
-            try {
-                const gameSnap = await getDoc(publicDoc('games', code));
-                if (!gameSnap.exists()) {
-                    showToast(`Results for game "${code}" were not found.`, 'error');
-                    showView('home');
-                    return;
-                }
+        // =========================================================================
+        // 7. GAMEPLAY ENGINE & PHASE SYNCHRONIZATION
+        // =========================================================================
+        function syncGameUI() {
+            const game = state.gameData;
+            if (!game) return;
 
-                const playersSnap = await getDocs(publicCol('players'));
-                const roomPlayers = [];
-                playersSnap.forEach((docSnap) => {
-                    const p = docSnap.data();
-                    if (p.gameCode === code) {
-                        roomPlayers.push({ id: docSnap.id, ...p });
-                    }
-                });
-                roomPlayers.sort((a, b) => (b.score || 0) - (a.score || 0));
+            const isHost = state.role === 'host';
+            const phaseKey = `${game.status}_${game.currentQuestionIndex}_${game.phaseStartedAt}`;
+            const isNewPhase = phaseKey !== state.lastPhaseKey;
 
-                state.role = 'viewer';
-                state.gameCode = code;
-                state.gameData = gameSnap.data();
-                state.players = roomPlayers;
+            if (isNewPhase) {
+                state.lastPhaseKey = phaseKey;
+                state.localPhaseStartTime = Date.now();
+                clearActiveTimers();
+            }
 
+            // Route to appropriate view
+            if (game.status === 'lobby') {
+                showView('lobby');
+                document.getElementById('lobby-quiz-name').textContent = game.quizName;
+                document.getElementById('lobby-join-code').textContent = game.code;
+                document.getElementById('host-lobby-controls').classList.toggle('hidden', !isHost);
+                document.getElementById('player-lobby-status').classList.toggle('hidden', isHost);
+                renderPlayersDependentUI();
+                return;
+            }
+
+            if (game.status === 'ended') {
                 showView('ended');
                 renderEndScreen();
-            } catch (err) {
-                console.error('Load results error:', err);
-                showToast('Failed to load game results.', 'error');
-                showView('home');
+                return;
+            }
+
+            // Active Gameplay Phases: countdown | preview | answering | reveal
+            showView('gameplay');
+
+            const qIndex = game.currentQuestionIndex;
+            const totalQ = game.questions.length;
+            const currentQ = game.questions[qIndex];
+
+            document.getElementById('hud-question-num').textContent = `Q ${qIndex + 1} / ${totalQ}`;
+            document.getElementById('hud-room-code').textContent = `CODE: ${game.code}`;
+            document.getElementById('hud-host-answers-count').classList.toggle('hidden', !isHost);
+            document.getElementById('hud-player-score').classList.toggle('hidden', isHost);
+
+            const phaseCountdown = document.getElementById('phase-countdown');
+            const phaseQuestionArea = document.getElementById('phase-question-area');
+            const timerBarWrapper = document.getElementById('timer-bar-wrapper');
+            const previewBadge = document.getElementById('preview-badge');
+            const choicesGrid = document.getElementById('answer-choices-grid');
+            const feedbackBanner = document.getElementById('player-feedback-banner');
+            const revealPanel = document.getElementById('reveal-panel');
+            const hostRevealControls = document.getElementById('host-reveal-controls');
+
+            if (game.status === 'countdown') {
+                phaseCountdown.classList.remove('hidden');
+                phaseQuestionArea.classList.add('hidden');
+                if (isNewPhase) runCountdownSequence(isHost);
+                return;
+            }
+
+            // Show question area for preview, answering, and reveal
+            phaseCountdown.classList.add('hidden');
+            phaseQuestionArea.classList.remove('hidden');
+            document.getElementById('gameplay-question-text').textContent = currentQ.text;
+
+            if (game.status === 'preview') {
+                timerBarWrapper.classList.add('hidden');
+                previewBadge.classList.remove('hidden');
+                choicesGrid.classList.add('hidden');
+                feedbackBanner.classList.add('hidden');
+                revealPanel.classList.add('hidden');
+
+                if (isNewPhase && isHost) {
+                    state.phaseTimerId = setTimeout(() => {
+                        transitionGamePhase('answering', qIndex);
+                    }, PREVIEW_DURATION_MS);
+                }
+            } else if (game.status === 'answering') {
+                timerBarWrapper.classList.remove('hidden');
+                previewBadge.classList.add('hidden');
+                choicesGrid.classList.remove('hidden');
+                revealPanel.classList.add('hidden');
+
+                renderAnswerTiles(currentQ, qIndex, false);
+                if (isNewPhase) {
+                    startAnswerCountdownBar(isHost, qIndex);
+                }
+            } else if (game.status === 'reveal') {
+                timerBarWrapper.classList.add('hidden');
+                previewBadge.classList.add('hidden');
+                choicesGrid.classList.remove('hidden');
+                revealPanel.classList.remove('hidden');
+                hostRevealControls.classList.toggle('hidden', !isHost);
+
+                const nextBtn = document.getElementById('btn-next-question');
+                nextBtn.textContent = (qIndex + 1 >= totalQ) ? 'Show Final Podium 🏆' : 'Next Question →';
+
+                renderAnswerTiles(currentQ, qIndex, true);
+                renderPlayersDependentUI();
             }
         }
 
@@ -1321,32 +1376,17 @@
 
             const myPlayer = getMyPlayerDoc();
             const currentScore = myPlayer ? (myPlayer.score || 0) : 0;
-            const currentCorrect = myPlayer ? getPlayerCorrectCount(myPlayer) : 0;
             const playerDocId = `${state.gameCode}_${state.user.uid}`;
 
             try {
                 await updateDoc(publicDoc('players', playerDocId), {
                     score: currentScore + points,
-                    correctCount: currentCorrect + (isCorrect ? 1 : 0),
                     [`answers.${qIndex}`]: {
                         choiceIndex,
                         isCorrect,
                         points,
                         remainingMs
                     }
-                });
-            } catch (err) {
-                console.error('Submit answer error:', err);
-                showToast('Could not submit answer.', 'error');
-            }
-        }
-
-        function getPlayerCorrectCount(player) {
-            if (!player) return 0;
-            if (typeof player.correctCount === 'number') return player.correctCount;
-            const answers = player.answers || {};
-            return Object.values(answers).filter((a) => a && a.isCorrect).length;
-        }
                 });
             } catch (err) {
                 console.error('Submit answer error:', err);
@@ -1439,15 +1479,8 @@
         function renderEndScreen() {
             const podium = document.getElementById('podium-container');
             const list = document.getElementById('final-standings-list');
-            const badge = document.getElementById('end-status-badge');
-            const meta = document.getElementById('end-quiz-meta');
             podium.innerHTML = '';
             list.innerHTML = '';
-
-            const quizName = state.gameData?.quizName || 'Trivia Game';
-            const totalQ = Array.isArray(state.gameData?.questions) ? state.gameData.questions.length : 0;
-            badge.textContent = state.role === 'viewer' ? 'Game Results' : 'Game Over';
-            meta.textContent = `${quizName}  •  Room ${state.gameCode || '------'}  •  ${totalQ} Question${totalQ === 1 ? '' : 's'}`;
 
             const top3 = [state.players[1], state.players[0], state.players[2]]; // Order: 2nd, 1st, 3rd
             const styles = [
@@ -1477,234 +1510,18 @@
                 list.innerHTML = `<p class="text-center text-slate-400 text-sm">No players participated.</p>`;
             } else {
                 state.players.forEach((p, idx) => {
-                    const correct = getPlayerCorrectCount(p);
                     const row = document.createElement('div');
                     row.className = 'flex items-center justify-between px-4 py-2.5 rounded-xl bg-slate-900/70 border border-white/10';
                     row.innerHTML = `
-                        <div class="flex items-center gap-3 min-w-0">
-                            <span class="font-display font-bold text-slate-400 w-6 shrink-0">#${idx + 1}</span>
-                            <span class="font-semibold text-white truncate">${escapeHtml(p.name)}</span>
+                        <div class="flex items-center gap-3">
+                            <span class="font-display font-bold text-slate-400 w-6">#${idx + 1}</span>
+                            <span class="font-semibold text-white">${escapeHtml(p.name)}</span>
                         </div>
-                        <div class="flex items-center gap-3 shrink-0">
-                            <span class="text-xs font-semibold text-emerald-300 bg-emerald-500/15 px-2 py-0.5 rounded-lg">${correct}/${totalQ}</span>
-                            <span class="font-display font-extrabold text-amber-300 w-20 text-right">${p.score || 0} pts</span>
-                        </div>
+                        <span class="font-display font-extrabold text-amber-300">${p.score || 0} pts</span>
                     `;
                     list.appendChild(row);
                 });
             }
-        }
-
-        // =========================================================================
-        // 7B. POST-GAME RESULTS SHARING (LINK, PNG CARD, TEXT SUMMARY, CSV)
-        // =========================================================================
-        function copyResultsLink() {
-            if (!state.gameCode) return;
-            const url = `${window.location.origin}${window.location.pathname}?results=${state.gameCode}`;
-            copyTextToClipboard(url, 'Shareable results link copied!');
-        }
-
-        async function shareOrCopyTextSummary() {
-            if (!state.gameData || !state.gameCode) return;
-            const quizName = state.gameData.quizName || 'Trivia Game';
-            const totalQ = Array.isArray(state.gameData.questions) ? state.gameData.questions.length : 0;
-            const medals = ['🥇', '🥈', '🥉'];
-
-            const lines = [
-                `🏆 TriviaPulse Results: ${quizName}`,
-                `Room Code: ${state.gameCode} | ${totalQ} Questions`,
-                ''
-            ];
-
-            if (state.players.length === 0) {
-                lines.push('No players participated.');
-            } else {
-                state.players.forEach((p, idx) => {
-                    const prefix = idx < 3 ? medals[idx] : `#${idx + 1}`;
-                    const correct = getPlayerCorrectCount(p);
-                    lines.push(`${prefix} ${p.name} — ${p.score || 0} pts (${correct}/${totalQ} correct)`);
-                });
-            }
-
-            const resultsUrl = `${window.location.origin}${window.location.pathname}?results=${state.gameCode}`;
-            lines.push('', `View full podium: ${resultsUrl}`);
-            const summaryText = lines.join('\n');
-
-            if (navigator.share) {
-                try {
-                    await navigator.share({
-                        title: `${quizName} — TriviaPulse Results`,
-                        text: summaryText
-                    });
-                    return;
-                } catch (err) {
-                    if (err && err.name === 'AbortError') return;
-                }
-            }
-            copyTextToClipboard(summaryText, 'Results summary copied to clipboard!');
-        }
-
-        function downloadResultsCsv() {
-            if (!state.gameData || !state.gameCode) return;
-            const totalQ = Array.isArray(state.gameData.questions) ? state.gameData.questions.length : 0;
-            const csvEscape = (val) => {
-                const str = String(val ?? '');
-                return /[",\n\r]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
-            };
-
-            const rows = [['Rank', 'Screen Name', 'Score', 'Correct Answers', 'Total Questions']];
-            state.players.forEach((p, idx) => {
-                rows.push([
-                    idx + 1,
-                    p.name || 'Player',
-                    p.score || 0,
-                    getPlayerCorrectCount(p),
-                    totalQ
-                ]);
-            });
-
-            const csvContent = rows.map((r) => r.map(csvEscape).join(',')).join('\r\n');
-            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = `trivia-results-${state.gameCode}.csv`;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            URL.revokeObjectURL(url);
-            showToast(`Downloaded trivia-results-${state.gameCode}.csv`, 'success');
-        }
-
-        function drawRoundedRect(ctx, x, y, w, h, r) {
-            ctx.beginPath();
-            ctx.moveTo(x + r, y);
-            ctx.lineTo(x + w - r, y);
-            ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-            ctx.lineTo(x + w, y + h - r);
-            ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-            ctx.lineTo(x + r, y + h);
-            ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-            ctx.lineTo(x, y + r);
-            ctx.quadraticCurveTo(x, y, x + r, y);
-            ctx.closePath();
-        }
-
-        async function shareOrDownloadPodiumPng() {
-            if (!state.gameData || !state.gameCode) return;
-            const canvas = document.createElement('canvas');
-            canvas.width = 1200;
-            canvas.height = 675;
-            const ctx = canvas.getContext('2d');
-
-            // Background Gradient
-            const bgGrad = ctx.createRadialGradient(600, 100, 50, 600, 340, 750);
-            bgGrad.addColorStop(0, '#312e81');
-            bgGrad.addColorStop(0.55, '#0f172a');
-            bgGrad.addColorStop(1, '#090d16');
-            ctx.fillStyle = bgGrad;
-            ctx.fillRect(0, 0, 1200, 675);
-
-            // Header Branding & Quiz Title
-            ctx.textAlign = 'center';
-            ctx.fillStyle = '#a5b4fc';
-            ctx.font = '700 22px Outfit, Inter, sans-serif';
-            ctx.fillText(`⚡ TRIVIAPULSE  •  ROOM ${state.gameCode}`, 600, 62);
-
-            const quizName = state.gameData.quizName || 'Trivia Game';
-            ctx.fillStyle = '#ffffff';
-            ctx.font = '800 46px Outfit, Inter, sans-serif';
-            const displayTitle = quizName.length > 38 ? quizName.slice(0, 37) + '…' : quizName;
-            ctx.fillText(displayTitle, 600, 118);
-
-            // Draw Top 3 Podium
-            const podiumSlots = [
-                { player: state.players[1], rank: '2nd', medal: '🥈', x: 185, barH: 175, topColor: '#cbd5e1', botColor: '#64748b' },
-                { player: state.players[0], rank: '1st', medal: '🥇', x: 475, barH: 235, topColor: '#fde047', botColor: '#f59e0b' },
-                { player: state.players[2], rank: '3rd', medal: '🥉', x: 765, barH: 135, topColor: '#d97706', botColor: '#9a3412' }
-            ];
-            const barW = 250;
-            const baseY = 540;
-
-            podiumSlots.forEach((slot) => {
-                const barY = baseY - slot.barH;
-                const centerX = slot.x + barW / 2;
-
-                // Medal, Name, Score above bar
-                ctx.font = '40px sans-serif';
-                ctx.fillText(slot.medal, centerX, barY - 68);
-
-                ctx.fillStyle = '#ffffff';
-                ctx.font = '700 26px Outfit, Inter, sans-serif';
-                const pName = slot.player ? (slot.player.name.length > 14 ? slot.player.name.slice(0, 13) + '…' : slot.player.name) : '—';
-                ctx.fillText(pName, centerX, barY - 34);
-
-                ctx.fillStyle = '#fcd34d';
-                ctx.font = '700 20px Inter, sans-serif';
-                ctx.fillText(slot.player ? `${slot.player.score || 0} pts` : '', centerX, barY - 10);
-
-                // Podium Bar
-                const barGrad = ctx.createLinearGradient(0, barY, 0, baseY);
-                barGrad.addColorStop(0, slot.topColor);
-                barGrad.addColorStop(1, slot.botColor);
-                ctx.fillStyle = barGrad;
-                drawRoundedRect(ctx, slot.x, barY, barW, slot.barH, 18);
-                ctx.fill();
-
-                ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
-                ctx.font = '900 34px Outfit, Inter, sans-serif';
-                ctx.fillText(slot.rank, centerX, barY + 52);
-            });
-
-            // Runner-Ups Strip (4th - 6th)
-            const runners = state.players.slice(3, 6);
-            if (runners.length > 0) {
-                ctx.fillStyle = 'rgba(30, 41, 59, 0.75)';
-                drawRoundedRect(ctx, 140, 568, 920, 64, 16);
-                ctx.fill();
-
-                ctx.fillStyle = '#e2e8f0';
-                ctx.font = '600 20px Inter, sans-serif';
-                const runnerText = runners
-                    .map((p, i) => `#${i + 4} ${p.name} (${p.score || 0} pts)`)
-                    .join('    •    ');
-                ctx.fillText(runnerText, 600, 607);
-            }
-
-            // Export Canvas to PNG Blob/File
-            canvas.toBlob(async (blob) => {
-                if (!blob) {
-                    showToast('Could not generate podium card.', 'error');
-                    return;
-                }
-                const fileName = `trivia-podium-${state.gameCode}.png`;
-                const file = new File([blob], fileName, { type: 'image/png' });
-
-                if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                    try {
-                        await navigator.share({
-                            files: [file],
-                            title: `${quizName} — Final Podium`,
-                            text: `Check out the TriviaPulse results for ${quizName}!`
-                        });
-                        return;
-                    } catch (err) {
-                        if (err && err.name === 'AbortError') return;
-                    }
-                }
-
-                // Fallback: download PNG directly
-                const url = URL.createObjectURL(blob);
-                const link = document.createElement('a');
-                link.href = url;
-                link.download = fileName;
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-                URL.revokeObjectURL(url);
-                showToast(`Saved ${fileName}!`, 'success');
-            }, 'image/png');
-        }
         }
 
         // =========================================================================
@@ -1750,13 +1567,13 @@
         document.getElementById('btn-copy-link').onclick = () => {
             if (!state.gameCode) return;
             const url = `${window.location.origin}${window.location.pathname}?code=${state.gameCode}`;
-            copyTextToClipboard(url, 'Join link copied to clipboard!');
+            copyTextToClipboard(url);
         };
 
-        document.getElementById('btn-share-link').onclick = copyResultsLink;
-        document.getElementById('btn-share-png').onclick = shareOrDownloadPodiumPng;
-        document.getElementById('btn-share-text').onclick = shareOrCopyTextSummary;
-        document.getElementById('btn-download-csv').onclick = downloadResultsCsv;
+        document.getElementById('btn-start-game').onclick = () => {
+            if (state.role === 'host' && state.gameCode) {
+                transitionGamePhase('countdown', 0);
+            }
         };
 
         document.getElementById('btn-next-question').onclick = () => {
