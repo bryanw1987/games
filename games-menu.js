@@ -1,5 +1,5 @@
-// games-menu.js — Automatically hides the Games button once you leave the home screen
-const PARTY_GAMES = [
+// games-menu.js — Shared game list + floating Home & Games bar
+window.PARTY_GAMES = [
   {
     name: "TriviaPulse",
     file: "triviapulse.html",
@@ -21,20 +21,34 @@ const PARTY_GAMES = [
 ];
 
 (function initGamesMenu() {
-  const currentFile = window.location.pathname.split("/").pop() || "index.html";
+  const path = window.location.pathname;
+  const currentFile = path.split("/").pop() || "index.html";
+
+  // Don't show the floating buttons on the Bryan Games hub itself
+  if (currentFile.toLowerCase() === "index.html") return;
 
   // 1. Inject styles
   const style = document.createElement("style");
   style.textContent = `
-    #gm-fab {
+    #gm-bar {
       position: fixed; bottom: 20px; right: 20px; z-index: 9998;
-      background: linear-gradient(135deg, #6366f1, #ec4899); color: #fff;
-      border: none; border-radius: 999px; padding: 12px 18px;
-      font-family: system-ui, sans-serif; font-weight: 700; font-size: 15px;
-      cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,0.35);
-      display: flex; align-items: center; gap: 8px; transition: transform 0.15s;
+      display: flex; align-items: center; gap: 10px;
+      font-family: system-ui, sans-serif;
     }
-    #gm-fab:hover { transform: scale(1.05); }
+    .gm-btn {
+      border: none; border-radius: 999px; padding: 12px 18px;
+      font-family: inherit; font-weight: 700; font-size: 15px;
+      cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+      display: flex; align-items: center; gap: 7px;
+      text-decoration: none; color: #fff; transition: transform 0.15s;
+    }
+    .gm-btn:hover { transform: scale(1.05); }
+    #gm-home {
+      background: #1e293b; border: 1px solid rgba(255,255,255,0.18);
+    }
+    #gm-fab {
+      background: linear-gradient(135deg, #6366f1, #ec4899);
+    }
     #gm-overlay {
       position: fixed; inset: 0; z-index: 9999; display: none;
       background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(6px);
@@ -63,24 +77,33 @@ const PARTY_GAMES = [
     .gm-title { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 8px; }
     .gm-badge { font-size: 11px; background: #22c55e; color: #052e16; padding: 2px 7px; border-radius: 99px; }
     .gm-desc { font-size: 13px; color: #94a3b8; margin-top: 2px; }
+    .gm-hub-link {
+      display: block; text-align: center; margin-top: 14px; padding: 10px;
+      border-radius: 12px; background: rgba(255,255,255,0.08);
+      color: #e2e8f0; text-decoration: none; font-weight: 600; font-size: 14px;
+    }
+    .gm-hub-link:hover { background: rgba(255,255,255,0.14); }
   `;
   document.head.appendChild(style);
 
-  // 2. Inject floating "Games" button & popup modal
-  const btn = document.createElement("button");
-  btn.id = "gm-fab";
-  btn.innerHTML = "🎮 Games";
+  // 2. Inject floating Home + Games bar & modal
+  const bar = document.createElement("div");
+  bar.id = "gm-bar";
+  bar.innerHTML = `
+    <a id="gm-home" class="gm-btn" href="./index.html">🏠 Home</a>
+    <button id="gm-fab" class="gm-btn" type="button">🎮 Games</button>
+  `;
 
   const overlay = document.createElement("div");
   overlay.id = "gm-overlay";
   overlay.innerHTML = `
     <div id="gm-modal">
       <div class="gm-header">
-        <h2>🎮 Choose a Game</h2>
+        <h2>🎮 Switch Game</h2>
         <button class="gm-close" aria-label="Close">&times;</button>
       </div>
       <div class="gm-list">
-        ${PARTY_GAMES.map(g => {
+        ${window.PARTY_GAMES.map(g => {
           const isCurrent = currentFile.toLowerCase() === g.file.toLowerCase();
           return `
             <a class="gm-card ${isCurrent ? "active" : ""}" href="./${g.file}">
@@ -96,32 +119,32 @@ const PARTY_GAMES = [
           `;
         }).join("")}
       </div>
+      <a class="gm-hub-link" href="./index.html">🏠 Back to Bryan Games Hub</a>
     </div>
   `;
 
-  document.body.appendChild(btn);
+  document.body.appendChild(bar);
   document.body.appendChild(overlay);
 
-  btn.addEventListener("click", () => overlay.classList.add("open"));
+  bar.querySelector("#gm-fab").addEventListener("click", () => overlay.classList.add("open"));
   overlay.querySelector(".gm-close").addEventListener("click", () => overlay.classList.remove("open"));
   overlay.addEventListener("click", (e) => {
     if (e.target === overlay) overlay.classList.remove("open");
   });
 
-  // 3. Auto-hide when not on the home screen
+  // 3. Auto-hide when not on the game's home screen
   function updateMenuVisibility() {
     const homeEl = document.querySelector("#view-home, #screen-home, #home-view, #home-screen, [data-view='home']");
-    if (!homeEl) return; // If a page has no home-screen container, keep it visible
+    if (!homeEl) return;
 
     const isHomeVisible =
       !homeEl.classList.contains("hidden") &&
       window.getComputedStyle(homeEl).display !== "none";
 
-    btn.style.display = isHomeVisible ? "flex" : "none";
+    bar.style.display = isHomeVisible ? "flex" : "none";
     if (!isHomeVisible) overlay.classList.remove("open");
   }
 
-  // Run on load and whenever screens switch
   updateMenuVisibility();
   const observer = new MutationObserver(updateMenuVisibility);
   observer.observe(document.body, {
@@ -130,9 +153,8 @@ const PARTY_GAMES = [
     attributeFilter: ["class", "style"]
   });
 
-  // Optional manual override for future games
   window.setGamesMenuVisible = (show) => {
-    btn.style.display = show ? "flex" : "none";
+    bar.style.display = show ? "flex" : "none";
     if (!show) overlay.classList.remove("open");
   };
 })();
