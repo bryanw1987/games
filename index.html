@@ -52,7 +52,7 @@
             box-shadow: 0 10px 25px -5px rgba(244, 63, 94, 0.55);
             filter: brightness(1.08);
         }
-        /* Kahoot-style Answer Tiles */
+        /* Vibrant Answer Tiles */
         .tile-0 { background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); box-shadow: 0 6px 0 #991b1b; }
         .tile-1 { background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); box-shadow: 0 6px 0 #1e40af; }
         .tile-2 { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); box-shadow: 0 6px 0 #92400e; }
@@ -70,25 +70,21 @@
             filter: grayscale(40%);
         }
         .answer-tile.correct-highlight {
-            ring: 4px solid #ffffff;
-            box-shadow: 0 0 0 4px #ffffff, 0 0 30px rgba(16, 185, 129, 0.8);
+            box-shadow: 0 0 0 4px #ffffff, 0 0 30px rgba(16, 185, 129, 0.85);
             transform: scale(1.02);
         }
-        /* Countdown animation */
         @keyframes popIn {
             0% { transform: scale(0.5); opacity: 0; }
-            70% { transform: scale(1.12); opacity: 1; }
+            70% { transform: scale(1.08); opacity: 1; }
             100% { transform: scale(1); opacity: 1; }
         }
         .animate-pop {
-            animation: popIn 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
         }
-        /* QR Code container */
         #qrcode img, #qrcode canvas {
             margin: 0 auto;
             border-radius: 12px;
         }
-        /* Custom scrollbar */
         ::-webkit-scrollbar { width: 8px; height: 8px; }
         ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.6); }
         ::-webkit-scrollbar-thumb { background: rgba(99, 102, 241, 0.5); border-radius: 999px; }
@@ -100,7 +96,7 @@
     <!-- Top Navigation Bar -->
     <header class="w-full border-b border-white/10 bg-slate-950/60 backdrop-blur-md sticky top-0 z-40">
         <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
-            <button id="nav-home-btn" class="flex items-center gap-2.5 group focus:outline-none">
+            <button id="nav-home-btn" type="button" class="flex items-center gap-2.5 group focus:outline-none">
                 <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/30 group-hover:scale-105 transition">
                     <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
@@ -116,12 +112,25 @@
                     <span id="connection-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
                     <span id="connection-text">Connecting...</span>
                 </div>
-                <button id="header-leave-btn" class="hidden text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/30 hover:bg-rose-500/30 transition">
+                <button id="header-leave-btn" type="button" class="hidden text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/30 hover:bg-rose-500/30 transition">
                     Leave Game
                 </button>
             </div>
         </div>
     </header>
+
+    <!-- Prominent Dismissible Error Banner -->
+    <div id="error-banner" class="hidden max-w-5xl mx-auto px-4 pt-4">
+        <div class="rounded-2xl bg-rose-950/90 border border-rose-500/50 p-4 flex items-start justify-between gap-4 shadow-xl">
+            <div class="space-y-1">
+                <p id="error-banner-title" class="font-display font-bold text-rose-200 text-sm">Connection Error</p>
+                <p id="error-banner-detail" class="text-xs sm:text-sm text-rose-100/90"></p>
+            </div>
+            <button id="error-banner-close" type="button" class="shrink-0 px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/40 text-rose-200 text-xs font-bold">
+                Dismiss
+            </button>
+        </div>
+    </div>
 
     <!-- Main App Container -->
     <main id="app-root" class="max-w-5xl mx-auto px-4 py-6 sm:py-10 min-h-[calc(100vh-64px)] flex flex-col justify-center">
@@ -155,7 +164,7 @@
                         <h2 class="font-display text-2xl font-bold text-white">Join a Game</h2>
                         <p class="text-sm text-slate-400 mt-1">Have a 6-character code or scanned a QR code? Jump right in!</p>
                     </div>
-                    <button id="btn-go-join" class="btn-primary w-full py-3.5 px-6 rounded-2xl font-bold text-white text-lg shadow-lg">
+                    <button id="btn-go-join" type="button" class="btn-primary w-full py-3.5 px-6 rounded-2xl font-bold text-white text-lg shadow-lg">
                         Join as Player
                     </button>
                 </div>
@@ -171,7 +180,7 @@
                         <h2 class="font-display text-2xl font-bold text-white">Host / Admin</h2>
                         <p class="text-sm text-slate-400 mt-1">Build quizzes, save them to the cloud, and launch a live game room.</p>
                     </div>
-                    <button id="btn-go-host" class="btn-accent w-full py-3.5 px-6 rounded-2xl font-bold text-white text-lg shadow-lg">
+                    <button id="btn-go-host" type="button" class="btn-accent w-full py-3.5 px-6 rounded-2xl font-bold text-white text-lg shadow-lg">
                         Host a Game
                     </button>
                 </div>
@@ -204,7 +213,7 @@
                     </button>
                 </form>
 
-                <button id="btn-join-back" class="w-full py-2 text-sm font-semibold text-slate-400 hover:text-white transition">
+                <button id="btn-join-back" type="button" class="w-full py-2 text-sm font-semibold text-slate-400 hover:text-white transition">
                     ← Back to Home
                 </button>
             </div>
@@ -218,20 +227,30 @@
                     <p class="text-slate-400 text-sm mt-1">Select a saved quiz to host a live game, or create a brand new one.</p>
                 </div>
                 <div class="flex flex-wrap gap-3">
-                    <button id="btn-load-sample" class="px-4 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/30 font-semibold text-sm transition flex items-center gap-2">
+                    <button id="btn-load-sample" type="button" class="px-4 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/30 font-semibold text-sm transition flex items-center gap-2">
                         <span>✨</span> Load Sample Quiz
                     </button>
-                    <button id="btn-new-quiz" class="btn-primary px-5 py-2.5 rounded-xl font-bold text-white text-sm shadow-lg flex items-center gap-2">
+                    <button id="btn-new-quiz" type="button" class="btn-primary px-5 py-2.5 rounded-xl font-bold text-white text-sm shadow-lg flex items-center gap-2">
                         <span>＋</span> Create New Quiz
                     </button>
                 </div>
             </div>
 
+            <!-- Loading State -->
+            <div id="quiz-loading-state" class="glass-card rounded-3xl p-10 text-center space-y-3">
+                <svg class="w-8 h-8 animate-spin text-indigo-400 mx-auto" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                </svg>
+                <p class="text-slate-300 text-sm font-semibold">Connecting to Firebase & loading your quizzes...</p>
+            </div>
+
             <!-- Saved Quizzes Grid -->
-            <div id="quiz-list-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div id="quiz-list-container" class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 <!-- Populated dynamically from Firebase -->
             </div>
 
+            <!-- Empty State -->
             <div id="quiz-empty-state" class="hidden glass-card rounded-3xl p-10 text-center space-y-4">
                 <div class="text-5xl">📝</div>
                 <h3 class="font-display text-2xl font-bold text-white">No Quizzes Yet</h3>
@@ -245,7 +264,7 @@
         <section id="view-quiz-editor" class="hidden w-full max-w-3xl mx-auto space-y-6">
             <div class="flex items-center justify-between">
                 <h2 id="editor-heading" class="font-display text-3xl font-extrabold text-white">Create New Quiz</h2>
-                <button id="btn-editor-cancel" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-semibold transition">
+                <button id="btn-editor-cancel" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-semibold transition">
                     Cancel
                 </button>
             </div>
@@ -293,21 +312,21 @@
                             <p class="text-xs font-bold uppercase tracking-widest text-indigo-300 mb-1">Join Code</p>
                             <div class="flex items-center justify-center lg:justify-start gap-4">
                                 <span id="lobby-join-code" class="font-display text-5xl sm:text-6xl font-black tracking-widest text-white select-all">------</span>
-                                <button id="btn-copy-link" title="Copy Join Link" class="px-3.5 py-2 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-200 border border-indigo-400/30 text-xs font-bold transition">
+                                <button id="btn-copy-link" type="button" title="Copy Join Link" class="px-3.5 py-2 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-200 border border-indigo-400/30 text-xs font-bold transition">
                                     Copy Link
                                 </button>
                             </div>
                         </div>
 
-                        <!-- Host Start Button (Visible to Host Only) -->
+                        <!-- Host Start Button -->
                         <div id="host-lobby-controls" class="hidden pt-2">
-                            <button id="btn-start-game" class="btn-accent w-full sm:w-auto px-10 py-4 rounded-2xl font-display font-extrabold text-xl text-white shadow-xl">
+                            <button id="btn-start-game" type="button" class="btn-accent w-full sm:w-auto px-10 py-4 rounded-2xl font-display font-extrabold text-xl text-white shadow-xl">
                                 Start Game 🚀
                             </button>
                             <p class="text-xs text-slate-400 mt-2">Players can also join late while the game is in progress.</p>
                         </div>
 
-                        <!-- Player Waiting Message (Visible to Players Only) -->
+                        <!-- Player Waiting Message -->
                         <div id="player-lobby-status" class="hidden pt-2">
                             <div class="inline-flex items-center gap-3 px-5 py-3 rounded-2xl bg-indigo-500/20 border border-indigo-400/30 text-indigo-200 font-semibold">
                                 <svg class="w-5 h-5 animate-spin text-indigo-400" fill="none" viewBox="0 0 24 24">
@@ -321,7 +340,7 @@
 
                     <!-- Right: QR Code -->
                     <div class="lg:col-span-5 flex flex-col items-center justify-center bg-white/5 rounded-3xl p-6 border border-white/10">
-                        <div id="qrcode" class="bg-white p-3 rounded-2xl shadow-lg"></div>
+                        <div id="qrcode" class="bg-white p-3 rounded-2xl shadow-lg min-w-[170px] min-h-[170px] flex items-center justify-center text-slate-900 text-xs font-bold text-center"></div>
                         <p class="text-xs text-slate-300 font-medium mt-3 text-center">Scan with phone camera to join instantly</p>
                     </div>
                 </div>
@@ -392,7 +411,7 @@
                     </h2>
                 </div>
 
-                <!-- Player Feedback Banner (Locked In / Correct / Incorrect) -->
+                <!-- Player Feedback Banner -->
                 <div id="player-feedback-banner" class="hidden rounded-2xl p-4 text-center font-bold text-lg animate-pop"></div>
 
                 <!-- Answer Choices Grid -->
@@ -402,14 +421,12 @@
 
                 <!-- Reveal Phase: Leaderboard & Host Next Button -->
                 <div id="reveal-panel" class="hidden space-y-5 pt-2">
-                    <!-- Host Next Question Button -->
                     <div id="host-reveal-controls" class="hidden flex justify-center">
-                        <button id="btn-next-question" class="btn-primary px-10 py-4 rounded-2xl font-display font-extrabold text-xl text-white shadow-xl">
+                        <button id="btn-next-question" type="button" class="btn-primary px-10 py-4 rounded-2xl font-display font-extrabold text-xl text-white shadow-xl">
                             Next Question →
                         </button>
                     </div>
 
-                    <!-- Live Leaderboard -->
                     <div class="glass-card rounded-3xl p-6 space-y-4">
                         <h3 class="font-display text-xl font-bold text-white text-center">Live Leaderboard</h3>
                         <div id="reveal-leaderboard-list" class="space-y-2.5 max-w-xl mx-auto">
@@ -423,10 +440,11 @@
         <!-- ==================== VIEW 7: END SCREEN / PODIUM ==================== -->
         <section id="view-ended" class="hidden w-full max-w-3xl mx-auto space-y-8 text-center">
             <div class="space-y-2">
-                <span class="inline-block px-4 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 text-xs font-bold uppercase tracking-widest">
+                <span id="end-status-badge" class="inline-block px-4 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 text-xs font-bold uppercase tracking-widest">
                     Game Over
                 </span>
                 <h2 class="font-display text-4xl sm:text-5xl font-black text-white">Final Podium 🏆</h2>
+                <p id="end-quiz-meta" class="text-slate-300 text-sm sm:text-base font-medium"></p>
             </div>
 
             <!-- Top 3 Podium -->
@@ -442,11 +460,34 @@
                 </div>
             </div>
 
+            <!-- Share Results Bar -->
+            <div class="glass-card rounded-3xl p-5 space-y-3">
+                <p class="text-xs font-bold uppercase tracking-widest text-indigo-300">Share Game Results</p>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <button id="btn-share-link" type="button" class="px-3 py-3 rounded-2xl bg-indigo-500/20 hover:bg-indigo-500/35 border border-indigo-400/30 text-indigo-100 font-semibold text-xs sm:text-sm transition flex flex-col sm:flex-row items-center justify-center gap-1.5">
+                        <span>🔗</span>
+                        <span>Copy Results Link</span>
+                    </button>
+                    <button id="btn-share-png" type="button" class="px-3 py-3 rounded-2xl bg-pink-500/20 hover:bg-pink-500/35 border border-pink-400/30 text-pink-100 font-semibold text-xs sm:text-sm transition flex flex-col sm:flex-row items-center justify-center gap-1.5">
+                        <span>🖼️</span>
+                        <span>Podium Card</span>
+                    </button>
+                    <button id="btn-share-text" type="button" class="px-3 py-3 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/30 text-emerald-100 font-semibold text-xs sm:text-sm transition flex flex-col sm:flex-row items-center justify-center gap-1.5">
+                        <span>📋</span>
+                        <span>Text Summary</span>
+                    </button>
+                    <button id="btn-download-csv" type="button" class="px-3 py-3 rounded-2xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/30 text-amber-100 font-semibold text-xs sm:text-sm transition flex flex-col sm:flex-row items-center justify-center gap-1.5">
+                        <span>📊</span>
+                        <span>Download CSV</span>
+                    </button>
+                </div>
+            </div>
+
             <div class="flex flex-wrap justify-center gap-4">
-                <button id="btn-end-host" class="btn-accent px-8 py-3.5 rounded-2xl font-bold text-white shadow-lg">
+                <button id="btn-end-host" type="button" class="btn-accent px-8 py-3.5 rounded-2xl font-bold text-white shadow-lg">
                     Host Another Game
                 </button>
-                <button id="btn-end-home" class="px-8 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold border border-white/10 transition">
+                <button id="btn-end-home" type="button" class="px-8 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold border border-white/10 transition">
                     Return Home
                 </button>
             </div>
@@ -463,13 +504,13 @@
             <h3 id="modal-title" class="font-display text-xl font-bold text-white">Confirm Action</h3>
             <p id="modal-message" class="text-slate-300 text-sm">Are you sure?</p>
             <div class="flex justify-end gap-3">
-                <button id="modal-cancel-btn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-semibold">Cancel</button>
-                <button id="modal-confirm-btn" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold">Confirm</button>
+                <button id="modal-cancel-btn" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-semibold">Cancel</button>
+                <button id="modal-confirm-btn" type="button" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold">Confirm</button>
             </div>
         </div>
     </div>
 
-    <!-- ==================== APPLICATION LOGIC & FIREBASE ==================== -->
+    <!-- ==================== APPLICATION LOGIC & FIREBASE (v11.6.1) ==================== -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -477,6 +518,7 @@
             getFirestore,
             doc,
             getDoc,
+            getDocs,
             setDoc,
             updateDoc,
             deleteDoc,
@@ -486,9 +528,8 @@
         } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // =========================================================================
-        // 1. FIREBASE CONFIGURATION & INITIALIZATION
+        // 1. FIREBASE CONFIGURATION & COLLECTION PATHS
         // =========================================================================
-        // Your Firebase project configuration (used automatically when hosted on GitHub Pages)
         const fallbackFirebaseConfig = {
             apiKey: "AIzaSyAdZ5auDDA3El1UReu52GcMv88L7MVjyM4",
             authDomain: "bwtrivia.firebaseapp.com",
@@ -499,21 +540,28 @@
             measurementId: "G-QKW9L9WHMZ"
         };
 
-        const isCanvasEnv = typeof __app_id !== 'undefined';
-        const appId = isCanvasEnv ? __app_id : 'triviapulse-bwtrivia';
-        const firebaseConfig = typeof __firebase_config !== 'undefined'
-            ? JSON.parse(__firebase_config)
-            : fallbackFirebaseConfig;
+        const isPreviewEnv = typeof __firebase_config !== 'undefined';
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'triviapulse-default';
+        const firebaseConfig = isPreviewEnv ? JSON.parse(__firebase_config) : fallbackFirebaseConfig;
 
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        const db = getFirestore(app);
+        let app = null;
+        let auth = null;
+        let db = null;
 
-        // Use artifacts path in Canvas preview; clean top-level collections on GitHub Pages
-        const publicCol = (colName) => isCanvasEnv
+        try {
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+        } catch (err) {
+            console.error('Firebase initialization failed:', err);
+        }
+
+        // Preview uses /artifacts/{appId}/public/data/{colName}; standalone GitHub Pages uses top-level {colName}
+        const getCol = (colName) => isPreviewEnv
             ? collection(db, 'artifacts', appId, 'public', 'data', colName)
             : collection(db, colName);
-        const publicDoc = (colName, docId) => isCanvasEnv
+
+        const getDocRef = (colName, docId) => isPreviewEnv
             ? doc(db, 'artifacts', appId, 'public', 'data', colName, docId)
             : doc(db, colName, docId);
 
@@ -522,37 +570,39 @@
         // =========================================================================
         const state = {
             user: null,
-            role: null, // 'host' | 'player'
+            authReady: false,
+            role: null, // 'host' | 'player' | 'viewer'
             currentView: 'home',
             quizzes: [],
+            quizzesLoaded: false,
             editingQuizId: null,
             gameCode: null,
             gameData: null,
-            players: [], // Players in current game
+            players: [],
             myPlayerName: '',
             unsubQuizzes: null,
             unsubGame: null,
             unsubPlayers: null,
-            // Timers
             phaseTimerId: null,
+            countdownTimers: [],
             barRafId: null,
             lastPhaseKey: null,
             localPhaseStartTime: 0
         };
 
-        const ANSWER_DURATION_MS = 10000; // 10 seconds to answer
-        const PREVIEW_DURATION_MS = 3000; // 3 seconds question preview
-        const COUNTDOWN_DURATION_MS = 3000; // 3-2-1 countdown
+        const ANSWER_DURATION_MS = 10000;
+        const PREVIEW_DURATION_MS = 3000;
+        const COUNTDOWN_DURATION_MS = 3000;
 
         const SHAPES = [
-            `<svg class="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3L22 20H2L12 3Z"/></svg>`, // Triangle
-            `<svg class="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L22 12L12 22L2 12L12 2Z"/></svg>`, // Diamond
-            `<svg class="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="9"/></svg>`, // Circle
-            `<svg class="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>` // Square
+            `<svg class="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3L22 20H2L12 3Z"/></svg>`,
+            `<svg class="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L22 12L12 22L2 12L12 2Z"/></svg>`,
+            `<svg class="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="9"/></svg>`,
+            `<svg class="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>`
         ];
 
         // =========================================================================
-        // 3. UI UTILITIES (Views, Toasts, Modal, Clipboard)
+        // 3. UI UTILITIES & DIAGNOSTICS
         // =========================================================================
         const views = {
             home: document.getElementById('view-home'),
@@ -569,9 +619,35 @@
                 el.classList.toggle('hidden', key !== viewKey);
             });
             state.currentView = viewKey;
-
             const inGame = ['lobby', 'gameplay', 'ended'].includes(viewKey);
             document.getElementById('header-leave-btn').classList.toggle('hidden', !inGame);
+        }
+
+        function showErrorBanner(title, detail) {
+            const banner = document.getElementById('error-banner');
+            document.getElementById('error-banner-title').textContent = title;
+            document.getElementById('error-banner-detail').textContent = detail;
+            banner.classList.remove('hidden');
+        }
+
+        function hideErrorBanner() {
+            document.getElementById('error-banner').classList.add('hidden');
+        }
+
+        function diagnoseFirebaseError(err, context = 'Firebase') {
+            const code = err?.code || 'unknown-error';
+            let hint = err?.message || 'An unexpected error occurred.';
+
+            if (code === 'auth/operation-not-allowed') {
+                hint = 'Anonymous Authentication is disabled. In Firebase Console, go to Build > Authentication > Sign-in method and enable "Anonymous".';
+            } else if (code === 'auth/unauthorized-domain') {
+                hint = `This domain (${window.location.hostname}) is not authorized. In Firebase Console, go to Authentication > Settings > Authorized domains and add "${window.location.hostname}".`;
+            } else if (code === 'permission-denied') {
+                hint = 'Firestore blocked access. In Firebase Console > Firestore Database > Rules, make sure authenticated users can read/write quizzes, games, and players.';
+            }
+
+            showErrorBanner(`${context} Error (${code})`, hint);
+            showToast(`${context} error: ${code}`, 'error');
         }
 
         function showToast(message, type = 'info') {
@@ -589,7 +665,7 @@
                 toast.style.opacity = '0';
                 toast.style.transition = 'opacity 0.3s ease';
                 setTimeout(() => toast.remove(), 300);
-            }, 3200);
+            }, 3400);
         }
 
         function showConfirmModal(title, message, onConfirm) {
@@ -613,7 +689,7 @@
             };
         }
 
-        function copyTextToClipboard(text) {
+        function copyTextToClipboard(text, successMessage = 'Copied to clipboard!') {
             const textarea = document.createElement('textarea');
             textarea.value = text;
             textarea.style.position = 'fixed';
@@ -622,9 +698,9 @@
             textarea.select();
             try {
                 document.execCommand('copy');
-                showToast('Join link copied to clipboard!', 'success');
+                showToast(successMessage, 'success');
             } catch (err) {
-                showToast('Could not copy link automatically.', 'error');
+                showToast('Could not copy automatically.', 'error');
             }
             document.body.removeChild(textarea);
         }
@@ -653,10 +729,24 @@
             return copy;
         }
 
+        function getPlayerCorrectCount(player) {
+            if (!player) return 0;
+            if (typeof player.correctCount === 'number') return player.correctCount;
+            const answers = player.answers || {};
+            return Object.values(answers).filter((a) => a && a.isCorrect).length;
+        }
+
         // =========================================================================
         // 4. AUTHENTICATION & STARTUP
         // =========================================================================
         async function initAuth() {
+            if (!auth || !db) {
+                document.getElementById('connection-dot').className = 'w-2 h-2 rounded-full bg-rose-500';
+                document.getElementById('connection-text').textContent = 'Init Failed';
+                showErrorBanner('Firebase Init Error', 'Could not initialize Firebase SDK. Check your internet connection or Firebase config.');
+                return;
+            }
+
             try {
                 if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
                     const cred = await signInWithCustomToken(auth, __initial_auth_token);
@@ -665,13 +755,24 @@
                     const cred = await signInAnonymously(auth);
                     state.user = cred.user;
                 }
-                document.getElementById('connection-dot').className = 'w-2 h-2 rounded-full bg-emerald-400';
-                document.getElementById('connection-text').textContent = 'Connected';
 
-                // Check URL query parameter ?code=XXXX for QR code auto-fill
+                state.authReady = true;
+                document.getElementById('connection-dot').className = 'w-2 h-2 rounded-full bg-emerald-400';
+                document.getElementById('connection-text').textContent = 'Live';
+
+                // If user already navigated to Host Dashboard while auth was loading, subscribe now
+                if (state.currentView === 'hostDashboard') {
+                    subscribeToQuizzes();
+                }
+
+                // Check URL query parameters (?results=XXXX or ?code=XXXX)
                 const params = new URLSearchParams(window.location.search);
+                const resultsParam = params.get('results');
                 const codeParam = params.get('code');
-                if (codeParam) {
+
+                if (resultsParam) {
+                    await loadReadOnlyResults(resultsParam.toUpperCase().slice(0, 6));
+                } else if (codeParam) {
                     document.getElementById('input-join-code').value = codeParam.toUpperCase().slice(0, 6);
                     showView('join');
                     document.getElementById('input-player-name').focus();
@@ -680,54 +781,67 @@
                 console.error('Auth error:', err);
                 document.getElementById('connection-dot').className = 'w-2 h-2 rounded-full bg-rose-500';
                 document.getElementById('connection-text').textContent = 'Offline';
-                if (err?.code === 'auth/operation-not-allowed' || err?.code === 'auth/configuration-not-found') {
-                    showToast('Enable Anonymous Authentication in Firebase Console > Build > Authentication.', 'error');
-                } else {
-                    showToast('Failed to connect to Firebase. Check your Auth & Firestore settings.', 'error');
-                }
+                document.getElementById('quiz-loading-state').classList.add('hidden');
+                diagnoseFirebaseError(err, 'Authentication');
             }
         }
 
         // =========================================================================
         // 5. QUIZ LIBRARY & BUILDER (HOST / ADMIN)
         // =========================================================================
+        function openHostDashboard() {
+            // Non-blocking navigation: switch view immediately
+            showView('hostDashboard');
+            if (!state.quizzesLoaded) {
+                document.getElementById('quiz-loading-state').classList.remove('hidden');
+                document.getElementById('quiz-list-container').classList.add('hidden');
+                document.getElementById('quiz-empty-state').classList.add('hidden');
+            }
+            if (state.user) {
+                subscribeToQuizzes();
+            }
+        }
+
         function subscribeToQuizzes() {
-            if (!state.user) return;
+            if (!state.user || !db) return;
             if (state.unsubQuizzes) state.unsubQuizzes();
 
             state.unsubQuizzes = onSnapshot(
-                publicCol('quizzes'),
+                getCol('quizzes'),
                 (snapshot) => {
                     const list = [];
                     snapshot.forEach((docSnap) => {
                         list.push({ id: docSnap.id, ...docSnap.data() });
                     });
-                    // Sort newest first in JS memory (Rule 2: no complex queries)
                     list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
                     state.quizzes = list;
+                    state.quizzesLoaded = true;
                     renderQuizLibrary();
                 },
                 (err) => {
                     console.error('Quizzes snapshot error:', err);
-                    if (err?.code === 'permission-denied') {
-                        showToast('Firestore permission denied. Enable Firestore in Test Mode or update Rules.', 'error');
-                    } else {
-                        showToast('Error loading quizzes from Firestore.', 'error');
-                    }
+                    document.getElementById('quiz-loading-state').classList.add('hidden');
+                    diagnoseFirebaseError(err, 'Firestore Read');
                 }
             );
         }
 
         function renderQuizLibrary() {
+            const loadingEl = document.getElementById('quiz-loading-state');
             const container = document.getElementById('quiz-list-container');
             const emptyState = document.getElementById('quiz-empty-state');
+
+            loadingEl.classList.add('hidden');
             container.innerHTML = '';
 
             if (state.quizzes.length === 0) {
+                container.classList.add('hidden');
                 emptyState.classList.remove('hidden');
                 return;
             }
+
             emptyState.classList.add('hidden');
+            container.classList.remove('hidden');
 
             state.quizzes.forEach((quiz) => {
                 const qCount = Array.isArray(quiz.questions) ? quiz.questions.length : 0;
@@ -741,47 +855,21 @@
                                 ${qCount} Q${qCount === 1 ? '' : 's'}
                             </span>
                         </div>
-                        <p class="text-xs text-slate-400">
-                            Ready to host live multiplayer
-                        </p>
+                        <p class="text-xs text-slate-400">Ready to host live multiplayer</p>
                     </div>
                     <div class="flex items-center gap-2 pt-2 border-t border-white/10">
-                        <button data-action="host" data-id="${quiz.id}" class="btn-primary flex-1 py-2.5 px-3 rounded-xl font-bold text-sm text-white">
-                            Start Game
+                        <button type="button" data-action="host" data-id="${escapeHtml(quiz.id)}" class="btn-primary flex-1 py-2.5 px-3 rounded-xl font-bold text-sm text-white">
+                            Start Live Game
                         </button>
-                        <button data-action="edit" data-id="${quiz.id}" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold transition">
+                        <button type="button" data-action="edit" data-id="${escapeHtml(quiz.id)}" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold transition">
                             Edit
                         </button>
-                        <button data-action="delete" data-id="${quiz.id}" class="px-3 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 text-sm font-semibold transition">
+                        <button type="button" data-action="delete" data-id="${escapeHtml(quiz.id)}" class="px-3 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 text-sm font-semibold transition">
                             ✕
                         </button>
                     </div>
                 `;
                 container.appendChild(card);
-            });
-
-            // Wire up card buttons
-            container.querySelectorAll('button[data-action]').forEach((btn) => {
-                btn.onclick = () => {
-                    const id = btn.dataset.id;
-                    const action = btn.dataset.action;
-                    const quiz = state.quizzes.find((q) => q.id === id);
-                    if (!quiz) return;
-
-                    if (action === 'host') startNewGameSession(quiz);
-                    else if (action === 'edit') openQuizEditor(quiz);
-                    else if (action === 'delete') {
-                        showConfirmModal('Delete Quiz', `Delete "${quiz.name}" permanently?`, async () => {
-                            try {
-                                await deleteDoc(publicDoc('quizzes', id));
-                                showToast('Quiz deleted.', 'info');
-                            } catch (err) {
-                                console.error(err);
-                                showToast('Failed to delete quiz.', 'error');
-                            }
-                        });
-                    }
-                };
             });
         }
 
@@ -810,7 +898,7 @@
             card.innerHTML = `
                 <div class="flex items-center justify-between">
                     <span class="q-label font-display font-bold text-indigo-300 text-sm uppercase tracking-wider">Question ${index}</span>
-                    <button type="button" class="btn-remove-q text-xs font-bold text-rose-400 hover:text-rose-300">Remove</button>
+                    <button type="button" data-action="remove-question" class="text-xs font-bold text-rose-400 hover:text-rose-300">Remove</button>
                 </div>
                 <input type="text" class="q-text w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-white/15 text-white font-semibold placeholder-slate-500 focus:outline-none focus:border-indigo-400"
                     placeholder="Enter your trivia question..." value="${escapeHtml(qData?.text || '')}">
@@ -837,23 +925,14 @@
                     </div>
                 </div>
             `;
-
-            card.querySelector('.btn-remove-q').onclick = () => {
-                if (list.children.length <= 1) {
-                    showToast('A quiz needs at least 1 question.', 'error');
-                    return;
-                }
-                card.remove();
-                Array.from(list.children).forEach((el, idx) => {
-                    el.querySelector('.q-label').textContent = `Question ${idx + 1}`;
-                });
-            };
-
             list.appendChild(card);
         }
 
         async function saveQuizFromEditor() {
-            if (!state.user) return;
+            if (!state.user) {
+                showToast('Still connecting to Firebase. Please try again in a moment.', 'error');
+                return;
+            }
             const name = document.getElementById('editor-quiz-name').value.trim();
             if (!name) {
                 showToast('Please enter a quiz name.', 'error');
@@ -887,23 +966,26 @@
                     updatedAt: Date.now()
                 };
                 if (state.editingQuizId) {
-                    await updateDoc(publicDoc('quizzes', state.editingQuizId), payload);
+                    await updateDoc(getDocRef('quizzes', state.editingQuizId), payload);
                     showToast('Quiz updated!', 'success');
                 } else {
                     payload.createdAt = Date.now();
                     payload.createdBy = state.user.uid;
-                    await addDoc(publicCol('quizzes'), payload);
+                    await addDoc(getCol('quizzes'), payload);
                     showToast('Quiz saved to library!', 'success');
                 }
                 showView('hostDashboard');
             } catch (err) {
                 console.error('Save quiz error:', err);
-                showToast('Failed to save quiz.', 'error');
+                diagnoseFirebaseError(err, 'Save Quiz');
             }
         }
 
         async function loadSampleQuiz() {
-            if (!state.user) return;
+            if (!state.user) {
+                showToast('Still connecting to Firebase. Please wait a second.', 'error');
+                return;
+            }
             const sample = {
                 name: 'General Knowledge Blitz',
                 createdAt: Date.now(),
@@ -938,22 +1020,24 @@
             };
 
             try {
-                await addDoc(publicCol('quizzes'), sample);
-                showToast('Sample quiz added! Click "Start Game" to play.', 'success');
+                await addDoc(getCol('quizzes'), sample);
+                showToast('Sample quiz added! Click "Start Live Game" to play.', 'success');
             } catch (err) {
-                console.error(err);
-                showToast('Could not load sample quiz.', 'error');
+                console.error('Load sample error:', err);
+                diagnoseFirebaseError(err, 'Load Sample Quiz');
             }
         }
 
         // =========================================================================
-        // 6. LIVE GAME SESSION: HOSTING & JOINING
+        // 6. LIVE GAME SESSION: HOSTING, JOINING & READ-ONLY RESULTS
         // =========================================================================
         async function startNewGameSession(quiz) {
-            if (!state.user) return;
+            if (!state.user) {
+                showToast('Still connecting to Firebase...', 'error');
+                return;
+            }
             const code = generateJoinCode();
 
-            // Pre-shuffle choices for each question so Host and all Players see identical tile colors/order
             const preparedQuestions = quiz.questions.map((q) => {
                 const allChoices = shuffleArray([q.correct, ...q.incorrect]);
                 return {
@@ -968,7 +1052,7 @@
                 quizId: quiz.id,
                 quizName: quiz.name,
                 hostId: state.user.uid,
-                status: 'lobby', // lobby | countdown | preview | answering | reveal | ended
+                status: 'lobby',
                 currentQuestionIndex: 0,
                 phaseStartedAt: Date.now(),
                 questions: preparedQuestions,
@@ -976,7 +1060,7 @@
             };
 
             try {
-                await setDoc(publicDoc('games', code), gameDoc);
+                await setDoc(getDocRef('games', code), gameDoc);
                 state.role = 'host';
                 state.gameCode = code;
                 subscribeToGameRoom(code);
@@ -985,12 +1069,15 @@
                 showToast(`Game room ${code} created!`, 'success');
             } catch (err) {
                 console.error('Create game error:', err);
-                showToast('Failed to start game room.', 'error');
+                diagnoseFirebaseError(err, 'Create Game');
             }
         }
 
         async function joinGameAsPlayer(codeInput, playerName) {
-            if (!state.user) return;
+            if (!state.user) {
+                showToast('Still connecting to Firebase. Try again in a moment.', 'error');
+                return;
+            }
             const code = codeInput.trim().toUpperCase();
             const name = playerName.trim();
 
@@ -1000,7 +1087,7 @@
             }
 
             try {
-                const snap = await getDoc(publicDoc('games', code));
+                const snap = await getDoc(getDocRef('games', code));
                 if (!snap.exists()) {
                     showToast(`Game "${code}" not found. Check the code!`, 'error');
                     return;
@@ -1011,21 +1098,21 @@
                     return;
                 }
 
-                // Register player (supports late join: starts at 0 points, no credit for missed questions)
                 const playerDocId = `${code}_${state.user.uid}`;
-                const existingPlayer = await getDoc(publicDoc('players', playerDocId));
+                const existingPlayer = await getDoc(getDocRef('players', playerDocId));
 
                 if (!existingPlayer.exists()) {
-                    await setDoc(publicDoc('players', playerDocId), {
+                    await setDoc(getDocRef('players', playerDocId), {
                         gameCode: code,
                         userId: state.user.uid,
                         name,
                         score: 0,
+                        correctCount: 0,
                         joinedAt: Date.now(),
                         answers: {}
                     });
                 } else {
-                    await updateDoc(publicDoc('players', playerDocId), { name });
+                    await updateDoc(getDocRef('players', playerDocId), { name });
                 }
 
                 state.role = 'player';
@@ -1039,11 +1126,11 @@
                     showToast(`Joined room ${code}!`, 'success');
                 } else {
                     showView('gameplay');
-                    showToast(`Joined live game in progress!`, 'info');
+                    showToast('Joined live game in progress!', 'info');
                 }
             } catch (err) {
                 console.error('Join game error:', err);
-                showToast('Failed to join game.', 'error');
+                diagnoseFirebaseError(err, 'Join Game');
             }
         }
 
@@ -1060,16 +1147,17 @@
                     colorLight: '#ffffff',
                     correctLevel: QRCode.CorrectLevel.M
                 });
+            } else {
+                qrContainer.innerHTML = `<div class="p-3 text-slate-800">QR unavailable.<br>Use code: <strong>${escapeHtml(code)}</strong></div>`;
             }
         }
 
         function subscribeToGameRoom(code) {
-            if (!state.user) return;
+            if (!state.user || !db) return;
             cleanupGameSubscriptions();
 
-            // 1. Listen to Game Document
             state.unsubGame = onSnapshot(
-                publicDoc('games', code),
+                getDocRef('games', code),
                 (docSnap) => {
                     if (!docSnap.exists()) {
                         showToast('Game session was closed.', 'info');
@@ -1081,12 +1169,12 @@
                 },
                 (err) => {
                     console.error('Game snapshot error:', err);
+                    diagnoseFirebaseError(err, 'Game Sync');
                 }
             );
 
-            // 2. Listen to Players Collection (filter by gameCode in JS memory per Rule 2)
             state.unsubPlayers = onSnapshot(
-                publicCol('players'),
+                getCol('players'),
                 (snapshot) => {
                     const roomPlayers = [];
                     snapshot.forEach((docSnap) => {
@@ -1114,6 +1202,8 @@
         function clearActiveTimers() {
             if (state.phaseTimerId) { clearTimeout(state.phaseTimerId); state.phaseTimerId = null; }
             if (state.barRafId) { cancelAnimationFrame(state.barRafId); state.barRafId = null; }
+            state.countdownTimers.forEach((id) => clearTimeout(id));
+            state.countdownTimers = [];
         }
 
         function leaveCurrentGame() {
@@ -1123,107 +1213,144 @@
             state.players = [];
             state.role = null;
             state.lastPhaseKey = null;
+            if (window.location.search) {
+                window.history.replaceState({}, '', window.location.pathname);
+            }
             showView('home');
         }
 
+        async function loadReadOnlyResults(code) {
+            if (!state.user || !code) return;
+            try {
+                const gameSnap = await getDoc(getDocRef('games', code));
+                if (!gameSnap.exists()) {
+                    showToast(`Results for game "${code}" were not found.`, 'error');
+                    showView('home');
+                    return;
+                }
+
+                const playersSnap = await getDocs(getCol('players'));
+                const roomPlayers = [];
+                playersSnap.forEach((docSnap) => {
+                    const p = docSnap.data();
+                    if (p.gameCode === code) {
+                        roomPlayers.push({ id: docSnap.id, ...p });
+                    }
+                });
+                roomPlayers.sort((a, b) => (b.score || 0) - (a.score || 0));
+
+                state.role = 'viewer';
+                state.gameCode = code;
+                state.gameData = gameSnap.data();
+                state.players = roomPlayers;
+
+                showView('ended');
+                renderEndScreen();
+            } catch (err) {
+                console.error('Load results error:', err);
+                diagnoseFirebaseError(err, 'Load Results');
+                showView('home');
+            }
+        }
+
         // =========================================================================
-        // 7. GAMEPLAY ENGINE & PHASE SYNCHRONIZATION
+        // 7. REAL-TIME GAMEPLAY LOOP & SCORING
         // =========================================================================
         function syncGameUI() {
             const game = state.gameData;
             if (!game) return;
 
             const isHost = state.role === 'host';
-            const phaseKey = `${game.status}_${game.currentQuestionIndex}_${game.phaseStartedAt}`;
-            const isNewPhase = phaseKey !== state.lastPhaseKey;
+            const qIndex = game.currentQuestionIndex || 0;
+            const totalQ = Array.isArray(game.questions) ? game.questions.length : 0;
+            const currentQ = game.questions?.[qIndex];
 
-            if (isNewPhase) {
-                state.lastPhaseKey = phaseKey;
-                state.localPhaseStartTime = Date.now();
-                clearActiveTimers();
-            }
+            // Update Lobby details
+            document.getElementById('lobby-quiz-name').textContent = game.quizName || 'Trivia Game';
+            document.getElementById('lobby-join-code').textContent = game.code || '------';
+            document.getElementById('host-lobby-controls').classList.toggle('hidden', !isHost);
+            document.getElementById('player-lobby-status').classList.toggle('hidden', isHost);
 
-            // Route to appropriate view
             if (game.status === 'lobby') {
                 showView('lobby');
-                document.getElementById('lobby-quiz-name').textContent = game.quizName;
-                document.getElementById('lobby-join-code').textContent = game.code;
-                document.getElementById('host-lobby-controls').classList.toggle('hidden', !isHost);
-                document.getElementById('player-lobby-status').classList.toggle('hidden', isHost);
                 renderPlayersDependentUI();
                 return;
             }
 
             if (game.status === 'ended') {
+                clearActiveTimers();
                 showView('ended');
                 renderEndScreen();
                 return;
             }
 
-            // Active Gameplay Phases: countdown | preview | answering | reveal
+            // Active Gameplay View
             showView('gameplay');
-
-            const qIndex = game.currentQuestionIndex;
-            const totalQ = game.questions.length;
-            const currentQ = game.questions[qIndex];
-
             document.getElementById('hud-question-num').textContent = `Q ${qIndex + 1} / ${totalQ}`;
             document.getElementById('hud-room-code').textContent = `CODE: ${game.code}`;
             document.getElementById('hud-host-answers-count').classList.toggle('hidden', !isHost);
             document.getElementById('hud-player-score').classList.toggle('hidden', isHost);
+
+            const phaseKey = `${game.status}_${qIndex}_${game.phaseStartedAt}`;
+            const isNewPhase = phaseKey !== state.lastPhaseKey;
+
+            if (isNewPhase) {
+                state.lastPhaseKey = phaseKey;
+                clearActiveTimers();
+                state.localPhaseStartTime = Date.now();
+            }
 
             const phaseCountdown = document.getElementById('phase-countdown');
             const phaseQuestionArea = document.getElementById('phase-question-area');
             const timerBarWrapper = document.getElementById('timer-bar-wrapper');
             const previewBadge = document.getElementById('preview-badge');
             const choicesGrid = document.getElementById('answer-choices-grid');
-            const feedbackBanner = document.getElementById('player-feedback-banner');
             const revealPanel = document.getElementById('reveal-panel');
             const hostRevealControls = document.getElementById('host-reveal-controls');
+            const feedbackBanner = document.getElementById('player-feedback-banner');
 
             if (game.status === 'countdown') {
                 phaseCountdown.classList.remove('hidden');
                 phaseQuestionArea.classList.add('hidden');
                 if (isNewPhase) runCountdownSequence(isHost);
-                return;
-            }
-
-            // Show question area for preview, answering, and reveal
-            phaseCountdown.classList.add('hidden');
-            phaseQuestionArea.classList.remove('hidden');
-            document.getElementById('gameplay-question-text').textContent = currentQ.text;
-
-            if (game.status === 'preview') {
+            } else if (game.status === 'preview' && currentQ) {
+                phaseCountdown.classList.add('hidden');
+                phaseQuestionArea.classList.remove('hidden');
                 timerBarWrapper.classList.add('hidden');
                 previewBadge.classList.remove('hidden');
                 choicesGrid.classList.add('hidden');
-                feedbackBanner.classList.add('hidden');
                 revealPanel.classList.add('hidden');
+                feedbackBanner.classList.add('hidden');
+                document.getElementById('gameplay-question-text').textContent = currentQ.text;
 
                 if (isNewPhase && isHost) {
                     state.phaseTimerId = setTimeout(() => {
                         transitionGamePhase('answering', qIndex);
                     }, PREVIEW_DURATION_MS);
                 }
-            } else if (game.status === 'answering') {
+            } else if (game.status === 'answering' && currentQ) {
+                phaseCountdown.classList.add('hidden');
+                phaseQuestionArea.classList.remove('hidden');
                 timerBarWrapper.classList.remove('hidden');
                 previewBadge.classList.add('hidden');
                 choicesGrid.classList.remove('hidden');
                 revealPanel.classList.add('hidden');
+                document.getElementById('gameplay-question-text').textContent = currentQ.text;
 
                 renderAnswerTiles(currentQ, qIndex, false);
-                if (isNewPhase) {
-                    startAnswerCountdownBar(isHost, qIndex);
-                }
-            } else if (game.status === 'reveal') {
+                if (isNewPhase) startAnswerCountdownBar(isHost, qIndex);
+            } else if (game.status === 'reveal' && currentQ) {
+                phaseCountdown.classList.add('hidden');
+                phaseQuestionArea.classList.remove('hidden');
                 timerBarWrapper.classList.add('hidden');
                 previewBadge.classList.add('hidden');
                 choicesGrid.classList.remove('hidden');
                 revealPanel.classList.remove('hidden');
                 hostRevealControls.classList.toggle('hidden', !isHost);
+                document.getElementById('gameplay-question-text').textContent = currentQ.text;
 
                 const nextBtn = document.getElementById('btn-next-question');
-                nextBtn.textContent = (qIndex + 1 >= totalQ) ? 'Show Final Podium 🏆' : 'Next Question →';
+                nextBtn.textContent = qIndex + 1 >= totalQ ? 'Show Final Podium 🏆' : 'Next Question →';
 
                 renderAnswerTiles(currentQ, qIndex, true);
                 renderPlayersDependentUI();
@@ -1232,17 +1359,15 @@
 
         function runCountdownSequence(isHost) {
             const numEl = document.getElementById('countdown-number');
-            let count = 3;
             const updateNum = (val) => {
                 numEl.textContent = val;
                 numEl.classList.remove('animate-pop');
-                void numEl.offsetWidth; // trigger reflow
+                void numEl.offsetWidth;
                 numEl.classList.add('animate-pop');
             };
             updateNum(3);
-
-            setTimeout(() => updateNum(2), 1000);
-            setTimeout(() => updateNum(1), 2000);
+            state.countdownTimers.push(setTimeout(() => updateNum(2), 1000));
+            state.countdownTimers.push(setTimeout(() => updateNum(1), 2000));
 
             if (isHost) {
                 state.phaseTimerId = setTimeout(() => {
@@ -1276,13 +1401,14 @@
         async function transitionGamePhase(newStatus, questionIndex) {
             if (!state.user || !state.gameCode) return;
             try {
-                await updateDoc(publicDoc('games', state.gameCode), {
+                await updateDoc(getDocRef('games', state.gameCode), {
                     status: newStatus,
                     currentQuestionIndex: questionIndex,
                     phaseStartedAt: Date.now()
                 });
             } catch (err) {
                 console.error('Phase transition error:', err);
+                diagnoseFirebaseError(err, 'Game Update');
             }
         }
 
@@ -1298,7 +1424,6 @@
             const myPlayer = getMyPlayerDoc();
             const myAnswer = myPlayer?.answers?.[String(qIndex)] || null;
 
-            // Count how many players picked each choice (for reveal stats)
             const choiceCounts = question.choices.map(() => 0);
             state.players.forEach((p) => {
                 const ans = p.answers?.[String(qIndex)];
@@ -1310,6 +1435,7 @@
             grid.innerHTML = '';
             question.choices.forEach((choiceText, idx) => {
                 const btn = document.createElement('button');
+                btn.type = 'button';
                 const isCorrectTile = idx === question.correctIndex;
                 const isMyChoice = myAnswer && myAnswer.choiceIndex === idx;
 
@@ -1322,22 +1448,20 @@
 
                 btn.className = `answer-tile tile-${idx % 4} ${extraClasses} rounded-2xl p-5 sm:p-6 text-left text-white font-bold text-lg sm:text-xl flex items-center justify-between gap-3 cursor-pointer disabled:cursor-default`;
                 btn.disabled = isHost || isReveal || Boolean(myAnswer);
+                btn.dataset.choiceIndex = String(idx);
+                btn.dataset.questionIndex = String(qIndex);
+                btn.dataset.correctIndex = String(question.correctIndex);
 
                 btn.innerHTML = `
-                    <div class="flex items-center gap-3.5">
+                    <div class="flex items-center gap-3.5 pointer-events-none">
                         ${SHAPES[idx % 4]}
                         <span>${escapeHtml(choiceText)}</span>
                     </div>
-                    ${isReveal ? `<span class="px-2.5 py-1 rounded-lg bg-black/30 text-sm font-display">${choiceCounts[idx]}</span>` : ''}
+                    ${isReveal ? `<span class="px-2.5 py-1 rounded-lg bg-black/30 text-sm font-display pointer-events-none">${choiceCounts[idx]}</span>` : ''}
                 `;
-
-                if (!btn.disabled) {
-                    btn.onclick = () => submitPlayerAnswer(qIndex, idx, question.correctIndex);
-                }
                 grid.appendChild(btn);
             });
 
-            // Update Player Feedback Banner
             if (isHost) {
                 feedbackBanner.classList.add('hidden');
             } else if (!isReveal && myAnswer) {
@@ -1361,9 +1485,6 @@
             }
         }
 
-        // Speed-Based Scoring Formula:
-        // Incorrect = 0 pts.
-        // Correct = scales smoothly from 1000 pts (instant) down to a guaranteed minimum floor of 200 pts.
         async function submitPlayerAnswer(qIndex, choiceIndex, correctIndex) {
             if (!state.user || !state.gameCode) return;
 
@@ -1376,11 +1497,13 @@
 
             const myPlayer = getMyPlayerDoc();
             const currentScore = myPlayer ? (myPlayer.score || 0) : 0;
+            const currentCorrect = myPlayer ? getPlayerCorrectCount(myPlayer) : 0;
             const playerDocId = `${state.gameCode}_${state.user.uid}`;
 
             try {
-                await updateDoc(publicDoc('players', playerDocId), {
+                await updateDoc(getDocRef('players', playerDocId), {
                     score: currentScore + points,
+                    correctCount: currentCorrect + (isCorrect ? 1 : 0),
                     [`answers.${qIndex}`]: {
                         choiceIndex,
                         isCorrect,
@@ -1390,7 +1513,7 @@
                 });
             } catch (err) {
                 console.error('Submit answer error:', err);
-                showToast('Could not submit answer.', 'error');
+                diagnoseFirebaseError(err, 'Submit Answer');
             }
         }
 
@@ -1398,7 +1521,6 @@
             const game = state.gameData;
             if (!game) return;
 
-            // 1. Lobby Player Pills
             document.getElementById('lobby-player-count').textContent = state.players.length;
             const lobbyGrid = document.getElementById('lobby-players-grid');
             lobbyGrid.innerHTML = '';
@@ -1413,14 +1535,12 @@
                 });
             }
 
-            // 2. Player HUD Score
             const myPlayer = getMyPlayerDoc();
             if (myPlayer) {
                 document.getElementById('hud-player-score').textContent = `Score: ${myPlayer.score || 0}`;
             }
 
-            // 3. Host Answered Counter & Early Reveal if all players answered
-            const qIndex = game.currentQuestionIndex;
+            const qIndex = game.currentQuestionIndex || 0;
             const answeredCount = state.players.filter((p) => p.answers && p.answers[String(qIndex)]).length;
             document.getElementById('hud-host-answers-count').textContent = `${answeredCount} / ${state.players.length} Answered`;
 
@@ -1434,15 +1554,13 @@
                 transitionGamePhase('reveal', qIndex);
             }
 
-            // 4. Re-render tiles if in answering/reveal so player sees locked-in state immediately
             if (game.status === 'answering' || game.status === 'reveal') {
-                const currentQ = game.questions[qIndex];
+                const currentQ = game.questions?.[qIndex];
                 if (currentQ) {
                     renderAnswerTiles(currentQ, qIndex, game.status === 'reveal');
                 }
             }
 
-            // 5. Reveal Leaderboard
             if (game.status === 'reveal') {
                 const lb = document.getElementById('reveal-leaderboard-list');
                 lb.innerHTML = '';
@@ -1470,7 +1588,6 @@
                 }
             }
 
-            // 6. End Screen
             if (game.status === 'ended') {
                 renderEndScreen();
             }
@@ -1479,10 +1596,17 @@
         function renderEndScreen() {
             const podium = document.getElementById('podium-container');
             const list = document.getElementById('final-standings-list');
+            const badge = document.getElementById('end-status-badge');
+            const meta = document.getElementById('end-quiz-meta');
             podium.innerHTML = '';
             list.innerHTML = '';
 
-            const top3 = [state.players[1], state.players[0], state.players[2]]; // Order: 2nd, 1st, 3rd
+            const quizName = state.gameData?.quizName || 'Trivia Game';
+            const totalQ = Array.isArray(state.gameData?.questions) ? state.gameData.questions.length : 0;
+            badge.textContent = state.role === 'viewer' ? 'Game Results' : 'Game Over';
+            meta.textContent = `${quizName}  •  Room ${state.gameCode || '------'}  •  ${totalQ} Question${totalQ === 1 ? '' : 's'}`;
+
+            const top3 = [state.players[1], state.players[0], state.players[2]];
             const styles = [
                 { rank: '2nd', height: 'h-32 sm:h-40', bg: 'from-slate-400 to-slate-600', medal: '🥈' },
                 { rank: '1st', height: 'h-44 sm:h-52', bg: 'from-amber-300 to-amber-500', medal: '🥇' },
@@ -1492,7 +1616,7 @@
             top3.forEach((p, idx) => {
                 const st = styles[idx];
                 const col = document.createElement('div');
-                col.className = 'flex flex-col items-center justify-end space-y-2';
+                col.className = 'flex flex-col items-center justify-end space-y-2 animate-pop';
                 col.innerHTML = `
                     <div class="text-center">
                         <div class="text-2xl sm:text-3xl">${st.medal}</div>
@@ -1510,14 +1634,18 @@
                 list.innerHTML = `<p class="text-center text-slate-400 text-sm">No players participated.</p>`;
             } else {
                 state.players.forEach((p, idx) => {
+                    const correct = getPlayerCorrectCount(p);
                     const row = document.createElement('div');
                     row.className = 'flex items-center justify-between px-4 py-2.5 rounded-xl bg-slate-900/70 border border-white/10';
                     row.innerHTML = `
-                        <div class="flex items-center gap-3">
-                            <span class="font-display font-bold text-slate-400 w-6">#${idx + 1}</span>
-                            <span class="font-semibold text-white">${escapeHtml(p.name)}</span>
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="font-display font-bold text-slate-400 w-6 shrink-0">#${idx + 1}</span>
+                            <span class="font-semibold text-white truncate">${escapeHtml(p.name)}</span>
                         </div>
-                        <span class="font-display font-extrabold text-amber-300">${p.score || 0} pts</span>
+                        <div class="flex items-center gap-3 shrink-0">
+                            <span class="text-xs font-semibold text-emerald-300 bg-emerald-500/15 px-2 py-0.5 rounded-lg">${correct}/${totalQ}</span>
+                            <span class="font-display font-extrabold text-amber-300 w-20 text-right">${p.score || 0} pts</span>
+                        </div>
                     `;
                     list.appendChild(row);
                 });
@@ -1525,77 +1653,343 @@
         }
 
         // =========================================================================
-        // 8. EVENT LISTENERS
+        // 8. POST-GAME RESULTS SHARING (LINK, PNG CARD, TEXT SUMMARY, CSV)
         // =========================================================================
-        document.getElementById('nav-home-btn').onclick = () => {
-            if (state.gameCode) {
-                showConfirmModal('Leave Game?', 'Are you sure you want to leave the current game?', leaveCurrentGame);
-            } else {
-                showView('home');
-            }
-        };
-
-        document.getElementById('header-leave-btn').onclick = () => {
-            showConfirmModal('Leave Game?', 'Return to the home screen?', leaveCurrentGame);
-        };
-
-        document.getElementById('btn-go-join').onclick = () => {
-            showView('join');
-            document.getElementById('input-join-code').focus();
-        };
-
-        document.getElementById('btn-join-back').onclick = () => showView('home');
-
-        document.getElementById('btn-go-host').onclick = () => {
-            subscribeToQuizzes();
-            showView('hostDashboard');
-        };
-
-        document.getElementById('form-join-game').onsubmit = (e) => {
-            e.preventDefault();
-            const code = document.getElementById('input-join-code').value;
-            const name = document.getElementById('input-player-name').value;
-            joinGameAsPlayer(code, name);
-        };
-
-        document.getElementById('btn-new-quiz').onclick = () => openQuizEditor(null);
-        document.getElementById('btn-load-sample').onclick = loadSampleQuiz;
-        document.getElementById('btn-editor-cancel').onclick = () => showView('hostDashboard');
-        document.getElementById('btn-add-question').onclick = () => addQuestionEditorCard();
-        document.getElementById('btn-save-quiz').onclick = saveQuizFromEditor;
-
-        document.getElementById('btn-copy-link').onclick = () => {
+        function copyResultsLink() {
             if (!state.gameCode) return;
-            const url = `${window.location.origin}${window.location.pathname}?code=${state.gameCode}`;
-            copyTextToClipboard(url);
-        };
+            const url = `${window.location.origin}${window.location.pathname}?results=${state.gameCode}`;
+            copyTextToClipboard(url, 'Shareable results link copied!');
+        }
 
-        document.getElementById('btn-start-game').onclick = () => {
-            if (state.role === 'host' && state.gameCode) {
-                transitionGamePhase('countdown', 0);
-            }
-        };
+        async function shareOrCopyTextSummary() {
+            if (!state.gameData || !state.gameCode) return;
+            const quizName = state.gameData.quizName || 'Trivia Game';
+            const totalQ = Array.isArray(state.gameData.questions) ? state.gameData.questions.length : 0;
+            const medals = ['🥇', '🥈', '🥉'];
 
-        document.getElementById('btn-next-question').onclick = () => {
-            if (state.role !== 'host' || !state.gameData) return;
-            const nextIdx = state.gameData.currentQuestionIndex + 1;
-            if (nextIdx >= state.gameData.questions.length) {
-                transitionGamePhase('ended', state.gameData.currentQuestionIndex);
+            const lines = [
+                `🏆 TriviaPulse Results: ${quizName}`,
+                `Room Code: ${state.gameCode} | ${totalQ} Questions`,
+                ''
+            ];
+
+            if (state.players.length === 0) {
+                lines.push('No players participated.');
             } else {
-                transitionGamePhase('preview', nextIdx);
+                state.players.forEach((p, idx) => {
+                    const prefix = idx < 3 ? medals[idx] : `#${idx + 1}`;
+                    const correct = getPlayerCorrectCount(p);
+                    lines.push(`${prefix} ${p.name} — ${p.score || 0} pts (${correct}/${totalQ} correct)`);
+                });
             }
-        };
 
-        document.getElementById('btn-end-host').onclick = () => {
-            leaveCurrentGame();
-            subscribeToQuizzes();
-            showView('hostDashboard');
-        };
+            const resultsUrl = `${window.location.origin}${window.location.pathname}?results=${state.gameCode}`;
+            lines.push('', `View full podium: ${resultsUrl}`);
+            const summaryText = lines.join('\n');
 
-        document.getElementById('btn-end-home').onclick = leaveCurrentGame;
+            if (navigator.share) {
+                try {
+                    await navigator.share({
+                        title: `${quizName} — TriviaPulse Results`,
+                        text: summaryText
+                    });
+                    return;
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                }
+            }
+            copyTextToClipboard(summaryText, 'Results summary copied to clipboard!');
+        }
 
-        // Boot the app
-        initAuth();
+        function downloadResultsCsv() {
+            if (!state.gameData || !state.gameCode) return;
+            const totalQ = Array.isArray(state.gameData.questions) ? state.gameData.questions.length : 0;
+            const csvEscape = (val) => {
+                const str = String(val ?? '');
+                return /[",\n\r]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+            };
+
+            const rows = [['Rank', 'Screen Name', 'Score', 'Correct Answers', 'Total Questions']];
+            state.players.forEach((p, idx) => {
+                rows.push([
+                    idx + 1,
+                    p.name || 'Player',
+                    p.score || 0,
+                    getPlayerCorrectCount(p),
+                    totalQ
+                ]);
+            });
+
+            const csvContent = rows.map((r) => r.map(csvEscape).join(',')).join('\r\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `trivia-results-${state.gameCode}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast(`Downloaded trivia-results-${state.gameCode}.csv`, 'success');
+        }
+
+        function drawRoundedRect(ctx, x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.lineTo(x + w - r, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+            ctx.lineTo(x + w, y + h - r);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            ctx.lineTo(x + r, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+            ctx.lineTo(x, y + r);
+            ctx.quadraticCurveTo(x, y, x + r, y);
+            ctx.closePath();
+        }
+
+        async function shareOrDownloadPodiumPng() {
+            if (!state.gameData || !state.gameCode) return;
+            const canvas = document.createElement('canvas');
+            canvas.width = 1200;
+            canvas.height = 675;
+            const ctx = canvas.getContext('2d');
+
+            const bgGrad = ctx.createRadialGradient(600, 100, 50, 600, 340, 750);
+            bgGrad.addColorStop(0, '#312e81');
+            bgGrad.addColorStop(0.55, '#0f172a');
+            bgGrad.addColorStop(1, '#090d16');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, 1200, 675);
+
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#a5b4fc';
+            ctx.font = '700 22px Outfit, Inter, sans-serif';
+            ctx.fillText(`⚡ TRIVIAPULSE  •  ROOM ${state.gameCode}`, 600, 62);
+
+            const quizName = state.gameData.quizName || 'Trivia Game';
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '800 46px Outfit, Inter, sans-serif';
+            const displayTitle = quizName.length > 38 ? quizName.slice(0, 37) + '…' : quizName;
+            ctx.fillText(displayTitle, 600, 118);
+
+            const podiumSlots = [
+                { player: state.players[1], rank: '2nd', medal: '🥈', x: 185, barH: 175, topColor: '#cbd5e1', botColor: '#64748b' },
+                { player: state.players[0], rank: '1st', medal: '🥇', x: 475, barH: 235, topColor: '#fde047', botColor: '#f59e0b' },
+                { player: state.players[2], rank: '3rd', medal: '🥉', x: 765, barH: 135, topColor: '#d97706', botColor: '#9a3412' }
+            ];
+            const barW = 250;
+            const baseY = 540;
+
+            podiumSlots.forEach((slot) => {
+                const barY = baseY - slot.barH;
+                const centerX = slot.x + barW / 2;
+
+                ctx.font = '40px sans-serif';
+                ctx.fillText(slot.medal, centerX, barY - 68);
+
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '700 26px Outfit, Inter, sans-serif';
+                const pName = slot.player ? (slot.player.name.length > 14 ? slot.player.name.slice(0, 13) + '…' : slot.player.name) : '—';
+                ctx.fillText(pName, centerX, barY - 34);
+
+                ctx.fillStyle = '#fcd34d';
+                ctx.font = '700 20px Inter, sans-serif';
+                ctx.fillText(slot.player ? `${slot.player.score || 0} pts` : '', centerX, barY - 10);
+
+                const barGrad = ctx.createLinearGradient(0, barY, 0, baseY);
+                barGrad.addColorStop(0, slot.topColor);
+                barGrad.addColorStop(1, slot.botColor);
+                ctx.fillStyle = barGrad;
+                drawRoundedRect(ctx, slot.x, barY, barW, slot.barH, 18);
+                ctx.fill();
+
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
+                ctx.font = '900 34px Outfit, Inter, sans-serif';
+                ctx.fillText(slot.rank, centerX, barY + 52);
+            });
+
+            const runners = state.players.slice(3, 6);
+            if (runners.length > 0) {
+                ctx.fillStyle = 'rgba(30, 41, 59, 0.75)';
+                drawRoundedRect(ctx, 140, 568, 920, 64, 16);
+                ctx.fill();
+
+                ctx.fillStyle = '#e2e8f0';
+                ctx.font = '600 20px Inter, sans-serif';
+                const runnerText = runners
+                    .map((p, i) => `#${i + 4} ${p.name} (${p.score || 0} pts)`)
+                    .join('    •    ');
+                ctx.fillText(runnerText, 600, 607);
+            }
+
+            canvas.toBlob(async (blob) => {
+                if (!blob) {
+                    showToast('Could not generate podium card.', 'error');
+                    return;
+                }
+                const fileName = `trivia-podium-${state.gameCode}.png`;
+                const file = new File([blob], fileName, { type: 'image/png' });
+
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    try {
+                        await navigator.share({
+                            files: [file],
+                            title: `${quizName} — Final Podium`,
+                            text: `Check out the TriviaPulse results for ${quizName}!`
+                        });
+                        return;
+                    } catch (err) {
+                        if (err && err.name === 'AbortError') return;
+                    }
+                }
+
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = fileName;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+                showToast(`Saved ${fileName}!`, 'success');
+            }, 'image/png');
+        }
+
+        // =========================================================================
+        // 9. EVENT BINDING (addEventListener + Event Delegation)
+        // =========================================================================
+        function bindEvents() {
+            document.getElementById('error-banner-close').addEventListener('click', hideErrorBanner);
+
+            document.getElementById('nav-home-btn').addEventListener('click', () => {
+                if (state.gameCode) {
+                    showConfirmModal('Leave Game?', 'Are you sure you want to leave the current game?', leaveCurrentGame);
+                } else {
+                    showView('home');
+                }
+            });
+
+            document.getElementById('header-leave-btn').addEventListener('click', () => {
+                showConfirmModal('Leave Game?', 'Return to the home screen?', leaveCurrentGame);
+            });
+
+            document.getElementById('btn-go-join').addEventListener('click', () => {
+                showView('join');
+                document.getElementById('input-join-code').focus();
+            });
+
+            document.getElementById('btn-join-back').addEventListener('click', () => showView('home'));
+            document.getElementById('btn-go-host').addEventListener('click', openHostDashboard);
+
+            document.getElementById('form-join-game').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const code = document.getElementById('input-join-code').value;
+                const name = document.getElementById('input-player-name').value;
+                joinGameAsPlayer(code, name);
+            });
+
+            document.getElementById('btn-new-quiz').addEventListener('click', () => openQuizEditor(null));
+            document.getElementById('btn-load-sample').addEventListener('click', loadSampleQuiz);
+            document.getElementById('btn-editor-cancel').addEventListener('click', () => showView('hostDashboard'));
+            document.getElementById('btn-add-question').addEventListener('click', () => addQuestionEditorCard());
+            document.getElementById('btn-save-quiz').addEventListener('click', saveQuizFromEditor);
+
+            // Event delegation for Quiz Library cards (Start Live Game, Edit, Delete)
+            document.getElementById('quiz-list-container').addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-action]');
+                if (!btn) return;
+                const id = btn.dataset.id;
+                const action = btn.dataset.action;
+                const quiz = state.quizzes.find((q) => q.id === id);
+                if (!quiz) return;
+
+                if (action === 'host') {
+                    startNewGameSession(quiz);
+                } else if (action === 'edit') {
+                    openQuizEditor(quiz);
+                } else if (action === 'delete') {
+                    showConfirmModal('Delete Quiz', `Delete "${quiz.name}" permanently?`, async () => {
+                        try {
+                            await deleteDoc(getDocRef('quizzes', id));
+                            showToast('Quiz deleted.', 'info');
+                        } catch (err) {
+                            console.error('Delete quiz error:', err);
+                            diagnoseFirebaseError(err, 'Delete Quiz');
+                        }
+                    });
+                }
+            });
+
+            // Event delegation for Question Editor remove buttons
+            document.getElementById('editor-questions-list').addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-action="remove-question"]');
+                if (!btn) return;
+                const list = document.getElementById('editor-questions-list');
+                if (list.children.length <= 1) {
+                    showToast('A quiz needs at least 1 question.', 'error');
+                    return;
+                }
+                const card = btn.closest('.question-editor-card');
+                if (card) card.remove();
+                Array.from(list.children).forEach((el, idx) => {
+                    el.querySelector('.q-label').textContent = `Question ${idx + 1}`;
+                });
+            });
+
+            // Event delegation for Answer Tiles
+            document.getElementById('answer-choices-grid').addEventListener('click', (e) => {
+                const btn = e.target.closest('button.answer-tile');
+                if (!btn || btn.disabled) return;
+                const qIndex = Number(btn.dataset.questionIndex);
+                const choiceIndex = Number(btn.dataset.choiceIndex);
+                const correctIndex = Number(btn.dataset.correctIndex);
+                submitPlayerAnswer(qIndex, choiceIndex, correctIndex);
+            });
+
+            document.getElementById('btn-copy-link').addEventListener('click', () => {
+                if (!state.gameCode) return;
+                const url = `${window.location.origin}${window.location.pathname}?code=${state.gameCode}`;
+                copyTextToClipboard(url, 'Join link copied to clipboard!');
+            });
+
+            document.getElementById('btn-start-game').addEventListener('click', () => {
+                if (state.role !== 'host' || !state.gameCode) return;
+                transitionGamePhase('countdown', 0);
+            });
+
+            document.getElementById('btn-next-question').addEventListener('click', () => {
+                if (state.role !== 'host' || !state.gameData) return;
+                const nextIdx = (state.gameData.currentQuestionIndex || 0) + 1;
+                if (nextIdx >= state.gameData.questions.length) {
+                    transitionGamePhase('ended', state.gameData.currentQuestionIndex || 0);
+                } else {
+                    transitionGamePhase('preview', nextIdx);
+                }
+            });
+
+            document.getElementById('btn-share-link').addEventListener('click', copyResultsLink);
+            document.getElementById('btn-share-png').addEventListener('click', shareOrDownloadPodiumPng);
+            document.getElementById('btn-share-text').addEventListener('click', shareOrCopyTextSummary);
+            document.getElementById('btn-download-csv').addEventListener('click', downloadResultsCsv);
+
+            document.getElementById('btn-end-host').addEventListener('click', () => {
+                leaveCurrentGame();
+                openHostDashboard();
+            });
+
+            document.getElementById('btn-end-home').addEventListener('click', leaveCurrentGame);
+        }
+
+        // Boot the app once DOM is ready
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', () => {
+                bindEvents();
+                initAuth();
+            });
+        } else {
+            bindEvents();
+            initAuth();
+        }
     </script>
 </body>
 </html>
