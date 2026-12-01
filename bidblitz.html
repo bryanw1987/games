@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ClosestBid — Turn-Based Price Bidding</title>
+  <title>BIDBLITZ — Turn-Based Price Bidding</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -692,12 +692,21 @@
 
         <div id="reveal-row" class="contestants-row"></div>
 
-        <div id="host-reveal-actions" class="mt-20 hidden">
-          <button id="btn-next-round" class="btn btn-primary btn-block">➡️ Next Round (Rotate Turn Order)</button>
+        <!-- Auto-advance Countdown Bar -->
+        <div class="timer-wrap mt-20">
+          <div class="timer-meta">
+            <span id="reveal-timer-label">Next round starting soon...</span>
+            <span id="reveal-timer-secs">15s</span>
+          </div>
+          <div class="timer-track">
+            <div id="reveal-timer-fill" class="timer-fill"></div>
+          </div>
         </div>
-        <p id="guest-reveal-wait" class="sub mt-16 hidden" style="text-align:center;">
-          Waiting for host to start the next round...
-        </p>
+
+        <div id="host-reveal-actions" class="row mt-12 hidden">
+          <button id="btn-pause-reveal" class="btn btn-ghost" type="button">⏸️ Pause</button>
+          <button id="btn-next-round" class="btn btn-primary" style="flex:1;" type="button">➡️ Next Now</button>
+        </div>
       </div>
     </section>
 
@@ -724,10 +733,9 @@
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
       getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot,
-      collection, query, where, getDocs, deleteDoc, serverTimestamp
+      collection, query, where, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    // Your bwtrivia Firebase config
     const firebaseConfig = {
       apiKey: "AIzaSyAdZ5auDDA3El1UReu52GcMv88L7MVjyM4",
       authDomain: "bwtrivia.firebaseapp.com",
@@ -742,9 +750,10 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
+    const REVEAL_AUTO_MS = 15000;
+
     // Built-in 54-item whole-dollar catalog
     const BUILTIN_ITEMS = [
-      // Everyday & Groceries
       { emoji: "☕", cat: "Groceries", name: "Starbucks Ground Coffee (28 oz)", desc: "Pike Place medium roast family-size bag", price: 22 },
       { emoji: "🫒", cat: "Groceries", name: "California Olive Ranch Extra Virgin Olive Oil", desc: "750 mL glass bottle, 100% California olives", price: 18 },
       { emoji: "🍯", cat: "Groceries", name: "Raw Manuka Honey (8.8 oz)", desc: "UMF 10+ certified New Zealand Manuka honey jar", price: 34 },
@@ -755,8 +764,6 @@
       { emoji: "🧻", cat: "Household", name: "Charmin Ultra Soft Mega Rolls (24-Pack)", desc: "Super-pack of 24 mega bathroom tissue rolls", price: 29 },
       { emoji: "🧺", cat: "Household", name: "Tide PODS Laundry Detergent (112 Count)", desc: "Jumbo tub of 3-in-1 spring meadow detergent pacs", price: 28 },
       { emoji: "🔋", cat: "Household", name: "Duracell Coppertop AA Batteries (40-Pack)", desc: "Bulk pack of 40 alkaline AA batteries", price: 24 },
-
-      // Kitchen & Home
       { emoji: "🍳", cat: "Kitchen", name: "Lodge 12-Inch Cast Iron Skillet", desc: "Pre-seasoned American-made cast iron frying pan", price: 30 },
       { emoji: "🥤", cat: "Kitchen", name: "Stanley Quencher H2.0 Tumbler (40 oz)", desc: "Vacuum-insulated stainless tumbler with handle & straw", price: 45 },
       { emoji: "🍰", cat: "Kitchen", name: "KitchenAid Artisan 5-Qt Stand Mixer", desc: "Tilt-head metal stand mixer with stainless bowl & attachments", price: 450 },
@@ -768,8 +775,6 @@
       { emoji: "🛏️", cat: "Home", name: "Casper Original Foam Pillow (Standard)", desc: "Pillow-in-pillow breathable microfiber design", price: 65 },
       { emoji: "🕯️", cat: "Home", name: "Yankee Candle Large Jar (22 oz)", desc: "Classic glass apothecary jar with up to 150 hours burn time", price: 31 },
       { emoji: "🪴", cat: "Home", name: "AeroGarden Harvest Indoor Hydroponic Kit", desc: "6-pod countertop herb garden with LED grow light", price: 100 },
-
-      // Tech & Gaming
       { emoji: "🎧", cat: "Tech", name: "Apple AirPods Pro (2nd Gen, USB-C)", desc: "Active noise cancellation wireless earbuds with MagSafe case", price: 249 },
       { emoji: "🎮", cat: "Gaming", name: "PlayStation 5 Slim Console (Disc Edition)", desc: "1TB SSD with DualSense wireless controller", price: 499 },
       { emoji: "🕹️", cat: "Gaming", name: "Nintendo Switch OLED Model", desc: "7-inch OLED screen with white Joy-Con controllers", price: 349 },
@@ -782,8 +787,6 @@
       { emoji: "🔌", cat: "Tech", name: "Anker 737 Power Bank (24,000 mAh)", desc: "140W fast-charging portable battery with smart display", price: 110 },
       { emoji: "🖨️", cat: "Tech", name: "Bambu Lab A1 Mini 3D Printer", desc: "High-speed desktop FDM 3D printer with auto calibration", price: 200 },
       { emoji: "🏷️", cat: "Tech", name: "Apple AirTag (4-Pack)", desc: "Bluetooth item trackers for keys, luggage, and backpacks", price: 99 },
-
-      // Outdoors, Tools & Auto
       { emoji: "🧊", cat: "Outdoors", name: "YETI Tundra 45 Hard Cooler", desc: "Rotomolded bear-resistant cooler, holds up to 54 cans", price: 325 },
       { emoji: "🔥", cat: "Outdoors", name: "Solo Stove Bonfire 2.0 Fire Pit", desc: "19.5-inch smokeless stainless steel backyard fire pit", price: 250 },
       { emoji: "⛺", cat: "Outdoors", name: "Coleman Sundome 6-Person Camping Tent", desc: "WeatherTec dome tent with 10x10 ft footprint", price: 115 },
@@ -794,8 +797,6 @@
       { emoji: "🛞", cat: "Auto", name: "WeatherTech FloorLiner Front Row Set", desc: "Laser-measured custom all-weather car floor mats", price: 135 },
       { emoji: "⚡", cat: "Auto", name: "ChargePoint Home Flex Level 2 EV Charger", desc: "Wi-Fi enabled up to 50-amp home electric vehicle charger", price: 549 },
       { emoji: "🍖", cat: "Outdoors", name: "Blackstone 36-Inch Outdoor Griddle", desc: "4-burner propane flat-top grill station with side shelves", price: 397 },
-
-      // Fun, Sports & Luxury Wildcards
       { emoji: "🧱", cat: "Toys", name: "LEGO Star Wars Millennium Falcon (UCS)", desc: "Massive 7,541-piece Ultimate Collector Series display set", price: 850 },
       { emoji: "🎸", cat: "Music", name: "Fender Player II Stratocaster Electric Guitar", desc: "Alder body with maple neck and three single-coil pickups", price: 800 },
       { emoji: "🏀", cat: "Sports", name: "Wilson Evolution Official Game Basketball", desc: "29.5-inch indoor composite leather basketball", price: 80 },
@@ -820,11 +821,11 @@
     let timerInterval = null;
     let lastTurnKey = "";
     let autoSkipTriggeredFor = "";
+    let autoRevealLock = "";
     let confettiActive = false;
 
     const $ = (id) => document.getElementById(id);
 
-    // UI Helpers
     function showToast(msg) {
       const t = $("toast");
       t.textContent = msg;
@@ -881,7 +882,6 @@
       return [...baseOrder.slice(shift), ...baseOrder.slice(0, shift)];
     }
 
-    // Auth
     async function ensureAuth() {
       if (auth.currentUser) {
         currentUser = auth.currentUser;
@@ -901,7 +901,6 @@
       if (user) currentUser = user;
     });
 
-    // Pre-fill code from URL ?code=XXXXXX
     const urlCode = new URLSearchParams(window.location.search).get("code");
     if (urlCode) {
       $("join-code-input").value = urlCode.toUpperCase().slice(0, 6);
@@ -911,10 +910,7 @@
     // Custom Items Drawer
     function renderCustomItems() {
       const el = $("custom-items-list");
-      if (!customItems.length) {
-        el.innerHTML = "";
-        return;
-      }
+      if (!customItems.length) { el.innerHTML = ""; return; }
       el.innerHTML = customItems.map((item, idx) => `
         <div class="custom-item-row">
           <span><strong>${escapeHtml(item.name)}</strong> — ${formatMoney(item.price)}</span>
@@ -971,6 +967,9 @@
           turnOrder: [],
           turnIndex: 0,
           turnEndsAt: 0,
+          revealEndsAt: 0,
+          revealPaused: false,
+          revealRemainingMs: REVEAL_AUTO_MS,
           bids: {},
           currentItem: null,
           deck: [],
@@ -1000,14 +999,8 @@
     $("btn-join-game").addEventListener("click", async () => {
       const code = $("join-code-input").value.trim().toUpperCase();
       const playerName = $("join-name-input").value.trim();
-      if (code.length < 4) {
-        showToast("Enter a valid room code.");
-        return;
-      }
-      if (!playerName) {
-        showToast("Enter your screen name.");
-        return;
-      }
+      if (code.length < 4) { showToast("Enter a valid room code."); return; }
+      if (!playerName) { showToast("Enter your screen name."); return; }
       $("btn-join-game").disabled = true;
       try {
         const user = await ensureAuth();
@@ -1033,7 +1026,6 @@
           await updateDoc(playerRef, { name: playerName });
         }
 
-        // If joining mid-game, append to baseOrder for future rounds
         if (gData.status !== "lobby" && Array.isArray(gData.baseOrder) && !gData.baseOrder.includes(user.uid)) {
           await updateDoc(doc(db, "games", code), {
             baseOrder: [...gData.baseOrder, user.uid]
@@ -1048,7 +1040,6 @@
       }
     });
 
-    // Subscribe to Room & Players
     function enterRoom(code) {
       cleanupListeners();
       currentGameCode = code;
@@ -1090,24 +1081,19 @@
       playersList = [];
       lastTurnKey = "";
       autoSkipTriggeredFor = "";
+      autoRevealLock = "";
       showView("view-home");
     }
 
     $("btn-leave-top").addEventListener("click", leaveRoom);
     $("btn-back-home").addEventListener("click", leaveRoom);
 
-    // Copy Join Link
     $("btn-copy-link").addEventListener("click", async () => {
       const shareUrl = `${window.location.origin}${window.location.pathname}?code=${currentGameCode}`;
-      try {
-        await navigator.clipboard.writeText(shareUrl);
-        showToast("Join link copied!");
-      } catch {
-        showToast(`Room code: ${currentGameCode}`);
-      }
+      try { await navigator.clipboard.writeText(shareUrl); showToast("Join link copied!"); }
+      catch { showToast(`Room code: ${currentGameCode}`); }
     });
 
-    // Update Settings in Lobby
     $("setting-target-wins").addEventListener("change", () => {
       if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
       updateDoc(doc(db, "games", currentGameCode), { targetWins: Number($("setting-target-wins").value) });
@@ -1121,15 +1107,11 @@
     // Start Game (Host)
     $("btn-start-game").addEventListener("click", async () => {
       if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
-      if (playersList.length < 1) {
-        showToast("Need at least 1 player to start.");
-        return;
-      }
+      if (playersList.length < 1) { showToast("Need at least 1 player to start."); return; }
 
       const targetWins = Number($("setting-target-wins").value) || 3;
       const turnSeconds = Number($("setting-turn-seconds").value) || 20;
 
-      // Shuffle players ONCE for baseOrder; every subsequent round rotates by 1
       const baseOrder = shuffle(playersList.map((p) => p.uid));
       const fullDeck = shuffle([...customItems, ...BUILTIN_ITEMS]);
       const firstItem = fullDeck[0];
@@ -1209,7 +1191,6 @@
           turnEndsAt: Date.now() + (currentGame.turnSeconds || 20) * 1000
         });
       } else {
-        // Last bidder finished -> evaluate round & reveal
         await evaluateAndRevealRound(updatedBids);
       }
     }
@@ -1249,6 +1230,9 @@
         bids: finalBids,
         status: "reveal",
         turnEndsAt: 0,
+        revealEndsAt: Date.now() + REVEAL_AUTO_MS,
+        revealPaused: false,
+        revealRemainingMs: REVEAL_AUTO_MS,
         lastRoundResult: {
           winnerUid: bestUid,
           winningBid: bestBid,
@@ -1271,16 +1255,15 @@
       submitBidAmount(maxBid + 1);
     });
 
-    // Host Skip Turn
     $("btn-host-skip").addEventListener("click", async () => {
       if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "bidding") return;
       const activeUid = currentGame.turnOrder[currentGame.turnIndex];
       await advanceTurnWithBid(activeUid, "SKIPPED");
     });
 
-    // Next Round or Finish (Host)
-    $("btn-next-round").addEventListener("click", async () => {
-      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+    // Advance from Reveal -> Next Round or Champion Screen
+    async function advanceFromReveal() {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "reveal") return;
       const res = currentGame.lastRoundResult;
 
       if (res?.championUid) {
@@ -1304,12 +1287,34 @@
         turnOrder: nextOrder,
         turnIndex: 0,
         turnEndsAt: Date.now() + (currentGame.turnSeconds || 20) * 1000,
+        revealEndsAt: 0,
+        revealPaused: false,
         bids: {},
         currentItem: deck[cursor],
         deck,
         deckCursor: cursor + 1,
         lastRoundResult: null
       });
+    }
+
+    $("btn-next-round").addEventListener("click", advanceFromReveal);
+
+    // Host Pause / Resume Reveal Timer
+    $("btn-pause-reveal").addEventListener("click", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "reveal") return;
+      if (currentGame.revealPaused) {
+        const rem = Math.max(1000, currentGame.revealRemainingMs || REVEAL_AUTO_MS);
+        await updateDoc(doc(db, "games", currentGameCode), {
+          revealPaused: false,
+          revealEndsAt: Date.now() + rem
+        });
+      } else {
+        const rem = Math.max(1000, (currentGame.revealEndsAt || Date.now()) - Date.now());
+        await updateDoc(doc(db, "games", currentGameCode), {
+          revealPaused: true,
+          revealRemainingMs: rem
+        });
+      }
     });
 
     // Play Again (Same Room, Host)
@@ -1337,6 +1342,7 @@
 
       // ---- LOBBY ----
       if (currentGame.status === "lobby") {
+        clearInterval(timerInterval);
         stopConfetti();
         showView("view-lobby");
         $("lobby-code").textContent = currentGame.code;
@@ -1382,7 +1388,6 @@
           ? "🎯 YOUR TURN TO BID!"
           : `⏳ ${activePlayer?.name || "Player"} is bidding...`;
 
-        // Render Contestants' Row
         const bids = currentGame.bids || {};
         $("bidding-row").innerHTML = currentGame.turnOrder.map((uid, idx) => {
           const p = playerMap[uid] || { name: "Player", wins: 0 };
@@ -1408,7 +1413,6 @@
           `;
         }).join("");
 
-        // Show/hide turn controls
         $("my-turn-panel").classList.toggle("hidden", !isMyTurn);
         $("waiting-turn-panel").classList.toggle("hidden", isMyTurn);
 
@@ -1425,7 +1429,6 @@
           $("btn-host-skip").classList.toggle("hidden", !isHost);
         }
 
-        // Start/refresh per-turn timer
         const turnKey = `${currentGame.roundNumber}_${currentGame.turnIndex}`;
         if (turnKey !== lastTurnKey) {
           lastTurnKey = turnKey;
@@ -1438,7 +1441,6 @@
 
       // ---- REVEAL ----
       if (currentGame.status === "reveal") {
-        clearInterval(timerInterval);
         showView("view-reveal");
         const res = currentGame.lastRoundResult || {};
         const actual = res.actualPrice ?? currentGame.currentItem?.price ?? 0;
@@ -1487,11 +1489,16 @@
         }).join("");
 
         $("host-reveal-actions").classList.toggle("hidden", !isHost);
-        $("guest-reveal-wait").classList.toggle("hidden", isHost);
         if (isHost) {
-          $("btn-next-round").textContent = res.championUid
-            ? "🏆 Reveal Final Champion!"
-            : "➡️ Next Round (Rotate Turn Order)";
+          $("btn-pause-reveal").textContent = currentGame.revealPaused ? "▶️ Resume" : "⏸️ Pause";
+          $("btn-next-round").textContent = res.championUid ? "🏆 Reveal Champion Now" : "➡️ Next Round Now";
+        }
+
+        // Sync Reveal Auto-Advance Timer
+        const revealKey = `rev_${currentGame.roundNumber}_${currentGame.revealPaused}_${currentGame.revealEndsAt}`;
+        if (lastTurnKey !== revealKey) {
+          lastTurnKey = revealKey;
+          startRevealTimer(isHost, `rev_${currentGame.roundNumber}`, Boolean(res.championUid));
         }
         return;
       }
@@ -1547,7 +1554,44 @@
       timerInterval = setInterval(tick, 150);
     }
 
-    // Lightweight Confetti for Champion Screen
+    function startRevealTimer(isHost, roundKey, isChampion) {
+      clearInterval(timerInterval);
+      const actionText = isChampion ? "Revealing Final Champion" : "Next round starting";
+
+      if (currentGame.revealPaused) {
+        const rem = currentGame.revealRemainingMs || REVEAL_AUTO_MS;
+        $("reveal-timer-label").textContent = "⏸️ Paused by host";
+        $("reveal-timer-secs").textContent = `${Math.ceil(rem / 1000)}s`;
+        $("reveal-timer-fill").style.width = `${Math.max(0, Math.min(100, (rem / REVEAL_AUTO_MS) * 100))}%`;
+        $("reveal-timer-fill").classList.remove("danger");
+        return;
+      }
+
+      const endsAt = currentGame.revealEndsAt || (Date.now() + REVEAL_AUTO_MS);
+
+      function tick() {
+        const leftMs = Math.max(0, endsAt - Date.now());
+        const secs = Math.ceil(leftMs / 1000);
+        const pct = Math.max(0, Math.min(100, (leftMs / REVEAL_AUTO_MS) * 100));
+
+        $("reveal-timer-label").textContent = `⏭️ ${actionText} in...`;
+        $("reveal-timer-secs").textContent = `${secs}s`;
+        $("reveal-timer-fill").style.width = `${pct}%`;
+        $("reveal-timer-fill").classList.toggle("danger", secs <= 4);
+
+        if (leftMs <= 0) {
+          clearInterval(timerInterval);
+          if (isHost && currentGame?.status === "reveal" && !currentGame.revealPaused && autoRevealLock !== roundKey) {
+            autoRevealLock = roundKey;
+            advanceFromReveal();
+          }
+        }
+      }
+
+      tick();
+      timerInterval = setInterval(tick, 150);
+    }
+
     function startConfetti() {
       if (confettiActive) return;
       confettiActive = true;
@@ -1598,7 +1642,6 @@
       $("confetti-canvas").classList.add("hidden");
     }
 
-    // Initialize Anonymous Auth in background
     ensureAuth().catch(() => {});
   </script>
 
