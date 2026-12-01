@@ -14,7 +14,7 @@ const PARTY_GAMES = [
   },
   {
     name: "ClosestBid",
-    file: "closestbid.html",
+    file: "bidblitz.html",
     icon: "🏷️",
     desc: "Guess the price — closest without going over wins! First to 3."
   }
