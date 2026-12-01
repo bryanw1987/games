@@ -609,12 +609,19 @@
 
         <div id="reveal-results-list" class="options-list"></div>
 
-        <div id="host-reveal-next" class="mt-20 hidden">
-          <button id="btn-next-step" class="btn btn-primary btn-block">➡️ Next Drawing</button>
+        <!-- Auto-advance Countdown Bar -->
+        <div class="timer-wrap mt-20">
+          <div class="timer-meta">
+            <span id="reveal-timer-label">Next drawing in...</span>
+            <span id="reveal-timer-secs">15s</span>
+          </div>
+          <div class="timer-track"><div id="reveal-timer-fill" class="timer-fill"></div></div>
         </div>
-        <p id="guest-reveal-wait" class="sub mt-16 hidden" style="text-align:center;">
-          Waiting for host to continue...
-        </p>
+
+        <div id="host-reveal-next" class="row mt-12 hidden">
+          <button id="btn-pause-reveal" class="btn btn-ghost" type="button">⏸️ Pause</button>
+          <button id="btn-next-step" class="btn btn-primary" style="flex:1;" type="button">➡️ Next Now</button>
+        </div>
       </div>
     </section>
 
@@ -656,6 +663,8 @@
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
+
+    const REVEAL_AUTO_MS = 15000;
 
     // 72 built-in prompts (used both as real prompts and as sneaky House Decoys)
     const BUILTIN_PROMPTS = [
@@ -789,7 +798,6 @@
       return c;
     }
 
-    // Auth
     async function ensureAuth() {
       if (auth.currentUser) { currentUser = auth.currentUser; return currentUser; }
       try {
@@ -816,7 +824,7 @@
     let brushColor = COLORS[0];
     let brushSize = 9;
     let isEraser = false;
-    let strokes = []; // history for Undo
+    let strokes = [];
 
     function resetCanvas() {
       ctx.fillStyle = "#ffffff";
@@ -825,7 +833,6 @@
     }
     resetCanvas();
 
-    // Build color palette
     $("color-palette").innerHTML = COLORS.map((c, idx) => `
       <button type="button" class="color-dot ${idx === 0 ? "active" : ""}" style="background:${c};" data-color="${c}"></button>
     `).join("");
@@ -958,6 +965,9 @@
           artistOrder: [],
           artistIndex: 0,
           phaseEndsAt: 0,
+          revealEndsAt: 0,
+          revealPaused: false,
+          revealRemainingMs: REVEAL_AUTO_MS,
           usedPrompts: [],
           bluffs: {},
           voteOptions: [],
@@ -1063,7 +1073,6 @@
       catch { showToast(`Room code: ${currentGameCode}`); }
     });
 
-    // Lobby Settings Sync
     ["setting-draw-sec", "setting-bluff-sec", "setting-decoys"].forEach((id) => {
       $(id).addEventListener("change", () => {
         if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
@@ -1104,6 +1113,8 @@
         bluffs: {},
         voteOptions: [],
         votes: {},
+        revealEndsAt: 0,
+        revealPaused: false,
         phaseEndsAt: Date.now() + drawSec * 1000
       });
     }
@@ -1116,7 +1127,6 @@
       }
       $("btn-start-game").disabled = true;
       try {
-        // <= 5 players => 2 rounds, > 5 players => 1 round
         const totalRounds = playersList.length <= 5 ? 2 : 1;
         await updateDoc(doc(db, "games", currentGameCode), {
           drawSeconds: Number($("setting-draw-sec").value) || 120,
@@ -1131,7 +1141,6 @@
       }
     });
 
-    // Submit Drawing
     async function submitMyDrawing() {
       if (!currentGame || currentGame.status !== "drawing") return;
       const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
@@ -1153,7 +1162,6 @@
       }
     });
 
-    // Transition: Drawing -> Bluffing (Host)
     async function moveToBluffing(artistIdx) {
       const bluffSec = currentGame.bluffSeconds || 40;
       await updateDoc(doc(db, "games", currentGameCode), {
@@ -1162,11 +1170,12 @@
         bluffs: {},
         voteOptions: [],
         votes: {},
+        revealEndsAt: 0,
+        revealPaused: false,
         phaseEndsAt: Date.now() + bluffSec * 1000
       });
     }
 
-    // Submit Bluff
     $("btn-submit-bluff").addEventListener("click", async () => {
       const txt = $("bluff-text-input").value.trim();
       if (!txt) { showToast("Type a fake prompt first!"); return; }
@@ -1193,7 +1202,6 @@
       if (e.key === "Enter") $("btn-submit-bluff").click();
     });
 
-    // Transition: Bluffing -> Voting (with House Decoys!)
     async function moveToVoting() {
       const artistUid = currentGame.artistOrder[currentGame.artistIndex];
       const artist = playersList.find((p) => p.uid === artistUid);
@@ -1220,7 +1228,6 @@
         });
       });
 
-      // Inject 1 or 2 House Decoys (Red Herrings)
       const mode = currentGame.decoyMode || "auto";
       let decoyCount = 0;
       if (mode === "auto") decoyCount = playersList.length <= 4 ? 2 : 1;
@@ -1252,21 +1259,18 @@
       });
     }
 
-    // Cast Vote
     $("vote-options-list").addEventListener("click", async (e) => {
       const btn = e.target.closest(".vote-btn");
       if (!btn || btn.disabled) return;
-      const optId = btn.dataset.optId;
       try {
         await updateDoc(doc(db, "games", currentGameCode), {
-          [`votes.${currentUser.uid}`]: optId
+          [`votes.${currentUser.uid}`]: btn.dataset.optId
         });
       } catch (err) {
         showError(`Vote failed: ${err.message}`);
       }
     });
 
-    // Transition: Voting -> Reveal & Score Calculation (Host)
     async function moveToReveal() {
       const artistUid = currentGame.artistOrder[currentGame.artistIndex];
       const options = currentGame.voteOptions || [];
@@ -1283,7 +1287,6 @@
         } else if (chosen.type === "bluff" && chosen.authorUid) {
           deltas[chosen.authorUid] = (deltas[chosen.authorUid] || 0) + 500;
         }
-        // If chosen.type === "decoy", 0 points awarded (fooled by the House!)
       });
 
       for (const [uid, addPts] of Object.entries(deltas)) {
@@ -1296,7 +1299,10 @@
       }
 
       await updateDoc(doc(db, "games", currentGameCode), {
-        status: "reveal"
+        status: "reveal",
+        revealEndsAt: Date.now() + REVEAL_AUTO_MS,
+        revealPaused: false,
+        revealRemainingMs: REVEAL_AUTO_MS
       });
     }
 
@@ -1306,9 +1312,9 @@
       }
     });
 
-    // Next Drawing / Next Round / Finish (Host)
-    $("btn-next-step").addEventListener("click", async () => {
-      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+    // Advance from Reveal -> Next Drawing / Next Round / Finish
+    async function advanceFromReveal() {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "reveal") return;
       const nextArtistIdx = (currentGame.artistIndex || 0) + 1;
 
       if (nextArtistIdx < currentGame.artistOrder.length) {
@@ -1322,9 +1328,28 @@
       } else {
         await updateDoc(doc(db, "games", currentGameCode), { status: "finished" });
       }
+    }
+
+    $("btn-next-step").addEventListener("click", advanceFromReveal);
+
+    // Host Pause / Resume Reveal Timer
+    $("btn-pause-reveal").addEventListener("click", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "reveal") return;
+      if (currentGame.revealPaused) {
+        const rem = Math.max(1000, currentGame.revealRemainingMs || REVEAL_AUTO_MS);
+        await updateDoc(doc(db, "games", currentGameCode), {
+          revealPaused: false,
+          revealEndsAt: Date.now() + rem
+        });
+      } else {
+        const rem = Math.max(1000, (currentGame.revealEndsAt || Date.now()) - Date.now());
+        await updateDoc(doc(db, "games", currentGameCode), {
+          revealPaused: true,
+          revealRemainingMs: rem
+        });
+      }
     });
 
-    // Play Again (Same Room, Host)
     $("btn-play-again").addEventListener("click", async () => {
       if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
       for (const p of playersList) {
@@ -1419,7 +1444,6 @@
           `).join("");
         }
 
-        // Auto-advance as soon as everyone submits
         if (isHost && playersList.length > 0 && submittedCount === playersList.length && autoAdvanceLock !== key) {
           autoAdvanceLock = key;
           moveToBluffing(0);
@@ -1505,7 +1529,6 @@
 
       // ---- REVEAL ----
       if (currentGame.status === "reveal") {
-        clearInterval(timerInterval);
         showView("view-reveal");
         const artistUid = currentGame.artistOrder[currentGame.artistIndex];
         const artist = playerMap[artistUid];
@@ -1548,17 +1571,24 @@
           `;
         }).join("");
 
+        const isLastDrawing = currentGame.artistIndex + 1 >= currentGame.artistOrder.length;
+        let nextLabel = "Next drawing";
+        if (isLastDrawing && currentGame.currentRound < currentGame.totalRounds) {
+          nextLabel = `Round ${currentGame.currentRound + 1}`;
+        } else if (isLastDrawing) {
+          nextLabel = "Final Scoreboard";
+        }
+
         $("host-reveal-next").classList.toggle("hidden", !isHost);
-        $("guest-reveal-wait").classList.toggle("hidden", isHost);
         if (isHost) {
-          const isLastDrawing = currentGame.artistIndex + 1 >= currentGame.artistOrder.length;
-          if (!isLastDrawing) {
-            $("btn-next-step").textContent = "➡️ Next Drawing";
-          } else if (currentGame.currentRound < currentGame.totalRounds) {
-            $("btn-next-step").textContent = `🎨 Start Round ${currentGame.currentRound + 1} of ${currentGame.totalRounds}`;
-          } else {
-            $("btn-next-step").textContent = "🏆 Show Final Scoreboard";
-          }
+          $("btn-pause-reveal").textContent = currentGame.revealPaused ? "▶️ Resume" : "⏸️ Pause";
+          $("btn-next-step").textContent = `➡️ ${nextLabel} Now`;
+        }
+
+        const revKey = `rev_${currentGame.currentRound}_${currentGame.artistIndex}_${currentGame.revealPaused}_${currentGame.revealEndsAt}`;
+        if (phaseKey !== revKey) {
+          phaseKey = revKey;
+          startRevealTimer(isHost, `rev_${currentGame.currentRound}_${currentGame.artistIndex}`, nextLabel);
         }
         return;
       }
@@ -1601,6 +1631,39 @@
       }
       tick();
       timerInterval = setInterval(tick, 200);
+    }
+
+    function startRevealTimer(isHost, lockKey, nextLabel) {
+      clearInterval(timerInterval);
+      if (currentGame.revealPaused) {
+        const rem = currentGame.revealRemainingMs || REVEAL_AUTO_MS;
+        $("reveal-timer-label").textContent = "⏸️ Paused by host";
+        $("reveal-timer-secs").textContent = `${Math.ceil(rem / 1000)}s`;
+        $("reveal-timer-fill").style.width = `${Math.max(0, Math.min(100, (rem / REVEAL_AUTO_MS) * 100))}%`;
+        $("reveal-timer-fill").classList.remove("danger");
+        return;
+      }
+
+      const endsAt = currentGame.revealEndsAt || (Date.now() + REVEAL_AUTO_MS);
+      function tick() {
+        const left = Math.max(0, endsAt - Date.now());
+        const secs = Math.ceil(left / 1000);
+        const pct = Math.max(0, Math.min(100, (left / REVEAL_AUTO_MS) * 100));
+        $("reveal-timer-label").textContent = `⏭️ ${nextLabel} in...`;
+        $("reveal-timer-secs").textContent = `${secs}s`;
+        $("reveal-timer-fill").style.width = `${pct}%`;
+        $("reveal-timer-fill").classList.toggle("danger", secs <= 4);
+
+        if (left <= 0) {
+          clearInterval(timerInterval);
+          if (isHost && currentGame?.status === "reveal" && !currentGame.revealPaused && autoAdvanceLock !== lockKey) {
+            autoAdvanceLock = lockKey;
+            advanceFromReveal();
+          }
+        }
+      }
+      tick();
+      timerInterval = setInterval(tick, 150);
     }
 
     ensureAuth().catch(() => {});
