@@ -2,7 +2,7 @@
 const PARTY_GAMES = [
   {
     name: "TriviaPulse",
-    file: "index.html",
+    file: "triviapulse.html",
     icon: "⚡",
     desc: "Fast-paced live multiplayer trivia with speed scoring."
   },
