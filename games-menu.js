@@ -1,0 +1,106 @@
+// games-menu.js — Add new games to this list and every page updates automatically!
+const PARTY_GAMES = [
+  {
+    name: "TriviaPulse",
+    file: "trivia_game.html", // Change to "index.html" if you renamed it
+    icon: "⚡",
+    desc: "Fast-paced live multiplayer trivia with speed scoring."
+  },
+  {
+    name: "Draw & Bluff",
+    file: "draw_and_bluff.html",
+    icon: "🎨",
+    desc: "Draw weird prompts, write fake answers, and fool your friends."
+  }
+  // Add future games here:
+  // { name: "Game 3", file: "game3.html", icon: "🎲", desc: "Short description." }
+];
+
+(function initGamesMenu() {
+  const currentFile = window.location.pathname.split("/").pop() || "index.html";
+
+  // 1. Inject styles
+  const style = document.createElement("style");
+  style.textContent = `
+    #gm-fab {
+      position: fixed; bottom: 20px; right: 20px; z-index: 9998;
+      background: linear-gradient(135deg, #6366f1, #ec4899); color: #fff;
+      border: none; border-radius: 999px; padding: 12px 18px;
+      font-family: system-ui, sans-serif; font-weight: 700; font-size: 15px;
+      cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+      display: flex; align-items: center; gap: 8px; transition: transform 0.15s;
+    }
+    #gm-fab:hover { transform: scale(1.05); }
+    #gm-overlay {
+      position: fixed; inset: 0; z-index: 9999; display: none;
+      background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(6px);
+      align-items: center; justify-content: center; padding: 16px;
+      font-family: system-ui, sans-serif;
+    }
+    #gm-overlay.open { display: flex; }
+    #gm-modal {
+      background: #1e293b; color: #f8fafc; width: 100%; max-width: 440px;
+      border-radius: 20px; padding: 24px; border: 1px solid rgba(255,255,255,0.12);
+      box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    }
+    .gm-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .gm-header h2 { margin: 0; font-size: 20px; }
+    .gm-close { background: none; border: none; color: #94a3b8; font-size: 24px; cursor: pointer; }
+    .gm-list { display: flex; flex-direction: column; gap: 10px; }
+    .gm-card {
+      display: flex; align-items: center; gap: 14px; padding: 14px;
+      border-radius: 14px; background: rgba(255,255,255,0.06);
+      text-decoration: none; color: inherit; border: 1px solid transparent;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .gm-card:hover { background: rgba(255,255,255,0.12); border-color: #818cf8; }
+    .gm-card.active { border-color: #22c55e; background: rgba(34,197,94,0.12); }
+    .gm-icon { font-size: 28px; }
+    .gm-title { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+    .gm-badge { font-size: 11px; background: #22c55e; color: #052e16; padding: 2px 7px; border-radius: 99px; }
+    .gm-desc { font-size: 13px; color: #94a3b8; margin-top: 2px; }
+  `;
+  document.head.appendChild(style);
+
+  // 2. Inject floating "Games" button & popup modal
+  const btn = document.createElement("button");
+  btn.id = "gm-fab";
+  btn.innerHTML = "🎮 Games";
+
+  const overlay = document.createElement("div");
+  overlay.id = "gm-overlay";
+  overlay.innerHTML = `
+    <div id="gm-modal">
+      <div class="gm-header">
+        <h2>🎮 Choose a Game</h2>
+        <button class="gm-close" aria-label="Close">&times;</button>
+      </div>
+      <div class="gm-list">
+        ${PARTY_GAMES.map(g => {
+          const isCurrent = currentFile.toLowerCase() === g.file.toLowerCase();
+          return `
+            <a class="gm-card ${isCurrent ? "active" : ""}" href="./${g.file}">
+              <div class="gm-icon">${g.icon}</div>
+              <div>
+                <div class="gm-title">
+                  ${g.name}
+                  ${isCurrent ? '<span class="gm-badge">Playing</span>' : ""}
+                </div>
+                <div class="gm-desc">${g.desc}</div>
+              </div>
+            </a>
+          `;
+        }).join("")}
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(btn);
+  document.body.appendChild(overlay);
+
+  btn.addEventListener("click", () => overlay.classList.add("open"));
+  overlay.querySelector(".gm-close").addEventListener("click", () => overlay.classList.remove("open"));
+  overlay.addEventListener("click", (e) => {
+    if (e.target === overlay) overlay.classList.remove("open");
+  });
+})();
