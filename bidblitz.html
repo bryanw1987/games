@@ -1,1718 +1,1607 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bid Blitz — Closest Without Going Over</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Outfit & Inter -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800;900&display=swap" rel="stylesheet">
-    <!-- QRCode.js for scannable lobby QR codes -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClosestBid — Turn-Based Price Bidding</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1c2842;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --accent: #f59e0b;
+      --green: #22c55e;
+      --red: #ef4444;
+      --pink: #ec4899;
+    }
 
-    <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            background: radial-gradient(circle at top center, #1e1b4b 0%, #0f172a 58%, #070b14 100%);
-            min-height: 100vh;
-            color: #f8fafc;
-            overflow-x: hidden;
-        }
-        h1, h2, h3, .font-display {
-            font-family: 'Outfit', sans-serif;
-        }
-        .glass-card {
-            background: rgba(30, 41, 59, 0.76);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            border: 1px solid rgba(255, 255, 255, 0.11);
-            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.55);
-        }
-        .btn-gold {
-            background: linear-gradient(135deg, #f59e0b 0%, #eab308 50%, #d97706 100%);
-            color: #0f172a;
-            transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
-        }
-        .btn-gold:hover:not(:disabled) {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 25px -5px rgba(245, 158, 11, 0.55);
-            filter: brightness(1.06);
-        }
-        .btn-gold:active:not(:disabled) {
-            transform: translateY(0);
-        }
-        .btn-emerald {
-            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-            transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
-        }
-        .btn-emerald:hover:not(:disabled) {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 25px -5px rgba(16, 185, 129, 0.5);
-            filter: brightness(1.08);
-        }
-        .btn-magenta {
-            background: linear-gradient(135deg, #ec4899 0%, #a855f7 100%);
-            transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
-        }
-        .btn-magenta:hover:not(:disabled) {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 25px -5px rgba(236, 72, 153, 0.5);
-            filter: brightness(1.08);
-        }
-        .price-tag-glow {
-            background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(16, 185, 129, 0.15));
-            border: 2px solid rgba(251, 191, 36, 0.65);
-            box-shadow: 0 0 35px rgba(245, 158, 11, 0.28);
-        }
-        @keyframes popIn {
-            0% { transform: scale(0.65); opacity: 0; }
-            75% { transform: scale(1.04); opacity: 1; }
-            100% { transform: scale(1); opacity: 1; }
-        }
-        .animate-pop {
-            animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
-        }
-        #qrcode img, #qrcode canvas {
-            margin: 0 auto;
-            border-radius: 12px;
-        }
-        #confetti-canvas {
-            position: fixed;
-            inset: 0;
-            pointer-events: none;
-            z-index: 45;
-        }
-        ::-webkit-scrollbar { width: 8px; height: 8px; }
-        ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.6); }
-        ::-webkit-scrollbar-thumb { background: rgba(245, 158, 11, 0.5); border-radius: 999px; }
-        ::-webkit-scrollbar-thumb:hover { background: rgba(245, 158, 11, 0.8); }
-    </style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #1e1b4b 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      padding-bottom: 90px;
+    }
+
+    .hidden { display: none !important; }
+
+    .container {
+      width: 100%;
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      background: rgba(19, 28, 49, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      backdrop-filter: blur(10px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.2rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand span.badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent), #ea580c);
+      color: #fff;
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .room-pill {
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Cards & Buttons */
+    .card {
+      background: rgba(19, 28, 49, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.4);
+      margin-bottom: 16px;
+    }
+
+    h1 { font-size: 2rem; font-weight: 900; margin-bottom: 8px; }
+    h2 { font-size: 1.35rem; font-weight: 800; margin-bottom: 12px; }
+    h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 8px; }
+    p.sub { color: var(--muted); font-size: 0.95rem; line-height: 1.45; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 20px;
+      border-radius: 14px;
+      border: none;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    .btn-primary { background: linear-gradient(135deg, var(--primary), #8b5cf6); }
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.1); }
+
+    .btn-amber { background: linear-gradient(135deg, var(--accent), #ea580c); color: #fff; }
+    .btn-green { background: linear-gradient(135deg, #16a34a, var(--green)); }
+    .btn-red { background: linear-gradient(135deg, #dc2626, var(--red)); }
+    .btn-ghost {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-ghost:hover:not(:disabled) { background: rgba(255, 255, 255, 0.12); }
+
+    .btn-sm { padding: 8px 13px; font-size: 0.86rem; border-radius: 10px; }
+    .btn-block { width: 100%; }
+
+    input, select {
+      width: 100%;
+      padding: 13px 15px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 600;
+      outline: none;
+    }
+
+    input:focus, select:focus { border-color: var(--primary); }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+    }
+
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .mt-12 { margin-top: 12px; }
+    .mt-16 { margin-top: 16px; }
+    .mt-20 { margin-top: 20px; }
+
+    /* Error / Toast */
+    #error-banner {
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid var(--red);
+      color: #fecaca;
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.92rem;
+    }
+
+    #toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      border: 1px solid var(--primary);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      z-index: 10000;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Lobby */
+    .join-code-big {
+      font-size: 2.6rem;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      color: var(--accent);
+      text-align: center;
+      margin: 6px 0;
+    }
+
+    .qr-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: #fff;
+      padding: 12px;
+      border-radius: 16px;
+      width: fit-content;
+      margin: 12px auto;
+    }
+
+    .qr-wrap img { width: 170px; height: 170px; display: block; }
+
+    .player-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chip.host { border-color: var(--accent); color: #fde68a; }
+
+    /* Item Showcase */
+    .item-showcase {
+      text-align: center;
+      padding: 20px 16px;
+      background: linear-gradient(145deg, rgba(99, 102, 241, 0.16), rgba(245, 158, 11, 0.1));
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      margin-bottom: 18px;
+    }
+
+    .item-emoji { font-size: 3.8rem; line-height: 1.1; margin-bottom: 8px; }
+    .item-cat {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.18);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .item-name { font-size: 1.55rem; font-weight: 900; margin-bottom: 6px; }
+    .item-desc { color: var(--muted); font-size: 0.95rem; max-width: 520px; margin: 0 auto; }
+
+    /* Timer Bar */
+    .timer-wrap {
+      margin-bottom: 16px;
+    }
+    .timer-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .timer-track {
+      width: 100%;
+      height: 10px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .timer-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--green), var(--accent));
+      transition: width 0.2s linear;
+    }
+    .timer-fill.danger { background: linear-gradient(90deg, #f97316, var(--red)); }
+
+    /* Contestants' Row */
+    .contestants-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .podium-slot {
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      text-align: center;
+      position: relative;
+      transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+    }
+
+    .podium-slot.active-turn {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25);
+      transform: translateY(-2px);
+    }
+
+    .podium-slot.winner {
+      border-color: var(--green);
+      background: rgba(34, 197, 94, 0.14);
+    }
+
+    .podium-slot.bust {
+      border-color: rgba(239, 68, 68, 0.55);
+      opacity: 0.78;
+    }
+
+    .slot-order {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      color: var(--muted);
+      background: rgba(0, 0, 0, 0.35);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .slot-name {
+      font-weight: 800;
+      font-size: 0.95rem;
+      margin-top: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .slot-wins {
+      font-size: 0.85rem;
+      margin: 4px 0 8px;
+      min-height: 20px;
+    }
+
+    .slot-bid {
+      background: #090e1a;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 10px 6px;
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: #fde047;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .slot-bid.waiting { color: var(--muted); font-size: 0.92rem; font-weight: 600; }
+    .slot-bid.skipped { color: var(--red); font-size: 0.9rem; }
+
+    .tag {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+    .tag-turn { background: var(--accent); color: #1c1917; }
+    .tag-win { background: var(--green); color: #052e16; }
+    .tag-exact { background: #38bdf8; color: #082f49; }
+    .tag-bust { background: var(--red); color: #fff; }
+
+    /* Bid Input Panel */
+    .bid-controls {
+      margin-top: 16px;
+      padding: 18px;
+      border-radius: 16px;
+      background: rgba(99, 102, 241, 0.12);
+      border: 1px solid rgba(99, 102, 241, 0.45);
+    }
+
+    .dollar-input-wrap {
+      display: flex;
+      align-items: center;
+      background: var(--surface-2);
+      border: 2px solid var(--primary);
+      border-radius: 14px;
+      padding: 0 14px;
+      flex: 1;
+      min-width: 160px;
+    }
+
+    .dollar-input-wrap span {
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: var(--green);
+      margin-right: 6px;
+    }
+
+    .dollar-input-wrap input {
+      border: none;
+      background: transparent;
+      font-size: 1.5rem;
+      font-weight: 900;
+      padding: 12px 4px;
+    }
+
+    /* Actual Price Banner */
+    .price-reveal-box {
+      text-align: center;
+      padding: 18px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(34, 197, 94, 0.2), rgba(16, 185, 129, 0.08));
+      border: 2px solid var(--green);
+      margin-bottom: 16px;
+    }
+    .price-reveal-label {
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #86efac;
+    }
+    .price-reveal-num {
+      font-size: 3rem;
+      font-weight: 900;
+      color: #fff;
+      line-height: 1.1;
+      margin: 4px 0;
+    }
+
+    /* Standings / Podium */
+    .standings-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .standing-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface-2);
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-weight: 700;
+    }
+    .standing-row.champ {
+      border-color: var(--accent);
+      background: rgba(245, 158, 11, 0.16);
+    }
+
+    .custom-item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface-2);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      margin-top: 6px;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9990;
+    }
+  </style>
 </head>
-<body class="antialiased selection:bg-amber-400 selection:text-slate-950">
+<body>
+  <canvas id="confetti-canvas" class="hidden"></canvas>
+  <div id="toast" class="hidden"></div>
 
-    <!-- Confetti Canvas for Champion Podium -->
-    <canvas id="confetti-canvas" class="hidden"></canvas>
-
-    <!-- Top Navigation Bar -->
-    <header class="w-full border-b border-white/10 bg-slate-950/65 backdrop-blur-md sticky top-0 z-40">
-        <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-            <button id="nav-home-btn" type="button" class="flex items-center gap-2.5 group focus:outline-none">
-                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 via-yellow-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-amber-500/30 group-hover:scale-105 transition">
-                    <span class="font-display font-black text-slate-950 text-xl">$</span>
-                </div>
-                <span class="font-display font-extrabold text-xl tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-amber-200 via-white to-emerald-200">
-                    Bid Blitz
-                </span>
-            </button>
-
-            <div class="flex items-center gap-2.5">
-                <div id="connection-badge" class="flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-slate-800/80 border border-white/10 text-slate-300">
-                    <span id="connection-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-                    <span id="connection-text">Connecting...</span>
-                </div>
-                <button id="header-leave-btn" type="button" class="hidden text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/30 hover:bg-rose-500/30 transition">
-                    Leave
-                </button>
-            </div>
-        </div>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <span>🏷️ ClosestBid</span>
+        <span class="badge">Turn-Based</span>
+      </div>
+      <div id="header-room" class="room-pill hidden">
+        <span>ROOM: <strong id="header-code">------</strong></span>
+        <button id="btn-leave-top" class="btn btn-ghost btn-sm" style="padding:4px 10px;">Leave</button>
+      </div>
     </header>
 
-    <!-- Dismissible Firebase Error Banner -->
-    <div id="error-banner" class="hidden max-w-5xl mx-auto px-4 pt-4">
-        <div class="rounded-2xl bg-rose-950/90 border border-rose-500/50 p-4 flex items-start justify-between gap-4 shadow-xl">
-            <div class="space-y-1">
-                <p id="error-banner-title" class="font-display font-bold text-rose-200 text-sm">Connection Error</p>
-                <p id="error-banner-detail" class="text-xs sm:text-sm text-rose-100/90"></p>
-            </div>
-            <button id="error-banner-close" type="button" class="shrink-0 px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/40 text-rose-200 text-xs font-bold">
-                Dismiss
-            </button>
-        </div>
+    <div id="error-banner" class="hidden">
+      <span id="error-text"></span>
+      <button id="btn-close-error" class="btn btn-ghost btn-sm">Dismiss</button>
     </div>
 
-    <!-- Main App Container -->
-    <main class="max-w-5xl mx-auto px-4 py-6 sm:py-10 min-h-[calc(100vh-64px)] flex flex-col justify-center">
+    <!-- ==================== VIEW: HOME ==================== -->
+    <section id="view-home">
+      <div class="card" style="text-align:center; padding: 30px 24px;">
+        <div style="font-size: 3rem; margin-bottom: 6px;">🏷️💰</div>
+        <h1>ClosestBid</h1>
+        <p class="sub" style="max-width: 520px; margin: 0 auto;">
+          Classic turn-based bidding! Take turns guessing the retail price without going over.
+          Turn order rotates fairly every round so everyone gets the same shot at bidding 1st and last.
+        </p>
+      </div>
 
-        <!-- ==================== VIEW 1: HOME SCREEN ==================== -->
-        <section id="view-home" class="w-full max-w-3xl mx-auto text-center space-y-8">
-            <div class="space-y-3">
-                <span class="inline-block px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/30">
-                    Price Is Right Style Party Game
-                </span>
-                <h1 class="font-display text-4xl sm:text-6xl font-black tracking-tight text-white leading-tight">
-                    Guess the Price. <br>
-                    <span class="bg-clip-text text-transparent bg-gradient-to-r from-amber-300 via-emerald-300 to-fuchsia-400">
-                        Don't Go Over!
-                    </span>
-                </h1>
-                <p class="text-slate-300 text-base sm:text-lg max-w-xl mx-auto">
-                    Bid on everyday items, wild tech, and luxury gear. Closest without going over takes the round — first to 3 wins claims the crown!
-                </p>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-2">
-                <!-- Join Card -->
-                <div class="glass-card rounded-3xl p-6 sm:p-8 flex flex-col items-center text-center space-y-4 hover:border-emerald-400/40 transition">
-                    <div class="w-16 h-16 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 text-3xl">
-                        🏷️
-                    </div>
-                    <div>
-                        <h2 class="font-display text-2xl font-bold text-white">Join a Game</h2>
-                        <p class="text-sm text-slate-400 mt-1">Have a 6-character code or scanned a QR code? Come on down!</p>
-                    </div>
-                    <button id="btn-go-join" type="button" class="btn-emerald w-full py-3.5 px-6 rounded-2xl font-bold text-white text-lg shadow-lg">
-                        Join as Player
-                    </button>
-                </div>
-
-                <!-- Host Card -->
-                <div class="glass-card rounded-3xl p-6 sm:p-8 flex flex-col items-center text-center space-y-4 hover:border-amber-400/40 transition">
-                    <div class="w-16 h-16 rounded-2xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-amber-300 text-3xl">
-                        🎤
-                    </div>
-                    <div>
-                        <h2 class="font-display text-2xl font-bold text-white">Host a Game</h2>
-                        <p class="text-sm text-slate-400 mt-1">Set target wins, bid timer, and optional custom items to launch a room.</p>
-                    </div>
-                    <button id="btn-go-host" type="button" class="btn-gold w-full py-3.5 px-6 rounded-2xl font-extrabold text-lg shadow-lg">
-                        Host a Game
-                    </button>
-                </div>
-            </div>
-        </section>
-
-        <!-- ==================== VIEW 2: PLAYER JOIN SCREEN ==================== -->
-        <section id="view-join" class="hidden w-full max-w-md mx-auto">
-            <div class="glass-card rounded-3xl p-6 sm:p-8 space-y-6">
-                <div class="text-center space-y-1">
-                    <h2 class="font-display text-3xl font-extrabold text-white">Come On Down!</h2>
-                    <p class="text-sm text-slate-400">Enter the room code and your screen name</p>
-                </div>
-
-                <form id="form-join-game" class="space-y-4">
-                    <div>
-                        <label for="input-join-code" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Room Code</label>
-                        <input id="input-join-code" type="text" maxlength="6" placeholder="e.g. B7Z9K2" autocomplete="off" required
-                            class="w-full px-4 py-3.5 rounded-2xl bg-slate-900/80 border border-white/15 text-center font-display text-2xl font-black tracking-widest uppercase text-white placeholder-slate-600 focus:outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/30">
-                    </div>
-
-                    <div>
-                        <label for="input-player-name" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Screen Name</label>
-                        <input id="input-player-name" type="text" maxlength="20" placeholder="Enter your nickname" autocomplete="off" required
-                            class="w-full px-4 py-3.5 rounded-2xl bg-slate-900/80 border border-white/15 text-white text-lg font-semibold placeholder-slate-500 focus:outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/30">
-                    </div>
-
-                    <button type="submit" id="btn-submit-join" class="btn-emerald w-full py-4 rounded-2xl font-bold text-lg text-white shadow-lg">
-                        Enter Lobby
-                    </button>
-                </form>
-
-                <button id="btn-join-back" type="button" class="w-full py-2 text-sm font-semibold text-slate-400 hover:text-white transition">
-                    ← Back to Home
-                </button>
-            </div>
-        </section>
-
-        <!-- ==================== VIEW 3: LOBBY (HOST SETTINGS + QR + PLAYERS) ==================== -->
-        <section id="view-lobby" class="hidden w-full space-y-6">
-            <div class="glass-card rounded-3xl p-6 sm:p-8">
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                    <!-- Left: Room Code & Start -->
-                    <div class="lg:col-span-7 space-y-5 text-center lg:text-left">
-                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-bold uppercase tracking-wider">
-                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-                            Bid Blitz Lobby Open
-                        </div>
-
-                        <div class="bg-slate-950/70 border border-white/10 rounded-2xl p-5 inline-block w-full sm:w-auto">
-                            <p class="text-xs font-bold uppercase tracking-widest text-amber-300 mb-1">Room Code</p>
-                            <div class="flex items-center justify-center lg:justify-start gap-4">
-                                <span id="lobby-join-code" class="font-display text-5xl sm:text-6xl font-black tracking-widest text-white select-all">------</span>
-                                <button id="btn-copy-link" type="button" class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 border border-amber-400/30 text-xs font-bold transition">
-                                    Copy Link
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Host Start Button -->
-                        <div id="host-lobby-controls" class="hidden space-y-2 pt-1">
-                            <button id="btn-start-game" type="button" class="btn-gold w-full sm:w-auto px-10 py-4 rounded-2xl font-display font-black text-xl shadow-xl">
-                                Start Bidding! 🛎️
-                            </button>
-                            <p class="text-xs text-slate-400">58 built-in items ready. You can also add custom items below.</p>
-                        </div>
-
-                        <!-- Player Waiting Status -->
-                        <div id="player-lobby-status" class="hidden pt-2">
-                            <div class="inline-flex items-center gap-3 px-5 py-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-100 font-semibold">
-                                <svg class="w-5 h-5 animate-spin text-emerald-300" fill="none" viewBox="0 0 24 24">
-                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-                                </svg>
-                                <span>You're in! Waiting for the host to start...</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Right: QR Code -->
-                    <div class="lg:col-span-5 flex flex-col items-center justify-center bg-white/5 rounded-3xl p-6 border border-white/10">
-                        <div id="qrcode" class="bg-white p-3 rounded-2xl shadow-lg min-w-[170px] min-h-[170px] flex items-center justify-center text-slate-900 text-xs font-bold text-center"></div>
-                        <p class="text-xs text-slate-300 font-medium mt-3 text-center">Scan to join on your phone</p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Host Game Settings & Custom Items Drawer -->
-            <div id="host-settings-panel" class="hidden glass-card rounded-3xl p-6 space-y-5">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h3 class="font-display text-xl font-bold text-white">Game Settings</h3>
-                    <span id="deck-summary-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-indigo-500/25 text-indigo-200 border border-indigo-400/30">
-                        58 Built-in Items
-                    </span>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <!-- Wins to Win -->
-                    <div class="bg-slate-900/60 border border-white/10 rounded-2xl p-4 space-y-2.5">
-                        <p class="text-xs font-bold uppercase tracking-wider text-amber-300">Wins Needed to Win</p>
-                        <div id="setting-wins-group" class="grid grid-cols-3 gap-2">
-                            <button type="button" data-wins="2" class="wins-opt-btn py-2 rounded-xl border border-white/15 bg-slate-800/80 text-slate-300 font-bold text-sm transition">2 Wins</button>
-                            <button type="button" data-wins="3" class="wins-opt-btn py-2 rounded-xl border border-amber-400 bg-amber-500/25 text-white font-bold text-sm transition">3 Wins</button>
-                            <button type="button" data-wins="5" class="wins-opt-btn py-2 rounded-xl border border-white/15 bg-slate-800/80 text-slate-300 font-bold text-sm transition">5 Wins</button>
-                        </div>
-                    </div>
-
-                    <!-- Bid Timer -->
-                    <div class="bg-slate-900/60 border border-white/10 rounded-2xl p-4 space-y-2.5">
-                        <p class="text-xs font-bold uppercase tracking-wider text-emerald-300">Bid Timer</p>
-                        <div id="setting-timer-group" class="grid grid-cols-3 gap-2">
-                            <button type="button" data-timer="15" class="timer-opt-btn py-2 rounded-xl border border-white/15 bg-slate-800/80 text-slate-300 font-bold text-sm transition">15s</button>
-                            <button type="button" data-timer="25" class="timer-opt-btn py-2 rounded-xl border border-emerald-400 bg-emerald-500/25 text-white font-bold text-sm transition">25s</button>
-                            <button type="button" data-timer="40" class="timer-opt-btn py-2 rounded-xl border border-white/15 bg-slate-800/80 text-slate-300 font-bold text-sm transition">40s</button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Optional Custom Items Drawer -->
-                <div class="border-t border-white/10 pt-4">
-                    <button id="btn-toggle-custom-drawer" type="button" class="flex items-center justify-between w-full text-left text-sm font-bold text-fuchsia-300 hover:text-fuchsia-200 transition">
-                        <span>✨ Add Custom Items (Optional)</span>
-                        <span id="custom-drawer-arrow" class="text-xs">▼ Show</span>
-                    </button>
-
-                    <div id="custom-items-drawer" class="hidden mt-4 space-y-4">
-                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-                            <input id="custom-item-name" type="text" maxlength="45" placeholder="Item name (e.g. Yeti Cooler)"
-                                class="sm:col-span-4 px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-white/15 text-white text-sm placeholder-slate-500 focus:outline-none focus:border-fuchsia-400">
-                            <input id="custom-item-desc" type="text" maxlength="70" placeholder="Short description (optional)"
-                                class="sm:col-span-4 px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-white/15 text-white text-sm placeholder-slate-500 focus:outline-none focus:border-fuchsia-400">
-                            <div class="sm:col-span-2 relative">
-                                <span class="absolute left-3 top-2.5 text-slate-400 font-bold text-sm">$</span>
-                                <input id="custom-item-price" type="number" min="1" step="1" placeholder="Price"
-                                    class="w-full pl-7 pr-3 py-2.5 rounded-xl bg-slate-900/90 border border-white/15 text-white text-sm placeholder-slate-500 focus:outline-none focus:border-fuchsia-400">
-                            </div>
-                            <button id="btn-add-custom-item" type="button" class="sm:col-span-2 btn-magenta py-2.5 px-4 rounded-xl font-bold text-white text-sm">
-                                + Add
-                            </button>
-                        </div>
-                        <div id="custom-items-list" class="flex flex-wrap gap-2"></div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Players List -->
-            <div class="glass-card rounded-3xl p-6 space-y-4">
-                <h3 class="font-display text-xl font-bold text-white flex items-center gap-2">
-                    Contestants Joined
-                    <span id="lobby-player-count" class="px-2.5 py-0.5 rounded-full bg-amber-500/30 text-amber-200 text-sm">0</span>
-                </h3>
-                <div id="lobby-players-grid" class="flex flex-wrap gap-2.5"></div>
-            </div>
-        </section>
-
-        <!-- ==================== VIEW 4: ACTIVE GAMEPLAY (BIDDING & REVEAL) ==================== -->
-        <section id="view-gameplay" class="hidden w-full max-w-3xl mx-auto space-y-5">
-            <!-- Top HUD -->
-            <div class="glass-card rounded-2xl px-5 py-3 flex flex-wrap items-center justify-between gap-3">
-                <div class="flex items-center gap-2.5">
-                    <span id="hud-round-badge" class="px-3 py-1 rounded-xl bg-amber-500/25 text-amber-200 font-display font-bold text-sm">
-                        Round 1
-                    </span>
-                    <span id="hud-target-wins" class="text-xs font-bold text-slate-300 uppercase tracking-wider">
-                        First to 3 Wins
-                    </span>
-                </div>
-                <div class="flex items-center gap-3">
-                    <span id="hud-locked-count" class="text-xs sm:text-sm font-bold text-emerald-300 bg-emerald-500/15 px-3 py-1 rounded-xl border border-emerald-400/25">
-                        0 / 0 Locked In
-                    </span>
-                </div>
-            </div>
-
-            <!-- Animated Countdown Timer Bar (Bidding Phase Only) -->
-            <div id="bid-timer-wrapper" class="hidden space-y-1.5">
-                <div class="flex justify-between items-center text-xs font-bold uppercase tracking-wider px-1">
-                    <span class="text-slate-300">Bidding Time Remaining</span>
-                    <span id="bid-timer-text" class="text-amber-300 font-display text-base">25s</span>
-                </div>
-                <div class="w-full h-4 bg-slate-800/90 rounded-full overflow-hidden border border-white/10 p-0.5">
-                    <div id="bid-timer-bar" class="h-full rounded-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 transition-all duration-100" style="width: 100%;"></div>
-                </div>
-            </div>
-
-            <!-- Showcase Item Card -->
-            <div class="glass-card rounded-3xl p-6 sm:p-8 text-center space-y-4">
-                <span id="item-category-pill" class="inline-block px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-400/30">
-                    Category
-                </span>
-                <div id="item-emoji" class="text-7xl sm:text-8xl leading-none select-none animate-pop">📦</div>
-                <div class="space-y-1.5">
-                    <h2 id="item-title" class="font-display text-2xl sm:text-4xl font-black text-white">Item Title</h2>
-                    <p id="item-description" class="text-slate-300 text-sm sm:text-base max-w-lg mx-auto">Item description goes here.</p>
-                </div>
-
-                <!-- Dramatic Actual Retail Price Reveal Box -->
-                <div id="actual-price-box" class="hidden price-tag-glow rounded-2xl p-5 max-w-sm mx-auto mt-4 animate-pop">
-                    <p class="text-xs font-bold uppercase tracking-widest text-amber-200">Actual Retail Price</p>
-                    <div id="actual-price-value" class="font-display text-5xl sm:text-6xl font-black text-white mt-1">$0</div>
-                </div>
-            </div>
-
-            <!-- BIDDING CONTROLS (PLAYER) -->
-            <div id="player-bid-panel" class="hidden glass-card rounded-3xl p-6 space-y-4">
-                <form id="form-submit-bid" class="space-y-4 max-w-md mx-auto">
-                    <label for="input-bid-amount" class="block text-center text-xs font-bold uppercase tracking-widest text-amber-300">
-                        Enter Your Whole-Dollar Bid
-                    </label>
-                    <div class="relative">
-                        <span class="absolute left-5 top-1/2 -translate-y-1/2 font-display text-3xl font-black text-emerald-400">$</span>
-                        <input id="input-bid-amount" type="number" min="1" max="999999" step="1" inputmode="numeric" placeholder="0" required
-                            class="w-full pl-12 pr-5 py-4 rounded-2xl bg-slate-900/90 border-2 border-white/15 text-white font-display text-3xl font-black placeholder-slate-600 focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/30">
-                    </div>
-                    <button type="submit" id="btn-lock-bid" class="btn-gold w-full py-4 rounded-2xl font-display font-black text-xl shadow-xl">
-                        Lock In Bid 🔒
-                    </button>
-                </form>
-
-                <div id="player-bid-locked-msg" class="hidden text-center py-3 space-y-2 animate-pop">
-                    <div class="text-4xl">🔒</div>
-                    <p class="font-display text-2xl font-bold text-emerald-300">
-                        Bid Locked: <span id="locked-bid-display" class="text-white">$0</span>
-                    </p>
-                    <p class="text-xs text-slate-400">Waiting for other contestants to lock in...</p>
-                </div>
-            </div>
-
-            <!-- BIDDING CONTROLS (HOST) -->
-            <div id="host-bid-panel" class="hidden glass-card rounded-3xl p-6 text-center space-y-4">
-                <p class="text-slate-300 text-sm font-semibold">Contestants are entering their bids on their devices...</p>
-                <div id="host-bid-status-pills" class="flex flex-wrap justify-center gap-2"></div>
-                <button id="btn-force-reveal" type="button" class="px-6 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-slate-200 font-bold text-xs uppercase tracking-wider transition">
-                    Reveal Price Now →
-                </button>
-            </div>
-
-            <!-- REVEAL PHASE: ROUND WINNER, BIDS & SCOREBOARD -->
-            <div id="reveal-panel" class="hidden space-y-5">
-                <!-- Round Winner / All Bust Banner -->
-                <div id="round-result-banner" class="rounded-3xl p-5 text-center border animate-pop"></div>
-
-                <!-- Host Next Round Button -->
-                <div id="host-reveal-controls" class="hidden flex justify-center">
-                    <button id="btn-next-round" type="button" class="btn-gold px-10 py-4 rounded-2xl font-display font-black text-xl shadow-xl">
-                        Next Item →
-                    </button>
-                </div>
-
-                <!-- Sorted Player Bids -->
-                <div class="glass-card rounded-3xl p-6 space-y-3">
-                    <h3 class="font-display text-lg font-bold text-slate-300 uppercase tracking-wider text-center">Round Bids</h3>
-                    <div id="reveal-bids-list" class="space-y-2.5"></div>
-                </div>
-
-                <!-- Live Round Wins Scoreboard -->
-                <div class="glass-card rounded-3xl p-6 space-y-3">
-                    <h3 class="font-display text-lg font-bold text-amber-300 uppercase tracking-wider text-center">Race to the Crown</h3>
-                    <div id="reveal-scoreboard-list" class="space-y-2.5"></div>
-                </div>
-            </div>
-        </section>
-
-        <!-- ==================== VIEW 5: FINAL CHAMPION PODIUM ==================== -->
-        <section id="view-finished" class="hidden w-full max-w-3xl mx-auto space-y-8 text-center">
-            <div class="space-y-2 animate-pop">
-                <span class="inline-block px-4 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 text-xs font-bold uppercase tracking-widest">
-                    Grand Champion
-                </span>
-                <h2 id="champion-banner-name" class="font-display text-4xl sm:text-6xl font-black text-white">
-                    🏆 Champion!
-                </h2>
-                <p id="champion-subtitle" class="text-slate-300 text-sm sm:text-base font-medium"></p>
-            </div>
-
-            <!-- Top 3 Podium -->
-            <div id="podium-container" class="grid grid-cols-3 gap-3 sm:gap-5 items-end pt-4 max-w-xl mx-auto"></div>
-
-            <!-- Full Standings -->
-            <div class="glass-card rounded-3xl p-6 space-y-3 text-left">
-                <h3 class="font-display text-lg font-bold text-slate-300 uppercase tracking-wider text-center mb-2">Final Standings</h3>
-                <div id="final-standings-list" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
-            </div>
-
-            <div class="flex flex-wrap justify-center gap-3">
-                <button id="btn-play-again" type="button" class="btn-gold px-8 py-3.5 rounded-2xl font-display font-black text-lg shadow-lg">
-                    Play Again 🛎️
-                </button>
-                <button id="btn-end-home" type="button" class="px-7 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold border border-white/10 transition">
-                    Return Home
-                </button>
-            </div>
-        </section>
-
-    </main>
-
-    <!-- Toast Container -->
-    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
-
-    <!-- Custom Confirm Modal -->
-    <div id="custom-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="glass-card rounded-3xl p-6 max-w-sm w-full space-y-5 animate-pop">
-            <h3 id="modal-title" class="font-display text-xl font-bold text-white">Confirm</h3>
-            <p id="modal-message" class="text-slate-300 text-sm">Are you sure?</p>
-            <div class="flex justify-end gap-3">
-                <button id="modal-cancel-btn" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-semibold">Cancel</button>
-                <button id="modal-confirm-btn" type="button" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold">Confirm</button>
-            </div>
+      <div class="grid-2">
+        <div class="card">
+          <h2>🎤 Host a New Game</h2>
+          <p class="sub">Start a room, pick how many round wins it takes to win, and share the QR code.</p>
+          <div class="mt-16">
+            <label for="host-name-input">Your Screen Name</label>
+            <input id="host-name-input" type="text" maxlength="18" placeholder="e.g. Bryan" />
+          </div>
+          <button id="btn-host-game" class="btn btn-amber btn-block mt-16">Create Game Room</button>
         </div>
-    </div>
 
-    <!-- ==================== APPLICATION LOGIC & FIREBASE (v11.6.1) ==================== -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import {
-            getFirestore,
-            doc,
-            getDoc,
-            setDoc,
-            updateDoc,
-            collection,
-            onSnapshot
-        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        <div class="card">
+          <h2>🎟️ Join a Game</h2>
+          <p class="sub">Enter the 6-letter room code from the host's screen or scan their QR code.</p>
+          <div class="mt-16">
+            <label for="join-code-input">Room Code</label>
+            <input id="join-code-input" type="text" maxlength="6" placeholder="ABCDEF" style="text-transform:uppercase; letter-spacing:0.15em;" />
+          </div>
+          <div class="mt-12">
+            <label for="join-name-input">Your Screen Name</label>
+            <input id="join-name-input" type="text" maxlength="18" placeholder="Your name" />
+          </div>
+          <button id="btn-join-game" class="btn btn-primary btn-block mt-16">Join Contestants' Row</button>
+        </div>
+      </div>
+    </section>
 
-        // =========================================================================
-        // 1. FIREBASE CONFIGURATION & COLLECTION PATHS
-        // =========================================================================
-        const fallbackFirebaseConfig = {
-            apiKey: "AIzaSyAdZ5auDDA3El1UReu52GcMv88L7MVjyM4",
-            authDomain: "bwtrivia.firebaseapp.com",
-            projectId: "bwtrivia",
-            storageBucket: "bwtrivia.firebasestorage.app",
-            messagingSenderId: "905208729759",
-            appId: "1:905208729759:web:07633ff00736c3a387d2aa",
-            measurementId: "G-QKW9L9WHMZ"
-        };
+    <!-- ==================== VIEW: LOBBY ==================== -->
+    <section id="view-lobby" class="hidden">
+      <div class="card" style="text-align:center;">
+        <p class="sub" style="text-transform:uppercase; font-weight:800; letter-spacing:0.08em;">Join Code</p>
+        <div id="lobby-code" class="join-code-big">------</div>
+        <div class="qr-wrap">
+          <img id="lobby-qr" alt="Scan to join ClosestBid" />
+        </div>
+        <div class="row" style="justify-content:center; margin-top:8px;">
+          <button id="btn-copy-link" class="btn btn-ghost btn-sm">📋 Copy Join Link</button>
+        </div>
+      </div>
 
-        const isPreviewEnv = typeof __firebase_config !== 'undefined';
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'bidblitz-default';
-        const firebaseConfig = isPreviewEnv ? JSON.parse(__firebase_config) : fallbackFirebaseConfig;
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <h2>Players (<span id="lobby-player-count">0</span>)</h2>
+          <span class="sub" id="lobby-rules-summary">First to 3 wins • 20s per turn</span>
+        </div>
+        <div id="lobby-players" class="player-chips"></div>
+      </div>
 
-        let app = null;
-        let auth = null;
-        let db = null;
+      <div id="host-lobby-controls" class="card hidden">
+        <h2>⚙️ Game Settings</h2>
+        <div class="grid-2 mt-12">
+          <div>
+            <label for="setting-target-wins">Wins Needed to Win Game</label>
+            <select id="setting-target-wins">
+              <option value="2">First to 2 Wins (Quick)</option>
+              <option value="3" selected>First to 3 Wins (Classic)</option>
+              <option value="5">First to 5 Wins (Marathon)</option>
+            </select>
+          </div>
+          <div>
+            <label for="setting-turn-seconds">Seconds Per Bid Turn</label>
+            <select id="setting-turn-seconds">
+              <option value="15">15 Seconds (Fast)</option>
+              <option value="20" selected>20 Seconds (Standard)</option>
+              <option value="30">30 Seconds (Relaxed)</option>
+            </select>
+          </div>
+        </div>
 
-        try {
-            app = initializeApp(firebaseConfig);
-            auth = getAuth(app);
-            db = getFirestore(app);
-        } catch (err) {
-            console.error('Firebase init error:', err);
+        <details class="mt-16" style="background:var(--surface-2); padding:12px 14px; border-radius:12px; border:1px solid var(--border);">
+          <summary style="cursor:pointer; font-weight:700;">➕ Mix In Custom Items (Optional)</summary>
+          <p class="sub mt-12">Add your own items to shuffle into the built-in 54-item deck.</p>
+          <div class="grid-2 mt-12">
+            <div>
+              <label for="custom-name">Item Name</label>
+              <input id="custom-name" type="text" placeholder="e.g. Yeti Tundra 45 Cooler" />
+            </div>
+            <div>
+              <label for="custom-price">Whole Dollar Price ($)</label>
+              <input id="custom-price" type="number" min="1" step="1" placeholder="325" />
+            </div>
+          </div>
+          <div class="mt-12">
+            <label for="custom-desc">Short Clue / Description</label>
+            <input id="custom-desc" type="text" placeholder="Rotomolded hard cooler, holds 54 cans" />
+          </div>
+          <button id="btn-add-custom" class="btn btn-ghost btn-sm mt-12" type="button">Add Item to Deck</button>
+          <div id="custom-items-list" class="mt-12"></div>
+        </details>
+
+        <button id="btn-start-game" class="btn btn-green btn-block mt-20">🚀 Start Round 1</button>
+      </div>
+
+      <div id="guest-lobby-wait" class="card hidden" style="text-align:center;">
+        <h3>Waiting for the host to start the game...</h3>
+        <p class="sub">Get ready! Turn order will be randomly shuffled for Round 1, then rotate fairly every round.</p>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: BIDDING ==================== -->
+    <section id="view-bidding" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:12px;">
+          <span class="chip" id="round-badge">Round 1</span>
+          <span class="sub" id="goal-badge" style="font-weight:700;">First to 3 🏆</span>
+        </div>
+
+        <div class="item-showcase">
+          <div id="bid-item-emoji" class="item-emoji">📦</div>
+          <div id="bid-item-cat" class="item-cat">Category</div>
+          <div id="bid-item-name" class="item-name">Loading item...</div>
+          <div id="bid-item-desc" class="item-desc"></div>
+        </div>
+
+        <div class="timer-wrap">
+          <div class="timer-meta">
+            <span id="turn-banner-text">Waiting for bidder...</span>
+            <span id="timer-seconds-text">--s</span>
+          </div>
+          <div class="timer-track">
+            <div id="timer-fill" class="timer-fill"></div>
+          </div>
+        </div>
+
+        <h3>Contestants' Row (Turn Order)</h3>
+        <div id="bidding-row" class="contestants-row"></div>
+
+        <!-- Active Bidder Controls -->
+        <div id="my-turn-panel" class="bid-controls hidden">
+          <h3 style="color:#fde047;">🎯 It's Your Turn to Bid!</h3>
+          <p class="sub">Enter a whole dollar amount. No duplicate bids allowed this round.</p>
+
+          <div class="row mt-12">
+            <div class="dollar-input-wrap">
+              <span>$</span>
+              <input id="bid-input" type="number" min="1" step="1" inputmode="numeric" placeholder="0" />
+            </div>
+            <button id="btn-submit-bid" class="btn btn-green">Lock In Bid</button>
+          </div>
+
+          <div class="row mt-12">
+            <button id="btn-quick-one" class="btn btn-ghost btn-sm" type="button">💵 Bid $1</button>
+            <button id="btn-quick-plus-one" class="btn btn-amber btn-sm" type="button">🔥 +$1 Over High</button>
+          </div>
+          <p id="bid-inline-error" class="sub hidden" style="color:#fca5a5; margin-top:8px; font-weight:700;"></p>
+        </div>
+
+        <!-- Waiting / Host Skip -->
+        <div id="waiting-turn-panel" class="mt-16" style="text-align:center;">
+          <p id="waiting-turn-msg" class="sub"></p>
+          <button id="btn-host-skip" class="btn btn-ghost btn-sm mt-12 hidden">⏭️ Skip Idle Player's Turn</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: REVEAL ==================== -->
+    <section id="view-reveal" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:12px;">
+          <span class="chip" id="reveal-round-badge">Round 1 Results</span>
+          <span class="sub" id="reveal-goal-badge" style="font-weight:700;">First to 3 🏆</span>
+        </div>
+
+        <div class="price-reveal-box">
+          <div class="price-reveal-label">Actual Retail Price</div>
+          <div id="reveal-actual-price" class="price-reveal-num">$0</div>
+          <div id="reveal-item-title" class="sub" style="color:#e2e8f0; font-weight:700;"></div>
+        </div>
+
+        <div id="reveal-winner-banner" style="text-align:center; font-size:1.25rem; font-weight:900; margin-bottom:14px;"></div>
+
+        <div id="reveal-row" class="contestants-row"></div>
+
+        <div id="host-reveal-actions" class="mt-20 hidden">
+          <button id="btn-next-round" class="btn btn-primary btn-block">➡️ Next Round (Rotate Turn Order)</button>
+        </div>
+        <p id="guest-reveal-wait" class="sub mt-16 hidden" style="text-align:center;">
+          Waiting for host to start the next round...
+        </p>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: FINISHED ==================== -->
+    <section id="view-finished" class="hidden">
+      <div class="card" style="text-align:center;">
+        <div style="font-size:4rem;">🏆</div>
+        <h1 id="champ-headline">Champion!</h1>
+        <p id="champ-sub" class="sub"></p>
+
+        <div id="final-standings" class="standings-list mt-20"></div>
+
+        <div class="row mt-20" style="justify-content:center;">
+          <button id="btn-play-again" class="btn btn-green hidden">🔄 Play Again (Same Room)</button>
+          <button id="btn-back-home" class="btn btn-ghost">🏠 Back to ClosestBid Home</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Firebase & App Logic -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot,
+      collection, query, where, getDocs, deleteDoc, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // Your bwtrivia Firebase config
+    const firebaseConfig = {
+      apiKey: "AIzaSyAdZ5auDDA3El1UReu52GcMv88L7MVjyM4",
+      authDomain: "bwtrivia.firebaseapp.com",
+      projectId: "bwtrivia",
+      storageBucket: "bwtrivia.firebasestorage.app",
+      messagingSenderId: "905208729759",
+      appId: "1:905208729759:web:07633ff00736c3a387d2aa",
+      measurementId: "G-QKW9L9WHMZ"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // Built-in 54-item whole-dollar catalog
+    const BUILTIN_ITEMS = [
+      // Everyday & Groceries
+      { emoji: "☕", cat: "Groceries", name: "Starbucks Ground Coffee (28 oz)", desc: "Pike Place medium roast family-size bag", price: 22 },
+      { emoji: "🫒", cat: "Groceries", name: "California Olive Ranch Extra Virgin Olive Oil", desc: "750 mL glass bottle, 100% California olives", price: 18 },
+      { emoji: "🍯", cat: "Groceries", name: "Raw Manuka Honey (8.8 oz)", desc: "UMF 10+ certified New Zealand Manuka honey jar", price: 34 },
+      { emoji: "🥩", cat: "Groceries", name: "Omaha Steaks Butcher's Share Box", desc: "Assorted filet mignons, burgers, and sides shipped frozen", price: 149 },
+      { emoji: "🧀", cat: "Groceries", name: "Tillamook Sharp Cheddar Loaf (2 lb)", desc: "Family-size block of aged Pacific Northwest cheddar", price: 11 },
+      { emoji: "🍫", cat: "Groceries", name: "Ferrero Rocher 48-Count Gift Box", desc: "Gold-wrapped hazelnut milk chocolate truffles", price: 24 },
+      { emoji: "🥫", cat: "Groceries", name: "Rao's Homemade Marinara (2-Pack, 32 oz)", desc: "Two large jars of slow-simmered Italian tomato sauce", price: 17 },
+      { emoji: "🧻", cat: "Household", name: "Charmin Ultra Soft Mega Rolls (24-Pack)", desc: "Super-pack of 24 mega bathroom tissue rolls", price: 29 },
+      { emoji: "🧺", cat: "Household", name: "Tide PODS Laundry Detergent (112 Count)", desc: "Jumbo tub of 3-in-1 spring meadow detergent pacs", price: 28 },
+      { emoji: "🔋", cat: "Household", name: "Duracell Coppertop AA Batteries (40-Pack)", desc: "Bulk pack of 40 alkaline AA batteries", price: 24 },
+
+      // Kitchen & Home
+      { emoji: "🍳", cat: "Kitchen", name: "Lodge 12-Inch Cast Iron Skillet", desc: "Pre-seasoned American-made cast iron frying pan", price: 30 },
+      { emoji: "🥤", cat: "Kitchen", name: "Stanley Quencher H2.0 Tumbler (40 oz)", desc: "Vacuum-insulated stainless tumbler with handle & straw", price: 45 },
+      { emoji: "🍰", cat: "Kitchen", name: "KitchenAid Artisan 5-Qt Stand Mixer", desc: "Tilt-head metal stand mixer with stainless bowl & attachments", price: 450 },
+      { emoji: "🍟", cat: "Kitchen", name: "Ninja Foodi DualZone 8-Qt Air Fryer", desc: "Two independent baskets with Smart Finish sync", price: 180 },
+      { emoji: "☕", cat: "Kitchen", name: "Keurig K-Elite Single-Serve Coffee Maker", desc: "75 oz reservoir with iced coffee & strong brew settings", price: 190 },
+      { emoji: "🔪", cat: "Kitchen", name: "Wüsthof Classic 8-Inch Chef's Knife", desc: "Forged German high-carbon stainless steel blade", price: 170 },
+      { emoji: "🍲", cat: "Kitchen", name: "Le Creuset 5.5-Qt Dutch Oven", desc: "Enameled cast iron round Dutch oven made in France", price: 420 },
+      { emoji: "🧹", cat: "Home", name: "Dyson V15 Detect Cordless Vacuum", desc: "Laser dust detection with digital LCD particle counter", price: 750 },
+      { emoji: "🛏️", cat: "Home", name: "Casper Original Foam Pillow (Standard)", desc: "Pillow-in-pillow breathable microfiber design", price: 65 },
+      { emoji: "🕯️", cat: "Home", name: "Yankee Candle Large Jar (22 oz)", desc: "Classic glass apothecary jar with up to 150 hours burn time", price: 31 },
+      { emoji: "🪴", cat: "Home", name: "AeroGarden Harvest Indoor Hydroponic Kit", desc: "6-pod countertop herb garden with LED grow light", price: 100 },
+
+      // Tech & Gaming
+      { emoji: "🎧", cat: "Tech", name: "Apple AirPods Pro (2nd Gen, USB-C)", desc: "Active noise cancellation wireless earbuds with MagSafe case", price: 249 },
+      { emoji: "🎮", cat: "Gaming", name: "PlayStation 5 Slim Console (Disc Edition)", desc: "1TB SSD with DualSense wireless controller", price: 499 },
+      { emoji: "🕹️", cat: "Gaming", name: "Nintendo Switch OLED Model", desc: "7-inch OLED screen with white Joy-Con controllers", price: 349 },
+      { emoji: "🔊", cat: "Tech", name: "JBL Flip 6 Waterproof Bluetooth Speaker", desc: "Portable IP67 speaker with 12-hour battery life", price: 130 },
+      { emoji: "📺", cat: "Tech", name: "Apple TV 4K (128GB, Wi-Fi + Ethernet)", desc: "4K Dolby Vision streaming box with Siri Remote", price: 149 },
+      { emoji: "📖", cat: "Tech", name: "Kindle Paperwhite (16GB)", desc: "6.8-inch glare-free e-reader with adjustable warm light", price: 160 },
+      { emoji: "⌚", cat: "Tech", name: "Garmin Forerunner 265 GPS Running Watch", desc: "AMOLED display with training readiness & heart rate", price: 450 },
+      { emoji: "📷", cat: "Tech", name: "GoPro HERO13 Black Action Camera", desc: "5.3K60 waterproof action cam with HyperSmooth stabilization", price: 400 },
+      { emoji: "🖱️", cat: "Tech", name: "Logitech MX Master 3S Wireless Mouse", desc: "Ergonomic productivity mouse with quiet clicks & MagSpeed wheel", price: 100 },
+      { emoji: "🔌", cat: "Tech", name: "Anker 737 Power Bank (24,000 mAh)", desc: "140W fast-charging portable battery with smart display", price: 110 },
+      { emoji: "🖨️", cat: "Tech", name: "Bambu Lab A1 Mini 3D Printer", desc: "High-speed desktop FDM 3D printer with auto calibration", price: 200 },
+      { emoji: "🏷️", cat: "Tech", name: "Apple AirTag (4-Pack)", desc: "Bluetooth item trackers for keys, luggage, and backpacks", price: 99 },
+
+      // Outdoors, Tools & Auto
+      { emoji: "🧊", cat: "Outdoors", name: "YETI Tundra 45 Hard Cooler", desc: "Rotomolded bear-resistant cooler, holds up to 54 cans", price: 325 },
+      { emoji: "🔥", cat: "Outdoors", name: "Solo Stove Bonfire 2.0 Fire Pit", desc: "19.5-inch smokeless stainless steel backyard fire pit", price: 250 },
+      { emoji: "⛺", cat: "Outdoors", name: "Coleman Sundome 6-Person Camping Tent", desc: "WeatherTec dome tent with 10x10 ft footprint", price: 115 },
+      { emoji: "🛶", cat: "Outdoors", name: "Inflatable Stand-Up Paddleboard Kit", desc: "10'6\" touring SUP with paddle, pump, leash & backpack", price: 280 },
+      { emoji: "🛠️", cat: "Tools", name: "DeWalt 20V MAX Cordless Drill/Driver Kit", desc: "Compact drill with two batteries, charger & soft bag", price: 159 },
+      { emoji: "🔧", cat: "Tools", name: "Leatherman Wave+ Multi-Tool", desc: "18-in-1 stainless steel pocket tool with nylon sheath", price: 120 },
+      { emoji: "🚗", cat: "Auto", name: "NOCO Boost Plus GB40 Jump Starter", desc: "1000-amp 12V lithium portable car battery booster pack", price: 100 },
+      { emoji: "🛞", cat: "Auto", name: "WeatherTech FloorLiner Front Row Set", desc: "Laser-measured custom all-weather car floor mats", price: 135 },
+      { emoji: "⚡", cat: "Auto", name: "ChargePoint Home Flex Level 2 EV Charger", desc: "Wi-Fi enabled up to 50-amp home electric vehicle charger", price: 549 },
+      { emoji: "🍖", cat: "Outdoors", name: "Blackstone 36-Inch Outdoor Griddle", desc: "4-burner propane flat-top grill station with side shelves", price: 397 },
+
+      // Fun, Sports & Luxury Wildcards
+      { emoji: "🧱", cat: "Toys", name: "LEGO Star Wars Millennium Falcon (UCS)", desc: "Massive 7,541-piece Ultimate Collector Series display set", price: 850 },
+      { emoji: "🎸", cat: "Music", name: "Fender Player II Stratocaster Electric Guitar", desc: "Alder body with maple neck and three single-coil pickups", price: 800 },
+      { emoji: "🏀", cat: "Sports", name: "Wilson Evolution Official Game Basketball", desc: "29.5-inch indoor composite leather basketball", price: 80 },
+      { emoji: "⛳", cat: "Sports", name: "Titleist Pro V1 Golf Balls (1 Dozen)", desc: "12 tour-performance urethane-covered golf balls", price: 55 },
+      { emoji: "🕶️", cat: "Fashion", name: "Ray-Ban Classic Wayfarer Polarized Sunglasses", desc: "Acetate frame with polarized G-15 green lenses", price: 213 },
+      { emoji: "🧳", cat: "Travel", name: "Samsonite Omni PC 20\" Carry-On Spinner", desc: "Scratch-resistant polycarbonate hardshell rolling suitcase", price: 140 },
+      { emoji: "🔭", cat: "Wildcard", name: "Smart Telescope for Backyard Astrophotography", desc: "Compact app-controlled automated star & nebula tracker", price: 499 },
+      { emoji: "🚲", cat: "Wildcard", name: "Lectric XP 3.0 Foldable Electric Bike", desc: "500W step-thru fat-tire e-bike with 45-mile range", price: 999 },
+      { emoji: "🪑", cat: "Wildcard", name: "Herman Miller Aeron Ergonomic Office Chair", desc: "Pellicle mesh task chair with PostureFit SL support", price: 1495 },
+      { emoji: "🎹", cat: "Music", name: "Yamaha P-45 88-Key Digital Piano", desc: "Weighted hammer-action full-size keyboard with sustain pedal", price: 480 },
+      { emoji: "🍕", cat: "Wildcard", name: "Ooni Koda 16 Gas-Powered Pizza Oven", desc: "Reaches 950°F to cook 16-inch stone-baked pizza in 60 seconds", price: 599 }
+    ];
+
+    // App State
+    let currentUser = null;
+    let currentGameCode = null;
+    let currentGame = null;
+    let playersList = [];
+    let customItems = [];
+    let unsubGame = null;
+    let unsubPlayers = null;
+    let timerInterval = null;
+    let lastTurnKey = "";
+    let autoSkipTriggeredFor = "";
+    let confettiActive = false;
+
+    const $ = (id) => document.getElementById(id);
+
+    // UI Helpers
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(t._tid);
+      t._tid = setTimeout(() => t.classList.add("hidden"), 2600);
+    }
+
+    function showError(msg) {
+      $("error-text").textContent = msg;
+      $("error-banner").classList.remove("hidden");
+    }
+
+    $("btn-close-error").addEventListener("click", () => $("error-banner").classList.add("hidden"));
+
+    function showView(viewId) {
+      ["view-home", "view-lobby", "view-bidding", "view-reveal", "view-finished"].forEach((id) => {
+        $(id).classList.toggle("hidden", id !== viewId);
+      });
+      $("header-room").classList.toggle("hidden", viewId === "view-home");
+    }
+
+    function formatMoney(n) {
+      return "$" + Number(n).toLocaleString("en-US");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function generateRoomCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let code = "";
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    function getRotatedOrder(baseOrder, roundIndex) {
+      if (!baseOrder || !baseOrder.length) return [];
+      const shift = roundIndex % baseOrder.length;
+      return [...baseOrder.slice(shift), ...baseOrder.slice(0, shift)];
+    }
+
+    // Auth
+    async function ensureAuth() {
+      if (auth.currentUser) {
+        currentUser = auth.currentUser;
+        return currentUser;
+      }
+      try {
+        const cred = await signInAnonymously(auth);
+        currentUser = cred.user;
+        return currentUser;
+      } catch (err) {
+        showError(`Firebase Auth error (${err.code || err.message}). Make sure Anonymous Sign-In is enabled in Firebase Console.`);
+        throw err;
+      }
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) currentUser = user;
+    });
+
+    // Pre-fill code from URL ?code=XXXXXX
+    const urlCode = new URLSearchParams(window.location.search).get("code");
+    if (urlCode) {
+      $("join-code-input").value = urlCode.toUpperCase().slice(0, 6);
+      setTimeout(() => $("join-name-input").focus(), 100);
+    }
+
+    // Custom Items Drawer
+    function renderCustomItems() {
+      const el = $("custom-items-list");
+      if (!customItems.length) {
+        el.innerHTML = "";
+        return;
+      }
+      el.innerHTML = customItems.map((item, idx) => `
+        <div class="custom-item-row">
+          <span><strong>${escapeHtml(item.name)}</strong> — ${formatMoney(item.price)}</span>
+          <button class="btn btn-ghost btn-sm" data-remove-custom="${idx}">✕</button>
+        </div>
+      `).join("");
+    }
+
+    $("btn-add-custom").addEventListener("click", () => {
+      const name = $("custom-name").value.trim();
+      const price = Math.round(Number($("custom-price").value));
+      const desc = $("custom-desc").value.trim() || "Host custom item";
+      if (!name || !price || price < 1) {
+        showToast("Enter an item name and a whole dollar price ($1+).");
+        return;
+      }
+      customItems.push({ emoji: "⭐", cat: "Custom", name, desc, price });
+      $("custom-name").value = "";
+      $("custom-price").value = "";
+      $("custom-desc").value = "";
+      renderCustomItems();
+      showToast(`Added "${name}" to the deck!`);
+    });
+
+    $("custom-items-list").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-remove-custom]");
+      if (!btn) return;
+      customItems.splice(Number(btn.dataset.removeCustom), 1);
+      renderCustomItems();
+    });
+
+    // Create Room (Host)
+    $("btn-host-game").addEventListener("click", async () => {
+      const hostName = $("host-name-input").value.trim();
+      if (!hostName) {
+        showToast("Enter your screen name first.");
+        $("host-name-input").focus();
+        return;
+      }
+      $("btn-host-game").disabled = true;
+      try {
+        const user = await ensureAuth();
+        const code = generateRoomCode();
+
+        await setDoc(doc(db, "games", code), {
+          gameType: "closest_bid",
+          code,
+          hostId: user.uid,
+          status: "lobby",
+          targetWins: 3,
+          turnSeconds: 20,
+          roundNumber: 0,
+          baseOrder: [],
+          turnOrder: [],
+          turnIndex: 0,
+          turnEndsAt: 0,
+          bids: {},
+          currentItem: null,
+          deck: [],
+          deckCursor: 0,
+          lastRoundResult: null,
+          createdAt: serverTimestamp()
+        });
+
+        await setDoc(doc(db, "players", `${code}_${user.uid}`), {
+          gameCode: code,
+          uid: user.uid,
+          name: hostName,
+          wins: 0,
+          exactHits: 0,
+          joinedAt: Date.now()
+        });
+
+        enterRoom(code);
+      } catch (err) {
+        showError(`Could not create game: ${err.message}`);
+      } finally {
+        $("btn-host-game").disabled = false;
+      }
+    });
+
+    // Join Room (Guest)
+    $("btn-join-game").addEventListener("click", async () => {
+      const code = $("join-code-input").value.trim().toUpperCase();
+      const playerName = $("join-name-input").value.trim();
+      if (code.length < 4) {
+        showToast("Enter a valid room code.");
+        return;
+      }
+      if (!playerName) {
+        showToast("Enter your screen name.");
+        return;
+      }
+      $("btn-join-game").disabled = true;
+      try {
+        const user = await ensureAuth();
+        const gameSnap = await getDoc(doc(db, "games", code));
+        if (!gameSnap.exists() || gameSnap.data().gameType !== "closest_bid") {
+          showToast("ClosestBid room not found. Check the code!");
+          return;
         }
-
-        const getCol = (colName) => isPreviewEnv
-            ? collection(db, 'artifacts', appId, 'public', 'data', colName)
-            : collection(db, colName);
-
-        const getDocRef = (colName, docId) => isPreviewEnv
-            ? doc(db, 'artifacts', appId, 'public', 'data', colName, docId)
-            : doc(db, colName, docId);
-
-        // =========================================================================
-        // 2. BUILT-IN ITEM DECK (58 REALISTIC ITEMS)
-        // =========================================================================
-        const BUILTIN_ITEMS = [
-            // Everyday Groceries (14)
-            { emoji: "🧀", title: "Bulk 5-lb Sharp Cheddar Block", desc: "Warehouse-club sized block of aged sharp cheddar cheese.", category: "Everyday Groceries", price: 16 },
-            { emoji: "☕", title: "Specialty Whole Bean Coffee (2 lbs)", desc: "Single-origin medium roast Arabica beans, freshly roasted.", category: "Everyday Groceries", price: 24 },
-            { emoji: "🫒", title: "Imported Italian Extra Virgin Olive Oil", desc: "Cold-pressed 1-liter tin from Tuscany.", category: "Everyday Groceries", price: 29 },
-            { emoji: "🍯", title: "Raw Manuka Honey Jar (17.6 oz)", desc: "Authentic New Zealand UMF 10+ raw Manuka honey.", category: "Everyday Groceries", price: 45 },
-            { emoji: "🥩", title: "Prime Ribeye Steak 4-Pack", desc: "Four 12-oz USDA Prime hand-trimmed ribeye steaks.", category: "Everyday Groceries", price: 89 },
-            { emoji: "🍫", title: "Artisan Belgian Truffle Box (36 pc)", desc: "Assorted dark, milk, and white chocolate ganache truffles.", category: "Everyday Groceries", price: 54 },
-            { emoji: "🍁", title: "Pure Vermont Maple Syrup (1 Gallon)", desc: "Grade A Amber Color, Rich Taste jug straight from the farm.", category: "Everyday Groceries", price: 68 },
-            { emoji: "🥜", title: "Roasted Pistachios Bulk Bag (3 lbs)", desc: "Lightly salted California in-shell pistachios.", category: "Everyday Groceries", price: 22 },
-            { emoji: "🌶️", title: "Gourmet Hot Sauce 10-Bottle Set", desc: "Craft sampler ranging from mild jalapeño to Carolina Reaper.", category: "Everyday Groceries", price: 42 },
-            { emoji: "🧃", title: "24-Pack Sparkling Water Variety", desc: "Three flavors of zero-calorie carbonated spring water.", category: "Everyday Groceries", price: 11 },
-            { emoji: "🍕", title: "6-Pack Deep Dish Frozen Pizzas", desc: "Chicago-style famous pizzeria pies shipped on dry ice.", category: "Everyday Groceries", price: 119 },
-            { emoji: "🍿", title: "Movie Theater Popcorn Kernel Kit", desc: "6-lb jug of yellow kernels, coconut oil, and buttery salt.", category: "Everyday Groceries", price: 27 },
-            { emoji: "🍵", title: "Ceremonial Grade Matcha Tin (100g)", desc: "First-harvest stone-ground Japanese green tea powder.", category: "Everyday Groceries", price: 38 },
-            { emoji: "🥓", title: "Thick-Cut Applewood Bacon (5 lbs)", desc: "Smokehouse-cured slab bacon sliced extra thick.", category: "Everyday Groceries", price: 49 },
-
-            // Tech & Gadgets (15)
-            { emoji: "🎧", title: "Active Noise-Canceling Headphones", desc: "Over-ear wireless Bluetooth headphones with 30-hour battery.", category: "Tech & Gadgets", price: 349 },
-            { emoji: "⌚", title: "GPS Fitness Smartwatch", desc: "AMOLED display, heart rate monitor, and 10-day battery life.", category: "Tech & Gadgets", price: 299 },
-            { emoji: "🎮", title: "Next-Gen Gaming Console", desc: "1TB SSD home video game console with wireless controller.", category: "Tech & Gadgets", price: 499 },
-            { emoji: "🖨️", title: "High-Speed Multicolor 3D Printer", desc: "Enclosed CoreXY 3D printer with automatic multi-filament hub.", category: "Tech & Gadgets", price: 849 },
-            { emoji: "📷", title: "4K Waterproof Action Camera", desc: "Stabilized pocket camera built for diving, biking, and snow.", category: "Tech & Gadgets", price: 399 },
-            { emoji: "🔊", title: "Rugged Portable Bluetooth Speaker", desc: "Waterproof, dustproof outdoor speaker with 24-hour playtime.", category: "Tech & Gadgets", price: 179 },
-            { emoji: "⌨️", title: "Wireless Mechanical Keyboard", desc: "Aluminum frame, hot-swappable tactile switches, RGB backlight.", category: "Tech & Gadgets", price: 129 },
-            { emoji: "🔋", title: "1000Wh Portable Power Station", desc: "LiFePO4 battery generator for camping and home backup.", category: "Tech & Gadgets", price: 699 },
-            { emoji: "🚁", title: "4K GPS Camera Drone", desc: "Foldable lightweight drone with 3-axis gimbal and 34-min flight.", category: "Tech & Gadgets", price: 759 },
-            { emoji: "📺", title: "65-Inch 4K OLED Smart TV", desc: "Ultra-thin self-lit pixel display with 120Hz refresh rate.", category: "Tech & Gadgets", price: 1599 },
-            { emoji: "🔌", title: "Level 2 Home EV Wall Charger", desc: "48-amp Wi-Fi enabled smart electric vehicle charging station.", category: "Tech & Gadgets", price: 549 },
-            { emoji: "📱", title: "E-Ink Waterproof Book Reader", desc: "7-inch glare-free screen with adjustable warm front light.", category: "Tech & Gadgets", price: 159 },
-            { emoji: "🔭", title: "Smart Automated Backyard Telescope", desc: "App-controlled astrophotography scope that tracks galaxies.", category: "Tech & Gadgets", price: 499 },
-            { emoji: "🎙️", title: "Broadcast USB/XLR Podcast Mic", desc: "Dynamic studio microphone with built-in pop filter.", category: "Tech & Gadgets", price: 249 },
-            { emoji: "🖱️", title: "Ergonomic Wireless Productivity Mouse", desc: "MagSpeed scroll wheel and multi-device Bluetooth switching.", category: "Tech & Gadgets", price: 99 },
-
-            // Home & Kitchen (15)
-            { emoji: "🍳", title: "10-Piece Stainless Steel Cookware", desc: "Tri-ply clad pots and pans, induction and oven safe.", category: "Home & Kitchen", price: 399 },
-            { emoji: "🌪️", title: "Cordless Laser Stick Vacuum", desc: "Lightweight bagless vacuum with HEPA filtration and dock.", category: "Home & Kitchen", price: 649 },
-            { emoji: "🍞", title: "Dual-Basket Digital Air Fryer", desc: "10-quart capacity with roast, bake, and dehydrate modes.", category: "Home & Kitchen", price: 179 },
-            { emoji: "☕", title: "Automatic Espresso Machine", desc: "Built-in conical burr grinder and steam wand for lattes.", category: "Home & Kitchen", price: 749 },
-            { emoji: "🧊", title: "Countertop Nugget Ice Maker", desc: "Produces 34 lbs of chewable pebble ice per day.", category: "Home & Kitchen", price: 449 },
-            { emoji: "🤖", title: "Self-Emptying Robot Vacuum & Mop", desc: "LiDAR room mapping with automatic dirt disposal base.", category: "Home & Kitchen", price: 599 },
-            { emoji: "🔥", title: "Smokeless Stainless Fire Pit", desc: "19.5-inch backyard wood-burning pit with removable ash pan.", category: "Home & Kitchen", price: 279 },
-            { emoji: "🔪", title: "8-Inch Japanese Damascus Chef Knife", desc: "Hand-hammered high-carbon steel blade with walnut handle.", category: "Home & Kitchen", price: 185 },
-            { emoji: "🥣", title: "5-Quart Tilt-Head Stand Mixer", desc: "10-speed metal mixer with dough hook, whisk, and flat beater.", category: "Home & Kitchen", price: 449 },
-            { emoji: "🛏️", title: "King-Size Cooling Memory Foam Mattress", desc: "12-inch medium-firm gel-infused mattress in a box.", category: "Home & Kitchen", price: 1099 },
-            { emoji: "🍕", title: "Outdoor 16-Inch Gas Pizza Oven", desc: "Reaches 950°F to cook Neapolitan pizza in 60 seconds.", category: "Home & Kitchen", price: 599 },
-            { emoji: "🧰", title: "250-Piece Mechanic's Tool Set", desc: "Chrome vanadium sockets, ratchets, and wrenches in hard case.", category: "Home & Kitchen", price: 199 },
-            { emoji: "🪑", title: "Zero-Gravity Heated Massage Chair", desc: "Full-body air compression recliner with Bluetooth speakers.", category: "Home & Kitchen", price: 2499 },
-            { emoji: "🍖", title: "Wi-Fi Wood Pellet Smoker Grill", desc: "Digital temperature control with 575 sq. in. grilling space.", category: "Home & Kitchen", price: 799 },
-            { emoji: "🥤", title: "Commercial-Grade Countertop Blender", desc: "2.2-peak-horsepower motor for smoothies and hot soups.", category: "Home & Kitchen", price: 479 },
-
-            // Luxury & Wildcards (14)
-            { emoji: "🛶", title: "Inflatable Touring Paddleboard Kit", desc: "11-foot drop-stitch SUP with carbon paddle, pump, and bag.", category: "Luxury & Wildcards", price: 429 },
-            { emoji: "🧊", title: "65-Quart Rotomolded Hard Cooler", desc: "Bear-resistant insulated cooler that holds ice for 5+ days.", category: "Luxury & Wildcards", price: 375 },
-            { emoji: "⛺", title: "6-Person Waterproof Cabin Tent", desc: "Instant-pitch family camping tent with rainfly and vestibule.", category: "Luxury & Wildcards", price: 289 },
-            { emoji: "🎸", title: "Solid-Top Acoustic-Electric Guitar", desc: "Spruce top cutaway dreadnought with onboard tuner.", category: "Luxury & Wildcards", price: 699 },
-            { emoji: "🚲", title: "Fat-Tire Foldable Electric Bike", desc: "750W motor, 45-mile range, and hydraulic disc brakes.", category: "Luxury & Wildcards", price: 1499 },
-            { emoji: "🧳", title: "Hard-Shell Aluminum Carry-On", desc: "Riveted aerospace-grade aluminum roller with TSA locks.", category: "Luxury & Wildcards", price: 1350 },
-            { emoji: "🕶️", title: "Polarized Italian Designer Sunglasses", desc: "Classic acetate frames with crystal-clear UV400 lenses.", category: "Luxury & Wildcards", price: 215 },
-            { emoji: "⛳", title: "12-Piece Complete Golf Club Set", desc: "Titanium driver, fairway wood, irons, putter, and stand bag.", category: "Luxury & Wildcards", price: 549 },
-            { emoji: "🎰", title: "Full-Size Retro Arcade Cabinet", desc: "5-foot tall home arcade machine with 12 classic 80s games.", category: "Luxury & Wildcards", price: 499 },
-            { emoji: "🛶", title: "2-Person Tandem Sit-On-Top Kayak", desc: "12-foot stable recreational kayak with two padded seats.", category: "Luxury & Wildcards", price: 649 },
-            { emoji: "⌚", title: "Swiss Automatic Dive Watch", desc: "300m water resistance, sapphire crystal, stainless bracelet.", category: "Luxury & Wildcards", price: 3850 },
-            { emoji: "🏋️", title: "Adjustable 50-lb Dumbbell Pair", desc: "Quick-dial space-saving weights from 5 to 52.5 lbs each.", category: "Luxury & Wildcards", price: 429 },
-            { emoji: "🚤", title: "Electric Underwater Sea Scooter", desc: "Dual-propeller snorkeling thruster up to 100 ft depth.", category: "Luxury & Wildcards", price: 599 },
-            { emoji: "🎢", title: "Weekend Family Theme Park Passes (4)", desc: "Four 2-day park-hopper tickets for a major U.S. resort.", category: "Luxury & Wildcards", price: 1120 }
-        ];
-
-        // =========================================================================
-        // 3. APPLICATION STATE
-        // =========================================================================
-        const state = {
-            user: null,
-            role: null, // 'host' | 'player'
-            gameCode: null,
-            gameData: null,
-            players: [],
-            targetWins: 3,
-            bidTimeSec: 25,
-            customItems: [],
-            unsubGame: null,
-            unsubPlayers: null,
-            lastPhaseKey: null,
-            localPhaseStart: 0,
-            timerRafId: null,
-            revealingInProgress: false,
-            confettiRafId: null
-        };
-
-        // =========================================================================
-        // 4. UI HELPERS & DIAGNOSTICS
-        // =========================================================================
-        const views = {
-            home: document.getElementById('view-home'),
-            join: document.getElementById('view-join'),
-            lobby: document.getElementById('view-lobby'),
-            gameplay: document.getElementById('view-gameplay'),
-            finished: document.getElementById('view-finished')
-        };
-
-        function showView(key) {
-            Object.entries(views).forEach(([k, el]) => {
-                el.classList.toggle('hidden', k !== key);
-            });
-            const inGame = ['lobby', 'gameplay', 'finished'].includes(key);
-            document.getElementById('header-leave-btn').classList.toggle('hidden', !inGame);
-            if (key !== 'finished') stopConfetti();
-        }
-
-        function showErrorBanner(title, detail) {
-            document.getElementById('error-banner-title').textContent = title;
-            document.getElementById('error-banner-detail').textContent = detail;
-            document.getElementById('error-banner').classList.remove('hidden');
-        }
-
-        function hideErrorBanner() {
-            document.getElementById('error-banner').classList.add('hidden');
-        }
-
-        function diagnoseFirebaseError(err, context = 'Firebase') {
-            const code = err?.code || 'unknown-error';
-            let hint = err?.message || 'An unexpected error occurred.';
-            if (code === 'auth/operation-not-allowed') {
-                hint = 'Enable Anonymous Authentication in Firebase Console > Build > Authentication > Sign-in method.';
-            } else if (code === 'auth/unauthorized-domain') {
-                hint = `Add "${window.location.hostname}" to Firebase Console > Authentication > Settings > Authorized domains.`;
-            } else if (code === 'permission-denied') {
-                hint = 'Firestore blocked access. Ensure your Firestore Rules allow read/write on games and players when request.auth != null.';
-            }
-            showErrorBanner(`${context} Error (${code})`, hint);
-            showToast(`${context} error: ${code}`, 'error');
-        }
-
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            const colors = {
-                info: 'bg-slate-800 border-amber-400/40 text-white',
-                success: 'bg-emerald-900/90 border-emerald-400/50 text-emerald-100',
-                error: 'bg-rose-900/90 border-rose-400/50 text-rose-100'
-            };
-            const toast = document.createElement('div');
-            toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-sm font-semibold animate-pop ${colors[type] || colors.info}`;
-            toast.textContent = message;
-            container.appendChild(toast);
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                toast.style.transition = 'opacity 0.3s ease';
-                setTimeout(() => toast.remove(), 300);
-            }, 3200);
-        }
-
-        function showConfirmModal(title, message, onConfirm) {
-            const modal = document.getElementById('custom-modal');
-            document.getElementById('modal-title').textContent = title;
-            document.getElementById('modal-message').textContent = message;
-            modal.classList.remove('hidden');
-
-            const cancelBtn = document.getElementById('modal-cancel-btn');
-            const confirmBtn = document.getElementById('modal-confirm-btn');
-            const cleanup = () => {
-                modal.classList.add('hidden');
-                cancelBtn.onclick = null;
-                confirmBtn.onclick = null;
-            };
-            cancelBtn.onclick = cleanup;
-            confirmBtn.onclick = () => {
-                cleanup();
-                onConfirm();
-            };
-        }
-
-        function copyTextToClipboard(text, successMsg = 'Copied!') {
-            const ta = document.createElement('textarea');
-            ta.value = text;
-            ta.style.position = 'fixed';
-            ta.style.opacity = '0';
-            document.body.appendChild(ta);
-            ta.select();
-            try {
-                document.execCommand('copy');
-                showToast(successMsg, 'success');
-            } catch {
-                showToast('Could not copy automatically.', 'error');
-            }
-            document.body.removeChild(ta);
-        }
-
-        function escapeHtml(str) {
-            const div = document.createElement('div');
-            div.textContent = str ?? '';
-            return div.innerHTML;
-        }
-
-        function formatUSD(num) {
-            return '$' + Number(num || 0).toLocaleString('en-US');
-        }
-
-        function generateJoinCode() {
-            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-            let code = '';
-            for (let i = 0; i < 6; i++) {
-                code += chars.charAt(Math.floor(Math.random() * chars.length));
-            }
-            return code;
-        }
-
-        function shuffleArray(arr) {
-            const copy = [...arr];
-            for (let i = copy.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [copy[i], copy[j]] = [copy[j], copy[i]];
-            }
-            return copy;
-        }
-
-        function renderTrophyPips(wins, target) {
-            let html = '';
-            for (let i = 0; i < target; i++) {
-                html += i < wins
-                    ? `<span class="text-base sm:text-lg" title="Win">🏆</span>`
-                    : `<span class="inline-block w-3.5 h-3.5 rounded-full bg-slate-700 border border-white/15"></span>`;
-            }
-            return html;
-        }
-
-        // =========================================================================
-        // 5. CONFETTI ANIMATION FOR CHAMPION PODIUM
-        // =========================================================================
-        function startConfetti() {
-            stopConfetti();
-            const canvas = document.getElementById('confetti-canvas');
-            canvas.classList.remove('hidden');
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
-            const ctx = canvas.getContext('2d');
-
-            const colors = ['#fbbf24', '#10b981', '#ec4899', '#38bdf8', '#a855f7', '#ffffff'];
-            const pieces = Array.from({ length: 110 }, () => ({
-                x: Math.random() * canvas.width,
-                y: Math.random() * -canvas.height,
-                w: 7 + Math.random() * 6,
-                h: 4 + Math.random() * 5,
-                vx: (Math.random() - 0.5) * 2.5,
-                vy: 2.2 + Math.random() * 3.5,
-                rot: Math.random() * Math.PI * 2,
-                vrot: (Math.random() - 0.5) * 0.15,
-                color: colors[Math.floor(Math.random() * colors.length)]
-            }));
-
-            function frame() {
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
-                pieces.forEach((p) => {
-                    p.x += p.vx;
-                    p.y += p.vy;
-                    p.rot += p.vrot;
-                    if (p.y > canvas.height + 20) {
-                        p.y = -20;
-                        p.x = Math.random() * canvas.width;
-                    }
-                    ctx.save();
-                    ctx.translate(p.x, p.y);
-                    ctx.rotate(p.rot);
-                    ctx.fillStyle = p.color;
-                    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-                    ctx.restore();
-                });
-                state.confettiRafId = requestAnimationFrame(frame);
-            }
-            state.confettiRafId = requestAnimationFrame(frame);
-        }
-
-        function stopConfetti() {
-            if (state.confettiRafId) {
-                cancelAnimationFrame(state.confettiRafId);
-                state.confettiRafId = null;
-            }
-            const canvas = document.getElementById('confetti-canvas');
-            canvas.classList.add('hidden');
-        }
-
-        // =========================================================================
-        // 6. AUTHENTICATION
-        // =========================================================================
-        async function initAuth() {
-            if (!auth || !db) {
-                document.getElementById('connection-dot').className = 'w-2 h-2 rounded-full bg-rose-500';
-                document.getElementById('connection-text').textContent = 'Init Failed';
-                return;
-            }
-            try {
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
-                    state.user = cred.user;
-                } else {
-                    const cred = await signInAnonymously(auth);
-                    state.user = cred.user;
-                }
-                document.getElementById('connection-dot').className = 'w-2 h-2 rounded-full bg-emerald-400';
-                document.getElementById('connection-text').textContent = 'Live';
-
-                const params = new URLSearchParams(window.location.search);
-                const codeParam = params.get('code');
-                if (codeParam) {
-                    document.getElementById('input-join-code').value = codeParam.toUpperCase().slice(0, 6);
-                    showView('join');
-                    document.getElementById('input-player-name').focus();
-                }
-            } catch (err) {
-                console.error('Auth error:', err);
-                document.getElementById('connection-dot').className = 'w-2 h-2 rounded-full bg-rose-500';
-                document.getElementById('connection-text').textContent = 'Offline';
-                diagnoseFirebaseError(err, 'Authentication');
-            }
-        }
-
-        // =========================================================================
-        // 7. LOBBY CREATION, JOINING & SUBSCRIPTIONS
-        // =========================================================================
-        async function createHostLobby() {
-            if (!state.user) {
-                showToast('Still connecting to Firebase...', 'error');
-                return;
-            }
-
-            const code = generateJoinCode();
-            state.customItems = [];
-            renderCustomItemsList();
-
-            const gameDoc = {
-                code,
-                gameType: 'price_right',
-                hostId: state.user.uid,
-                status: 'lobby',
-                targetWins: state.targetWins,
-                bidTimeSec: state.bidTimeSec,
-                deck: [],
-                currentRoundIndex: 0,
-                roundResults: {},
-                championId: null,
-                phaseStartedAt: Date.now(),
-                createdAt: Date.now()
-            };
-
-            try {
-                await setDoc(getDocRef('games', code), gameDoc);
-                state.role = 'host';
-                state.gameCode = code;
-                subscribeToRoom(code);
-                renderLobbyQRCode(code);
-                showView('lobby');
-                showToast(`Room ${code} opened!`, 'success');
-            } catch (err) {
-                console.error('Create lobby error:', err);
-                diagnoseFirebaseError(err, 'Create Lobby');
-            }
-        }
-
-        async function joinGameAsPlayer(codeInput, playerName) {
-            if (!state.user) {
-                showToast('Still connecting to Firebase...', 'error');
-                return;
-            }
-            const code = codeInput.trim().toUpperCase();
-            const name = playerName.trim();
-            if (code.length < 4 || !name) {
-                showToast('Please enter a valid room code and screen name.', 'error');
-                return;
-            }
-
-            try {
-                const snap = await getDoc(getDocRef('games', code));
-                if (!snap.exists()) {
-                    showToast(`Room "${code}" not found.`, 'error');
-                    return;
-                }
-                const g = snap.data();
-                if (g.gameType && g.gameType !== 'price_right') {
-                    showToast('That code belongs to a different party game.', 'error');
-                    return;
-                }
-                if (g.status === 'finished') {
-                    showToast('This game has already finished.', 'error');
-                    return;
-                }
-
-                const playerDocId = `${code}_${state.user.uid}`;
-                const existing = await getDoc(getDocRef('players', playerDocId));
-                if (!existing.exists()) {
-                    await setDoc(getDocRef('players', playerDocId), {
-                        gameCode: code,
-                        userId: state.user.uid,
-                        name,
-                        wins: 0,
-                        exactHits: 0,
-                        bids: {},
-                        joinedAt: Date.now()
-                    });
-                } else {
-                    await updateDoc(getDocRef('players', playerDocId), { name });
-                }
-
-                state.role = 'player';
-                state.gameCode = code;
-                subscribeToRoom(code);
-                renderLobbyQRCode(code);
-                showToast(`Joined room ${code}!`, 'success');
-            } catch (err) {
-                console.error('Join error:', err);
-                diagnoseFirebaseError(err, 'Join Game');
-            }
-        }
-
-        function renderLobbyQRCode(code) {
-            const qrEl = document.getElementById('qrcode');
-            qrEl.innerHTML = '';
-            const url = `${window.location.origin}${window.location.pathname}?code=${code}`;
-            if (typeof QRCode !== 'undefined') {
-                new QRCode(qrEl, {
-                    text: url,
-                    width: 170,
-                    height: 170,
-                    colorDark: '#0f172a',
-                    colorLight: '#ffffff',
-                    correctLevel: QRCode.CorrectLevel.M
-                });
-            } else {
-                qrEl.innerHTML = `<div class="p-2 text-slate-800">Code: <strong>${escapeHtml(code)}</strong></div>`;
-            }
-        }
-
-        function subscribeToRoom(code) {
-            cleanupSubscriptions();
-            state.unsubGame = onSnapshot(
-                getDocRef('games', code),
-                (snap) => {
-                    if (!snap.exists()) {
-                        showToast('Game room closed.', 'info');
-                        leaveGame();
-                        return;
-                    }
-                    state.gameData = snap.data();
-                    syncUI();
-                },
-                (err) => {
-                    console.error('Game snapshot error:', err);
-                    diagnoseFirebaseError(err, 'Game Sync');
-                }
-            );
-
-            state.unsubPlayers = onSnapshot(
-                getCol('players'),
-                (snapshot) => {
-                    const list = [];
-                    snapshot.forEach((docSnap) => {
-                        const p = docSnap.data();
-                        if (p.gameCode === code) {
-                            list.push({ id: docSnap.id, ...p });
-                        }
-                    });
-                    list.sort((a, b) => (b.wins || 0) - (a.wins || 0) || (b.exactHits || 0) - (a.exactHits || 0));
-                    state.players = list;
-                    syncPlayersUI();
-                },
-                (err) => {
-                    console.error('Players snapshot error:', err);
-                }
-            );
-        }
-
-        function cleanupSubscriptions() {
-            if (state.unsubGame) { state.unsubGame(); state.unsubGame = null; }
-            if (state.unsubPlayers) { state.unsubPlayers(); state.unsubPlayers = null; }
-            stopTimerBar();
-        }
-
-        function stopTimerBar() {
-            if (state.timerRafId) {
-                cancelAnimationFrame(state.timerRafId);
-                state.timerRafId = null;
-            }
-        }
-
-        function leaveGame() {
-            cleanupSubscriptions();
-            stopConfetti();
-            state.gameCode = null;
-            state.gameData = null;
-            state.players = [];
-            state.role = null;
-            state.lastPhaseKey = null;
-            if (window.location.search) {
-                window.history.replaceState({}, '', window.location.pathname);
-            }
-            showView('home');
-        }
-
-        function getMyPlayer() {
-            if (!state.user) return null;
-            return state.players.find((p) => p.userId === state.user.uid) || null;
-        }
-
-        // =========================================================================
-        // 8. CUSTOM ITEMS DRAWER
-        // =========================================================================
-        function renderCustomItemsList() {
-            const listEl = document.getElementById('custom-items-list');
-            const badgeEl = document.getElementById('deck-summary-badge');
-            listEl.innerHTML = '';
-
-            const total = BUILTIN_ITEMS.length + state.customItems.length;
-            badgeEl.textContent = state.customItems.length > 0
-                ? `${BUILTIN_ITEMS.length} Built-in + ${state.customItems.length} Custom`
-                : `${total} Built-in Items`;
-
-            state.customItems.forEach((item, idx) => {
-                const pill = document.createElement('div');
-                pill.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-fuchsia-500/20 border border-fuchsia-400/35 text-xs font-semibold text-fuchsia-100';
-                pill.innerHTML = `
-                    <span>✨ ${escapeHtml(item.title)} (${formatUSD(item.price)})</span>
-                    <button type="button" data-remove-idx="${idx}" class="text-rose-300 hover:text-white font-bold">✕</button>
-                `;
-                listEl.appendChild(pill);
-            });
-        }
-
-        function addCustomItem() {
-            const nameEl = document.getElementById('custom-item-name');
-            const descEl = document.getElementById('custom-item-desc');
-            const priceEl = document.getElementById('custom-item-price');
-
-            const title = nameEl.value.trim();
-            const desc = descEl.value.trim() || 'Custom host showcase item!';
-            const price = Math.round(Number(priceEl.value));
-
-            if (!title || !price || price < 1) {
-                showToast('Enter an item name and a whole-dollar price ($1+).', 'error');
-                return;
-            }
-
-            state.customItems.push({
-                emoji: '✨',
-                title,
-                desc,
-                category: 'Custom Showcase',
-                price
-            });
-            nameEl.value = '';
-            descEl.value = '';
-            priceEl.value = '';
-            renderCustomItemsList();
-            showToast(`Added "${title}" to the deck!`, 'success');
-        }
-
-        // =========================================================================
-        // 9. HOST GAME FLOW & SCORING ("CLOSEST WITHOUT GOING OVER")
-        // =========================================================================
-        async function startGameFromLobby() {
-            if (state.role !== 'host' || !state.gameCode) return;
-            if (state.players.length === 0) {
-                showToast('Wait for at least 1 contestant to join!', 'error');
-                return;
-            }
-
-            // Prioritize custom items mixed near the front, followed by shuffled built-in items
-            const deck = [...shuffleArray(state.customItems), ...shuffleArray(BUILTIN_ITEMS)];
-
-            try {
-                for (const p of state.players) {
-                    await updateDoc(getDocRef('players', p.id), {
-                        wins: 0,
-                        exactHits: 0,
-                        bids: {}
-                    });
-                }
-
-                await updateDoc(getDocRef('games', state.gameCode), {
-                    status: 'bidding',
-                    targetWins: state.targetWins,
-                    bidTimeSec: state.bidTimeSec,
-                    deck,
-                    currentRoundIndex: 0,
-                    roundResults: {},
-                    championId: null,
-                    phaseStartedAt: Date.now()
-                });
-            } catch (err) {
-                console.error('Start game error:', err);
-                diagnoseFirebaseError(err, 'Start Game');
-            }
-        }
-
-        async function revealAndScoreRound() {
-            if (state.role !== 'host' || !state.gameCode || !state.gameData || state.revealingInProgress) return;
-            const rIdx = state.gameData.currentRoundIndex || 0;
-            const rKey = String(rIdx);
-            const item = state.gameData.deck?.[rIdx];
-            if (!item) return;
-
-            if (state.gameData.roundResults && state.gameData.roundResults[rKey]) {
-                await updateDoc(getDocRef('games', state.gameCode), {
-                    status: 'reveal',
-                    phaseStartedAt: Date.now()
-                });
-                return;
-            }
-
-            state.revealingInProgress = true;
-            stopTimerBar();
-
-            try {
-                const actualPrice = Number(item.price);
-                const validBids = [];
-
-                state.players.forEach((p) => {
-                    const b = p.bids?.[rKey];
-                    if (b && typeof b.amount === 'number' && b.amount <= actualPrice) {
-                        validBids.push({
-                            playerId: p.userId,
-                            docId: p.id,
-                            name: p.name,
-                            amount: b.amount,
-                            diff: actualPrice - b.amount,
-                            submittedAt: b.submittedAt || Number.MAX_SAFE_INTEGER,
-                            currentWins: p.wins || 0,
-                            currentExact: p.exactHits || 0
-                        });
-                    }
-                });
-
-                // Closest without going over (smallest diff), tiebreaker: fastest lock-in (smallest submittedAt)
-                validBids.sort((a, b) => a.diff - b.diff || a.submittedAt - b.submittedAt);
-
-                let winnerResult = {
-                    allBust: true,
-                    winnerId: null,
-                    winnerName: null,
-                    winningBid: null,
-                    isExact: false
-                };
-
-                let championId = null;
-                const targetWins = state.gameData.targetWins || 3;
-
-                if (validBids.length > 0) {
-                    const top = validBids[0];
-                    const isExact = top.amount === actualPrice;
-                    const newWins = top.currentWins + 1;
-
-                    winnerResult = {
-                        allBust: false,
-                        winnerId: top.playerId,
-                        winnerName: top.name,
-                        winningBid: top.amount,
-                        isExact
-                    };
-
-                    await updateDoc(getDocRef('players', top.docId), {
-                        wins: newWins,
-                        exactHits: top.currentExact + (isExact ? 1 : 0)
-                    });
-
-                    if (newWins >= targetWins) {
-                        championId = top.playerId;
-                    }
-                }
-
-                await updateDoc(getDocRef('games', state.gameCode), {
-                    status: 'reveal',
-                    [`roundResults.${rKey}`]: winnerResult,
-                    championId: championId || null,
-                    phaseStartedAt: Date.now()
-                });
-            } catch (err) {
-                console.error('Reveal error:', err);
-                diagnoseFirebaseError(err, 'Reveal Round');
-            } finally {
-                state.revealingInProgress = false;
-            }
-        }
-
-        async function advanceToNextRoundOrFinish() {
-            if (state.role !== 'host' || !state.gameCode || !state.gameData) return;
-
-            if (state.gameData.championId) {
-                await updateDoc(getDocRef('games', state.gameCode), {
-                    status: 'finished',
-                    phaseStartedAt: Date.now()
-                });
-                return;
-            }
-
-            const nextIdx = (state.gameData.currentRoundIndex || 0) + 1;
-            let deck = state.gameData.deck || [];
-            if (nextIdx >= deck.length) {
-                deck = [...deck, ...shuffleArray(BUILTIN_ITEMS)];
-            }
-
-            await updateDoc(getDocRef('games', state.gameCode), {
-                status: 'bidding',
-                deck,
-                currentRoundIndex: nextIdx,
-                phaseStartedAt: Date.now()
-            });
-        }
-
-        // =========================================================================
-        // 10. PLAYER BID SUBMISSION
-        // =========================================================================
-        async function submitPlayerBid(rawVal) {
-            const myPlayer = getMyPlayer();
-            if (!myPlayer || !state.gameCode || !state.gameData) return;
-            const amount = Math.floor(Number(rawVal));
-            if (!Number.isFinite(amount) || amount < 1) {
-                showToast('Enter a valid whole-dollar bid ($1 or more).', 'error');
-                return;
-            }
-
-            const rKey = String(state.gameData.currentRoundIndex || 0);
-            try {
-                await updateDoc(getDocRef('players', myPlayer.id), {
-                    [`bids.${rKey}`]: {
-                        amount,
-                        submittedAt: Date.now()
-                    }
-                });
-                document.getElementById('input-bid-amount').value = '';
-                showToast(`Bid of ${formatUSD(amount)} locked in!`, 'success');
-            } catch (err) {
-                console.error('Submit bid error:', err);
-                diagnoseFirebaseError(err, 'Submit Bid');
-            }
-        }
-
-        // =========================================================================
-        // 11. UI SYNCHRONIZATION & TIMERS
-        // =========================================================================
-        function startBidTimerBar(durationSec) {
-            stopTimerBar();
-            const barEl = document.getElementById('bid-timer-bar');
-            const textEl = document.getElementById('bid-timer-text');
-            const totalMs = durationSec * 1000;
-            const start = state.localPhaseStart;
-
-            function tick() {
-                const elapsed = Date.now() - start;
-                const remaining = Math.max(0, totalMs - elapsed);
-                const pct = (remaining / totalMs) * 100;
-                barEl.style.width = `${pct}%`;
-                textEl.textContent = `${Math.ceil(remaining / 1000)}s`;
-
-                if (remaining > 0 && state.gameData?.status === 'bidding') {
-                    state.timerRafId = requestAnimationFrame(tick);
-                } else {
-                    state.timerRafId = null;
-                    if (state.role === 'host' && state.gameData?.status === 'bidding') {
-                        revealAndScoreRound();
-                    }
-                }
-            }
-            state.timerRafId = requestAnimationFrame(tick);
-        }
-
-        function syncUI() {
-            const g = state.gameData;
-            if (!g) return;
-
-            const isHost = state.role === 'host';
-            const rIdx = g.currentRoundIndex || 0;
-            const phaseKey = `${g.status}_${rIdx}_${g.phaseStartedAt}`;
-            const isNewPhase = phaseKey !== state.lastPhaseKey;
-
-            if (isNewPhase) {
-                state.lastPhaseKey = phaseKey;
-                state.localPhaseStart = Date.now();
-                stopTimerBar();
-            }
-
-            if (g.status === 'lobby') {
-                document.getElementById('lobby-join-code').textContent = g.code;
-                document.getElementById('host-lobby-controls').classList.toggle('hidden', !isHost);
-                document.getElementById('host-settings-panel').classList.toggle('hidden', !isHost);
-                document.getElementById('player-lobby-status').classList.toggle('hidden', isHost);
-                showView('lobby');
-                syncPlayersUI();
-                return;
-            }
-
-            if (g.status === 'bidding' || g.status === 'reveal') {
-                showView('gameplay');
-                const item = g.deck?.[rIdx] || { emoji: '📦', title: 'Mystery Item', desc: '', category: 'Showcase', price: 0 };
-                const isReveal = g.status === 'reveal';
-
-                document.getElementById('hud-round-badge').textContent = `Round ${rIdx + 1}`;
-                document.getElementById('hud-target-wins').textContent = `First to ${g.targetWins || 3} Wins`;
-
-                document.getElementById('item-category-pill').textContent = item.category || 'Showcase';
-                document.getElementById('item-emoji').textContent = item.emoji || '📦';
-                document.getElementById('item-title').textContent = item.title;
-                document.getElementById('item-description').textContent = item.desc || '';
-
-                document.getElementById('bid-timer-wrapper').classList.toggle('hidden', isReveal);
-                document.getElementById('actual-price-box').classList.toggle('hidden', !isReveal);
-                document.getElementById('actual-price-value').textContent = formatUSD(item.price);
-
-                document.getElementById('player-bid-panel').classList.toggle('hidden', isHost || isReveal);
-                document.getElementById('host-bid-panel').classList.toggle('hidden', !isHost || isReveal);
-                document.getElementById('reveal-panel').classList.toggle('hidden', !isReveal);
-                document.getElementById('host-reveal-controls').classList.toggle('hidden', !isHost || !isReveal);
-
-                if (isNewPhase && g.status === 'bidding') {
-                    const inputEl = document.getElementById('input-bid-amount');
-                    inputEl.value = '';
-                    startBidTimerBar(g.bidTimeSec || 25);
-                }
-
-                if (isReveal) {
-                    const nextBtn = document.getElementById('btn-next-round');
-                    nextBtn.textContent = g.championId ? 'Crown the Champion! 🏆' : 'Next Item →';
-                }
-
-                syncPlayersUI();
-                return;
-            }
-
-            if (g.status === 'finished') {
-                stopTimerBar();
-                showView('finished');
-                renderChampionPodium();
-                startConfetti();
-            }
-        }
-
-        function syncPlayersUI() {
-            const g = state.gameData;
-            if (!g) return;
-
-            const isHost = state.role === 'host';
-            const myPlayer = getMyPlayer();
-            const rIdx = g.currentRoundIndex || 0;
-            const rKey = String(rIdx);
-            const targetWins = g.targetWins || 3;
-
-            // Lobby players
-            document.getElementById('lobby-player-count').textContent = state.players.length;
-            const lobbyGrid = document.getElementById('lobby-players-grid');
-            lobbyGrid.innerHTML = '';
-            if (state.players.length === 0) {
-                lobbyGrid.innerHTML = `<p class="text-sm text-slate-400">Waiting for contestants to scan the QR code or enter the code...</p>`;
-            } else {
-                state.players.forEach((p) => {
-                    const pill = document.createElement('div');
-                    pill.className = 'px-4 py-2 rounded-full bg-amber-500/20 border border-amber-400/35 text-white font-semibold text-sm flex items-center gap-2 animate-pop';
-                    pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span>${escapeHtml(p.name)}`;
-                    lobbyGrid.appendChild(pill);
-                });
-            }
-
-            // Bidding Phase status
-            if (g.status === 'bidding') {
-                const lockedPlayers = state.players.filter((p) => p.bids && p.bids[rKey]);
-                document.getElementById('hud-locked-count').textContent = `${lockedPlayers.length} / ${state.players.length} Locked In`;
-
-                if (isHost) {
-                    const pillsEl = document.getElementById('host-bid-status-pills');
-                    pillsEl.innerHTML = '';
-                    state.players.forEach((p) => {
-                        const locked = Boolean(p.bids && p.bids[rKey]);
-                        const pill = document.createElement('span');
-                        pill.className = `px-3 py-1.5 rounded-xl text-xs font-bold border ${locked ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200' : 'bg-slate-800/80 border-white/10 text-slate-400'}`;
-                        pill.textContent = `${locked ? '🔒 ' : '⏳ '}${p.name}`;
-                        pillsEl.appendChild(pill);
-                    });
-
-                    if (state.players.length > 0 && lockedPlayers.length >= state.players.length) {
-                        revealAndScoreRound();
-                    }
-                } else if (myPlayer) {
-                    const myBid = myPlayer.bids?.[rKey];
-                    document.getElementById('form-submit-bid').classList.toggle('hidden', Boolean(myBid));
-                    document.getElementById('player-bid-locked-msg').classList.toggle('hidden', !myBid);
-                    if (myBid) {
-                        document.getElementById('locked-bid-display').textContent = formatUSD(myBid.amount);
-                    }
-                }
-                return;
-            }
-
-            // Reveal Phase
-            if (g.status === 'reveal') {
-                const item = g.deck?.[rIdx];
-                const actualPrice = Number(item?.price || 0);
-                const result = g.roundResults?.[rKey];
-
-                // Round Result Banner
-                const banner = document.getElementById('round-result-banner');
-                if (!result || result.allBust) {
-                    banner.className = 'rounded-3xl p-5 text-center border bg-rose-500/20 border-rose-400/50 text-rose-100 animate-pop';
-                    banner.innerHTML = `
-                        <p class="font-display text-2xl sm:text-3xl font-black text-rose-200">💥 ALL BUST!</p>
-                        <p class="text-sm text-rose-100/90 mt-1">Everyone went over ${formatUSD(actualPrice)} — no point awarded this round.</p>
-                    `;
-                } else {
-                    banner.className = 'rounded-3xl p-5 text-center border bg-emerald-500/20 border-emerald-400/60 text-emerald-100 animate-pop';
-                    banner.innerHTML = `
-                        <div class="flex flex-wrap items-center justify-center gap-2">
-                            <span class="font-display text-2xl sm:text-3xl font-black text-white">🏆 ${escapeHtml(result.winnerName)} Wins the Round!</span>
-                            ${result.isExact ? `<span class="px-3 py-1 rounded-full bg-amber-400 text-slate-950 font-display font-black text-xs uppercase tracking-wider">🎯 EXACT PRICE!</span>` : ''}
-                        </div>
-                        <p class="text-sm text-emerald-200 mt-1">Winning Bid: <strong>${formatUSD(result.winningBid)}</strong> (${formatUSD(actualPrice - result.winningBid)} under)</p>
-                    `;
-                }
-
-                // Sorted Bids List (valid bids closest-first, then bust bids, then no-bid)
-                const bidsList = document.getElementById('reveal-bids-list');
-                bidsList.innerHTML = '';
-
-                const rows = state.players.map((p) => {
-                    const b = p.bids?.[rKey];
-                    if (!b) return { p, hasBid: false, isBust: false, amount: null, diff: Infinity, submittedAt: Infinity };
-                    const isBust = b.amount > actualPrice;
-                    return {
-                        p,
-                        hasBid: true,
-                        isBust,
-                        amount: b.amount,
-                        diff: isBust ? b.amount - actualPrice : actualPrice - b.amount,
-                        submittedAt: b.submittedAt || Infinity
-                    };
-                });
-
-                rows.sort((a, b) => {
-                    if (a.hasBid && !a.isBust && (!b.hasBid || b.isBust)) return -1;
-                    if (b.hasBid && !b.isBust && (!a.hasBid || a.isBust)) return 1;
-                    if (a.hasBid && !b.hasBid) return -1;
-                    if (b.hasBid && !a.hasBid) return 1;
-                    return a.diff - b.diff || a.submittedAt - b.submittedAt;
-                });
-
-                rows.forEach((r) => {
-                    const isWinner = result && !result.allBust && result.winnerId === r.p.userId;
-                    const isExact = r.hasBid && r.amount === actualPrice;
-                    const rowEl = document.createElement('div');
-                    let styleCls = 'bg-slate-900/75 border-white/10';
-                    if (isWinner) styleCls = 'bg-emerald-500/20 border-emerald-400 ring-1 ring-emerald-400';
-                    else if (r.isBust) styleCls = 'bg-rose-950/50 border-rose-500/35';
-
-                    rowEl.className = `flex items-center justify-between gap-3 px-4 py-3 rounded-2xl border ${styleCls}`;
-                    let statusTag = '';
-                    if (!r.hasBid) {
-                        statusTag = `<span class="text-xs font-bold text-slate-500 uppercase">No Bid</span>`;
-                    } else if (r.isBust) {
-                        statusTag = `<span class="px-2.5 py-0.5 rounded-lg bg-rose-500/30 text-rose-200 text-xs font-black uppercase">OVER (BUST)</span>`;
-                    } else if (isExact) {
-                        statusTag = `<span class="px-2.5 py-0.5 rounded-lg bg-amber-400 text-slate-950 text-xs font-black uppercase">🎯 EXACT</span>`;
-                    } else if (isWinner) {
-                        statusTag = `<span class="px-2.5 py-0.5 rounded-lg bg-emerald-500/35 text-emerald-100 text-xs font-black uppercase">WINNER</span>`;
-                    } else {
-                        statusTag = `<span class="text-xs font-semibold text-slate-400">-${formatUSD(r.diff)}</span>`;
-                    }
-
-                    rowEl.innerHTML = `
-                        <div class="flex items-center gap-2.5 min-w-0">
-                            <span class="font-bold text-white truncate">${escapeHtml(r.p.name)}</span>
-                            ${statusTag}
-                        </div>
-                        <span class="font-display font-black text-lg shrink-0 ${r.isBust ? 'text-rose-400 line-through' : 'text-amber-300'}">
-                            ${r.hasBid ? formatUSD(r.amount) : '—'}
-                        </span>
-                    `;
-                    bidsList.appendChild(rowEl);
-                });
-
-                // Scoreboard with Trophy Pips
-                const sbEl = document.getElementById('reveal-scoreboard-list');
-                sbEl.innerHTML = '';
-                state.players.forEach((p, idx) => {
-                    const wins = p.wins || 0;
-                    const row = document.createElement('div');
-                    row.className = 'flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-slate-900/75 border border-white/10';
-                    row.innerHTML = `
-                        <div class="flex items-center gap-3 min-w-0">
-                            <span class="font-display font-black text-slate-400 w-6">#${idx + 1}</span>
-                            <span class="font-bold text-white truncate">${escapeHtml(p.name)}</span>
-                        </div>
-                        <div class="flex items-center gap-2 shrink-0">
-                            <div class="flex items-center gap-1">${renderTrophyPips(wins, targetWins)}</div>
-                            <span class="text-xs font-bold text-slate-400 ml-1">${wins}/${targetWins}</span>
-                        </div>
-                    `;
-                    sbEl.appendChild(row);
-                });
-            }
-
-            if (g.status === 'finished') {
-                renderChampionPodium();
-            }
-        }
-
-        function renderChampionPodium() {
-            const g = state.gameData;
-            const targetWins = g?.targetWins || 3;
-            const champ = state.players[0];
-
-            document.getElementById('champion-banner-name').textContent = champ
-                ? `🏆 ${champ.name} Wins!`
-                : '🏆 Game Over!';
-            document.getElementById('champion-subtitle').textContent = champ
-                ? `First to ${targetWins} round wins in Bid Blitz!`
-                : '';
-
-            const podium = document.getElementById('podium-container');
-            const list = document.getElementById('final-standings-list');
-            podium.innerHTML = '';
-            list.innerHTML = '';
-
-            const top3 = [state.players[1], state.players[0], state.players[2]];
-            const styles = [
-                { rank: '2nd', height: 'h-32 sm:h-40', bg: 'from-slate-400 to-slate-600', medal: '🥈' },
-                { rank: '1st', height: 'h-44 sm:h-52', bg: 'from-amber-300 to-amber-500', medal: '🥇' },
-                { rank: '3rd', height: 'h-24 sm:h-32', bg: 'from-amber-700 to-orange-800', medal: '🥉' }
-            ];
-
-            top3.forEach((p, idx) => {
-                const st = styles[idx];
-                const col = document.createElement('div');
-                col.className = 'flex flex-col items-center justify-end space-y-2 animate-pop';
-                col.innerHTML = `
-                    <div class="text-center">
-                        <div class="text-2xl sm:text-3xl">${st.medal}</div>
-                        <div class="font-display font-bold text-white text-sm sm:text-base truncate max-w-[110px]">${p ? escapeHtml(p.name) : '—'}</div>
-                        <div class="text-xs font-bold text-amber-300">${p ? `${p.wins || 0} win${(p.wins || 0) === 1 ? '' : 's'}` : ''}</div>
-                    </div>
-                    <div class="w-full ${st.height} rounded-t-2xl bg-gradient-to-b ${st.bg} flex items-start justify-center pt-3 shadow-xl">
-                        <span class="font-display font-black text-slate-950/80 text-xl sm:text-2xl">${st.rank}</span>
-                    </div>
-                `;
-                podium.appendChild(col);
-            });
-
-            state.players.forEach((p, idx) => {
-                const wins = p.wins || 0;
-                const row = document.createElement('div');
-                row.className = 'flex items-center justify-between px-4 py-2.5 rounded-xl bg-slate-900/70 border border-white/10';
-                row.innerHTML = `
-                    <div class="flex items-center gap-3 min-w-0">
-                        <span class="font-display font-bold text-slate-400 w-6">#${idx + 1}</span>
-                        <span class="font-semibold text-white truncate">${escapeHtml(p.name)}</span>
-                    </div>
-                    <div class="flex items-center gap-2 shrink-0">
-                        <div class="flex items-center gap-1">${renderTrophyPips(wins, targetWins)}</div>
-                        <span class="font-display font-extrabold text-amber-300 text-sm">${wins}/${targetWins}</span>
-                    </div>
-                `;
-                list.appendChild(row);
-            });
-        }
-
-        // =========================================================================
-        // 12. EVENT BINDINGS (ZERO INLINE ONCLICK)
-        // =========================================================================
-        function bindEvents() {
-            document.getElementById('error-banner-close').addEventListener('click', hideErrorBanner);
-
-            document.getElementById('nav-home-btn').addEventListener('click', () => {
-                if (state.gameCode) {
-                    showConfirmModal('Leave Game?', 'Return to the home screen?', leaveGame);
-                } else {
-                    showView('home');
-                }
-            });
-
-            document.getElementById('header-leave-btn').addEventListener('click', () => {
-                showConfirmModal('Leave Game?', 'Return to the home screen?', leaveGame);
-            });
-
-            document.getElementById('btn-go-join').addEventListener('click', () => {
-                showView('join');
-                document.getElementById('input-join-code').focus();
-            });
-            document.getElementById('btn-join-back').addEventListener('click', () => showView('home'));
-            document.getElementById('btn-go-host').addEventListener('click', createHostLobby);
-
-            document.getElementById('form-join-game').addEventListener('submit', (e) => {
-                e.preventDefault();
-                joinGameAsPlayer(
-                    document.getElementById('input-join-code').value,
-                    document.getElementById('input-player-name').value
-                );
-            });
-
-            document.getElementById('btn-copy-link').addEventListener('click', () => {
-                if (!state.gameCode) return;
-                const url = `${window.location.origin}${window.location.pathname}?code=${state.gameCode}`;
-                copyTextToClipboard(url, 'Join link copied!');
-            });
-
-            // Host Settings: Wins to Win
-            document.getElementById('setting-wins-group').addEventListener('click', (e) => {
-                const btn = e.target.closest('button[data-wins]');
-                if (!btn) return;
-                state.targetWins = Number(btn.dataset.wins);
-                document.querySelectorAll('.wins-opt-btn').forEach((b) => {
-                    const active = Number(b.dataset.wins) === state.targetWins;
-                    b.className = `wins-opt-btn py-2 rounded-xl border font-bold text-sm transition ${active ? 'border-amber-400 bg-amber-500/25 text-white' : 'border-white/15 bg-slate-800/80 text-slate-300'}`;
-                });
-            });
-
-            // Host Settings: Bid Timer
-            document.getElementById('setting-timer-group').addEventListener('click', (e) => {
-                const btn = e.target.closest('button[data-timer]');
-                if (!btn) return;
-                state.bidTimeSec = Number(btn.dataset.timer);
-                document.querySelectorAll('.timer-opt-btn').forEach((b) => {
-                    const active = Number(b.dataset.timer) === state.bidTimeSec;
-                    b.className = `timer-opt-btn py-2 rounded-xl border font-bold text-sm transition ${active ? 'border-emerald-400 bg-emerald-500/25 text-white' : 'border-white/15 bg-slate-800/80 text-slate-300'}`;
-                });
-            });
-
-            // Custom Items Drawer Toggle & Add/Remove
-            document.getElementById('btn-toggle-custom-drawer').addEventListener('click', () => {
-                const drawer = document.getElementById('custom-items-drawer');
-                const isHidden = drawer.classList.toggle('hidden');
-                document.getElementById('custom-drawer-arrow').textContent = isHidden ? '▼ Show' : '▲ Hide';
-            });
-
-            document.getElementById('btn-add-custom-item').addEventListener('click', addCustomItem);
-
-            document.getElementById('custom-items-list').addEventListener('click', (e) => {
-                const btn = e.target.closest('button[data-remove-idx]');
-                if (!btn) return;
-                const idx = Number(btn.dataset.removeIdx);
-                state.customItems.splice(idx, 1);
-                renderCustomItemsList();
-            });
-
-            // Start Game, Force Reveal, Next Round
-            document.getElementById('btn-start-game').addEventListener('click', startGameFromLobby);
-            document.getElementById('btn-force-reveal').addEventListener('click', revealAndScoreRound);
-            document.getElementById('btn-next-round').addEventListener('click', advanceToNextRoundOrFinish);
-
-            // Player Bid Submit
-            document.getElementById('form-submit-bid').addEventListener('submit', (e) => {
-                e.preventDefault();
-                submitPlayerBid(document.getElementById('input-bid-amount').value);
-            });
-
-            // Podium Actions
-            document.getElementById('btn-play-again').addEventListener('click', () => {
-                if (state.role === 'host') {
-                    startGameFromLobby();
-                } else {
-                    leaveGame();
-                }
-            });
-            document.getElementById('btn-end-home').addEventListener('click', leaveGame);
-        }
-
-        // Boot
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', () => {
-                bindEvents();
-                initAuth();
-            });
+        const gData = gameSnap.data();
+
+        const playerRef = doc(db, "players", `${code}_${user.uid}`);
+        const existingPlayer = await getDoc(playerRef);
+        if (!existingPlayer.exists()) {
+          await setDoc(playerRef, {
+            gameCode: code,
+            uid: user.uid,
+            name: playerName,
+            wins: 0,
+            exactHits: 0,
+            joinedAt: Date.now()
+          });
         } else {
-            bindEvents();
-            initAuth();
+          await updateDoc(playerRef, { name: playerName });
         }
-    </script>
 
-    <!-- Shared Floating Games Launcher -->
-    <script src="games-menu.js"></script>
+        // If joining mid-game, append to baseOrder for future rounds
+        if (gData.status !== "lobby" && Array.isArray(gData.baseOrder) && !gData.baseOrder.includes(user.uid)) {
+          await updateDoc(doc(db, "games", code), {
+            baseOrder: [...gData.baseOrder, user.uid]
+          });
+        }
+
+        enterRoom(code);
+      } catch (err) {
+        showError(`Could not join game: ${err.message}`);
+      } finally {
+        $("btn-join-game").disabled = false;
+      }
+    });
+
+    // Subscribe to Room & Players
+    function enterRoom(code) {
+      cleanupListeners();
+      currentGameCode = code;
+      $("header-code").textContent = code;
+
+      unsubGame = onSnapshot(doc(db, "games", code), (snap) => {
+        if (!snap.exists()) {
+          showToast("Game room was closed.");
+          leaveRoom();
+          return;
+        }
+        currentGame = snap.data();
+        renderState();
+      }, (err) => {
+        showError(`Sync error: ${err.message}`);
+      });
+
+      const pq = query(collection(db, "players"), where("gameCode", "==", code));
+      unsubPlayers = onSnapshot(pq, (snap) => {
+        playersList = snap.docs
+          .map((d) => d.data())
+          .sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
+        renderState();
+      });
+    }
+
+    function cleanupListeners() {
+      if (unsubGame) { unsubGame(); unsubGame = null; }
+      if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
+      clearInterval(timerInterval);
+      timerInterval = null;
+      stopConfetti();
+    }
+
+    function leaveRoom() {
+      cleanupListeners();
+      currentGameCode = null;
+      currentGame = null;
+      playersList = [];
+      lastTurnKey = "";
+      autoSkipTriggeredFor = "";
+      showView("view-home");
+    }
+
+    $("btn-leave-top").addEventListener("click", leaveRoom);
+    $("btn-back-home").addEventListener("click", leaveRoom);
+
+    // Copy Join Link
+    $("btn-copy-link").addEventListener("click", async () => {
+      const shareUrl = `${window.location.origin}${window.location.pathname}?code=${currentGameCode}`;
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        showToast("Join link copied!");
+      } catch {
+        showToast(`Room code: ${currentGameCode}`);
+      }
+    });
+
+    // Update Settings in Lobby
+    $("setting-target-wins").addEventListener("change", () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      updateDoc(doc(db, "games", currentGameCode), { targetWins: Number($("setting-target-wins").value) });
+    });
+
+    $("setting-turn-seconds").addEventListener("change", () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      updateDoc(doc(db, "games", currentGameCode), { turnSeconds: Number($("setting-turn-seconds").value) });
+    });
+
+    // Start Game (Host)
+    $("btn-start-game").addEventListener("click", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      if (playersList.length < 1) {
+        showToast("Need at least 1 player to start.");
+        return;
+      }
+
+      const targetWins = Number($("setting-target-wins").value) || 3;
+      const turnSeconds = Number($("setting-turn-seconds").value) || 20;
+
+      // Shuffle players ONCE for baseOrder; every subsequent round rotates by 1
+      const baseOrder = shuffle(playersList.map((p) => p.uid));
+      const fullDeck = shuffle([...customItems, ...BUILTIN_ITEMS]);
+      const firstItem = fullDeck[0];
+      const roundOrder = getRotatedOrder(baseOrder, 0);
+
+      $("btn-start-game").disabled = true;
+      try {
+        await updateDoc(doc(db, "games", currentGameCode), {
+          status: "bidding",
+          targetWins,
+          turnSeconds,
+          roundNumber: 1,
+          baseOrder,
+          turnOrder: roundOrder,
+          turnIndex: 0,
+          turnEndsAt: Date.now() + turnSeconds * 1000,
+          bids: {},
+          deck: fullDeck,
+          deckCursor: 1,
+          currentItem: firstItem,
+          lastRoundResult: null
+        });
+      } catch (err) {
+        showError(`Could not start game: ${err.message}`);
+      } finally {
+        $("btn-start-game").disabled = false;
+      }
+    });
+
+    // Bidding Logic
+    function getExistingNumericBids() {
+      if (!currentGame?.bids) return [];
+      return Object.values(currentGame.bids).filter((v) => typeof v === "number");
+    }
+
+    async function submitBidAmount(amount) {
+      if (!currentGame || currentGame.status !== "bidding") return;
+      const activeUid = currentGame.turnOrder[currentGame.turnIndex];
+      if (activeUid !== currentUser?.uid) return;
+
+      const errEl = $("bid-inline-error");
+      errEl.classList.add("hidden");
+
+      const intBid = Math.round(Number(amount));
+      if (!Number.isFinite(intBid) || intBid < 1) {
+        errEl.textContent = "Please enter a whole dollar amount of $1 or more.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      const taken = getExistingNumericBids();
+      if (taken.includes(intBid)) {
+        errEl.textContent = `${formatMoney(intBid)} was already bid this round! Pick a different amount.`;
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      $("btn-submit-bid").disabled = true;
+      try {
+        await advanceTurnWithBid(activeUid, intBid);
+        $("bid-input").value = "";
+      } catch (err) {
+        showError(`Could not submit bid: ${err.message}`);
+      } finally {
+        $("btn-submit-bid").disabled = false;
+      }
+    }
+
+    async function advanceTurnWithBid(bidderUid, bidValue) {
+      const updatedBids = { ...(currentGame.bids || {}), [bidderUid]: bidValue };
+      const nextIndex = currentGame.turnIndex + 1;
+
+      if (nextIndex < currentGame.turnOrder.length) {
+        await updateDoc(doc(db, "games", currentGameCode), {
+          bids: updatedBids,
+          turnIndex: nextIndex,
+          turnEndsAt: Date.now() + (currentGame.turnSeconds || 20) * 1000
+        });
+      } else {
+        // Last bidder finished -> evaluate round & reveal
+        await evaluateAndRevealRound(updatedBids);
+      }
+    }
+
+    async function evaluateAndRevealRound(finalBids) {
+      const actual = currentGame.currentItem.price;
+      let bestUid = null;
+      let bestBid = -1;
+
+      for (const uid of currentGame.turnOrder) {
+        const val = finalBids[uid];
+        if (typeof val === "number" && val <= actual && val > bestBid) {
+          bestBid = val;
+          bestUid = uid;
+        }
+      }
+
+      const isExact = bestUid !== null && bestBid === actual;
+      let championUid = null;
+
+      if (bestUid) {
+        const winnerPlayer = playersList.find((p) => p.uid === bestUid);
+        const newWins = (winnerPlayer?.wins || 0) + 1;
+        const newExact = (winnerPlayer?.exactHits || 0) + (isExact ? 1 : 0);
+
+        await updateDoc(doc(db, "players", `${currentGameCode}_${bestUid}`), {
+          wins: newWins,
+          exactHits: newExact
+        });
+
+        if (newWins >= (currentGame.targetWins || 3)) {
+          championUid = bestUid;
+        }
+      }
+
+      await updateDoc(doc(db, "games", currentGameCode), {
+        bids: finalBids,
+        status: "reveal",
+        turnEndsAt: 0,
+        lastRoundResult: {
+          winnerUid: bestUid,
+          winningBid: bestBid,
+          actualPrice: actual,
+          isExact,
+          championUid
+        }
+      });
+    }
+
+    $("btn-submit-bid").addEventListener("click", () => submitBidAmount($("bid-input").value));
+    $("bid-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") submitBidAmount($("bid-input").value);
+    });
+
+    $("btn-quick-one").addEventListener("click", () => submitBidAmount(1));
+    $("btn-quick-plus-one").addEventListener("click", () => {
+      const taken = getExistingNumericBids();
+      const maxBid = taken.length ? Math.max(...taken) : 0;
+      submitBidAmount(maxBid + 1);
+    });
+
+    // Host Skip Turn
+    $("btn-host-skip").addEventListener("click", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "bidding") return;
+      const activeUid = currentGame.turnOrder[currentGame.turnIndex];
+      await advanceTurnWithBid(activeUid, "SKIPPED");
+    });
+
+    // Next Round or Finish (Host)
+    $("btn-next-round").addEventListener("click", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      const res = currentGame.lastRoundResult;
+
+      if (res?.championUid) {
+        await updateDoc(doc(db, "games", currentGameCode), { status: "finished" });
+        return;
+      }
+
+      let deck = currentGame.deck || [];
+      let cursor = currentGame.deckCursor || 0;
+      if (cursor >= deck.length) {
+        deck = shuffle([...customItems, ...BUILTIN_ITEMS]);
+        cursor = 0;
+      }
+
+      const nextRoundNumber = (currentGame.roundNumber || 1) + 1;
+      const nextOrder = getRotatedOrder(currentGame.baseOrder, nextRoundNumber - 1);
+
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "bidding",
+        roundNumber: nextRoundNumber,
+        turnOrder: nextOrder,
+        turnIndex: 0,
+        turnEndsAt: Date.now() + (currentGame.turnSeconds || 20) * 1000,
+        bids: {},
+        currentItem: deck[cursor],
+        deck,
+        deckCursor: cursor + 1,
+        lastRoundResult: null
+      });
+    });
+
+    // Play Again (Same Room, Host)
+    $("btn-play-again").addEventListener("click", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      for (const p of playersList) {
+        await updateDoc(doc(db, "players", `${currentGameCode}_${p.uid}`), {
+          wins: 0,
+          exactHits: 0
+        });
+      }
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "lobby",
+        roundNumber: 0,
+        bids: {},
+        lastRoundResult: null
+      });
+    });
+
+    // Render Everything
+    function renderState() {
+      if (!currentGame) return;
+      const isHost = currentGame.hostId === currentUser?.uid;
+      const playerMap = Object.fromEntries(playersList.map((p) => [p.uid, p]));
+
+      // ---- LOBBY ----
+      if (currentGame.status === "lobby") {
+        stopConfetti();
+        showView("view-lobby");
+        $("lobby-code").textContent = currentGame.code;
+
+        const joinUrl = `${window.location.origin}${window.location.pathname}?code=${currentGame.code}`;
+        const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(joinUrl)}`;
+        if ($("lobby-qr").src !== qrSrc) $("lobby-qr").src = qrSrc;
+
+        $("lobby-player-count").textContent = playersList.length;
+        $("lobby-rules-summary").textContent = `First to ${currentGame.targetWins || 3} wins • ${currentGame.turnSeconds || 20}s per turn`;
+
+        $("lobby-players").innerHTML = playersList.map((p) => `
+          <span class="chip ${p.uid === currentGame.hostId ? "host" : ""}">
+            ${p.uid === currentGame.hostId ? "👑" : "🎟️"} ${escapeHtml(p.name)}
+          </span>
+        `).join("");
+
+        $("host-lobby-controls").classList.toggle("hidden", !isHost);
+        $("guest-lobby-wait").classList.toggle("hidden", isHost);
+        if (isHost) {
+          $("setting-target-wins").value = String(currentGame.targetWins || 3);
+          $("setting-turn-seconds").value = String(currentGame.turnSeconds || 20);
+        }
+        return;
+      }
+
+      // ---- BIDDING ----
+      if (currentGame.status === "bidding") {
+        showView("view-bidding");
+        const item = currentGame.currentItem || {};
+        $("round-badge").textContent = `Round ${currentGame.roundNumber}`;
+        $("goal-badge").textContent = `First to ${currentGame.targetWins || 3} 🏆`;
+        $("bid-item-emoji").textContent = item.emoji || "📦";
+        $("bid-item-cat").textContent = item.cat || "Item";
+        $("bid-item-name").textContent = item.name || "";
+        $("bid-item-desc").textContent = item.desc || "";
+
+        const activeUid = currentGame.turnOrder[currentGame.turnIndex];
+        const activePlayer = playerMap[activeUid];
+        const isMyTurn = activeUid === currentUser?.uid;
+
+        $("turn-banner-text").textContent = isMyTurn
+          ? "🎯 YOUR TURN TO BID!"
+          : `⏳ ${activePlayer?.name || "Player"} is bidding...`;
+
+        // Render Contestants' Row
+        const bids = currentGame.bids || {};
+        $("bidding-row").innerHTML = currentGame.turnOrder.map((uid, idx) => {
+          const p = playerMap[uid] || { name: "Player", wins: 0 };
+          const bidVal = bids[uid];
+          const isTurn = idx === currentGame.turnIndex;
+          const pips = "🏆".repeat(p.wins || 0) || "—";
+
+          let bidHtml = `<div class="slot-bid waiting">${isTurn ? "Bidding..." : "Up Next"}</div>`;
+          if (typeof bidVal === "number") {
+            bidHtml = `<div class="slot-bid">${formatMoney(bidVal)}</div>`;
+          } else if (bidVal === "SKIPPED") {
+            bidHtml = `<div class="slot-bid skipped">Skipped</div>`;
+          }
+
+          return `
+            <div class="podium-slot ${isTurn ? "active-turn" : ""}">
+              <span class="slot-order">#${idx + 1}</span>
+              <div class="slot-name">${escapeHtml(p.name)}</div>
+              <div class="slot-wins">${pips}</div>
+              ${bidHtml}
+              ${isTurn ? '<span class="tag tag-turn">Bidding Now</span>' : ""}
+            </div>
+          `;
+        }).join("");
+
+        // Show/hide turn controls
+        $("my-turn-panel").classList.toggle("hidden", !isMyTurn);
+        $("waiting-turn-panel").classList.toggle("hidden", isMyTurn);
+
+        if (isMyTurn) {
+          const taken = getExistingNumericBids();
+          const maxBid = taken.length ? Math.max(...taken) : 0;
+          $("btn-quick-one").disabled = taken.includes(1);
+          $("btn-quick-plus-one").textContent = maxBid > 0
+            ? `🔥 Bid ${formatMoney(maxBid + 1)} (+$1 Over)`
+            : "🔥 Bid $1 (First Bidder)";
+          $("btn-quick-plus-one").disabled = maxBid === 0 && taken.includes(1);
+        } else {
+          $("waiting-turn-msg").textContent = `Waiting on ${activePlayer?.name || "current bidder"} to lock in their bid...`;
+          $("btn-host-skip").classList.toggle("hidden", !isHost);
+        }
+
+        // Start/refresh per-turn timer
+        const turnKey = `${currentGame.roundNumber}_${currentGame.turnIndex}`;
+        if (turnKey !== lastTurnKey) {
+          lastTurnKey = turnKey;
+          $("bid-inline-error").classList.add("hidden");
+          if (isMyTurn) setTimeout(() => $("bid-input").focus(), 50);
+          startTurnTimer(isHost, turnKey);
+        }
+        return;
+      }
+
+      // ---- REVEAL ----
+      if (currentGame.status === "reveal") {
+        clearInterval(timerInterval);
+        showView("view-reveal");
+        const res = currentGame.lastRoundResult || {};
+        const actual = res.actualPrice ?? currentGame.currentItem?.price ?? 0;
+        const bids = currentGame.bids || {};
+
+        $("reveal-round-badge").textContent = `Round ${currentGame.roundNumber} Results`;
+        $("reveal-goal-badge").textContent = `First to ${currentGame.targetWins || 3} 🏆`;
+        $("reveal-actual-price").textContent = formatMoney(actual);
+        $("reveal-item-title").textContent = `${currentGame.currentItem?.emoji || ""} ${currentGame.currentItem?.name || ""}`;
+
+        if (res.winnerUid) {
+          const wp = playerMap[res.winnerUid];
+          $("reveal-winner-banner").innerHTML = res.isExact
+            ? `🎯 <span style="color:#38bdf8;">EXACT PRICE!</span> ${escapeHtml(wp?.name || "Player")} nails ${formatMoney(actual)}!`
+            : `🎉 <span style="color:#4ade80;">${escapeHtml(wp?.name || "Player")}</span> wins the round with ${formatMoney(res.winningBid)}!`;
+        } else {
+          $("reveal-winner-banner").innerHTML = `😬 <span style="color:#f87171;">Everyone went over!</span> No winner this round.`;
+        }
+
+        $("reveal-row").innerHTML = currentGame.turnOrder.map((uid, idx) => {
+          const p = playerMap[uid] || { name: "Player", wins: 0 };
+          const bidVal = bids[uid];
+          const isWinner = uid === res.winnerUid;
+          const isBust = typeof bidVal === "number" && bidVal > actual;
+          const pips = "🏆".repeat(p.wins || 0) || "—";
+
+          let bidHtml = `<div class="slot-bid skipped">Skipped</div>`;
+          if (typeof bidVal === "number") {
+            bidHtml = `<div class="slot-bid">${formatMoney(bidVal)}</div>`;
+          }
+
+          let badge = "";
+          if (isWinner && res.isExact) badge = `<span class="tag tag-exact">🎯 Exact!</span>`;
+          else if (isWinner) badge = `<span class="tag tag-win">🏆 Round Winner</span>`;
+          else if (isBust) badge = `<span class="tag tag-bust">Over (Bust)</span>`;
+
+          return `
+            <div class="podium-slot ${isWinner ? "winner" : ""} ${isBust ? "bust" : ""}">
+              <span class="slot-order">#${idx + 1}</span>
+              <div class="slot-name">${escapeHtml(p.name)}</div>
+              <div class="slot-wins">${pips}</div>
+              ${bidHtml}
+              ${badge}
+            </div>
+          `;
+        }).join("");
+
+        $("host-reveal-actions").classList.toggle("hidden", !isHost);
+        $("guest-reveal-wait").classList.toggle("hidden", isHost);
+        if (isHost) {
+          $("btn-next-round").textContent = res.championUid
+            ? "🏆 Reveal Final Champion!"
+            : "➡️ Next Round (Rotate Turn Order)";
+        }
+        return;
+      }
+
+      // ---- FINISHED ----
+      if (currentGame.status === "finished") {
+        clearInterval(timerInterval);
+        showView("view-finished");
+        const sorted = [...playersList].sort((a, b) => (b.wins || 0) - (a.wins || 0) || (b.exactHits || 0) - (a.exactHits || 0));
+        const champ = sorted[0];
+
+        $("champ-headline").textContent = `${champ?.name || "Champion"} Wins!`;
+        $("champ-sub").textContent = `Reached ${champ?.wins || 0} round wins in ${currentGame.roundNumber} rounds.`;
+
+        const medals = ["🥇", "🥈", "🥉"];
+        $("final-standings").innerHTML = sorted.map((p, i) => `
+          <div class="standing-row ${i === 0 ? "champ" : ""}">
+            <span>${medals[i] || `#${i + 1}`} ${escapeHtml(p.name)}</span>
+            <span>${"🏆".repeat(p.wins || 0)} (${p.wins || 0} wins${p.exactHits ? ` • ${p.exactHits} exact` : ""})</span>
+          </div>
+        `).join("");
+
+        $("btn-play-again").classList.toggle("hidden", !isHost);
+        startConfetti();
+      }
+    }
+
+    function startTurnTimer(isHost, turnKey) {
+      clearInterval(timerInterval);
+      const totalMs = (currentGame.turnSeconds || 20) * 1000;
+      const endsAt = currentGame.turnEndsAt || (Date.now() + totalMs);
+
+      function tick() {
+        const leftMs = Math.max(0, endsAt - Date.now());
+        const pct = Math.max(0, Math.min(100, (leftMs / totalMs) * 100));
+        const secs = Math.ceil(leftMs / 1000);
+
+        $("timer-seconds-text").textContent = `${secs}s`;
+        $("timer-fill").style.width = `${pct}%`;
+        $("timer-fill").classList.toggle("danger", secs <= 5);
+
+        if (leftMs <= 0) {
+          clearInterval(timerInterval);
+          if (isHost && currentGame?.status === "bidding" && autoSkipTriggeredFor !== turnKey) {
+            autoSkipTriggeredFor = turnKey;
+            const activeUid = currentGame.turnOrder[currentGame.turnIndex];
+            advanceTurnWithBid(activeUid, "SKIPPED");
+          }
+        }
+      }
+
+      tick();
+      timerInterval = setInterval(tick, 150);
+    }
+
+    // Lightweight Confetti for Champion Screen
+    function startConfetti() {
+      if (confettiActive) return;
+      confettiActive = true;
+      const canvas = $("confetti-canvas");
+      canvas.classList.remove("hidden");
+      const ctx = canvas.getContext("2d");
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ["#f59e0b", "#6366f1", "#22c55e", "#ec4899", "#38bdf8"];
+      const pieces = Array.from({ length: 110 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * -canvas.height,
+        w: 7 + Math.random() * 6,
+        h: 10 + Math.random() * 8,
+        c: colors[Math.floor(Math.random() * colors.length)],
+        vy: 2 + Math.random() * 3.5,
+        vx: (Math.random() - 0.5) * 2,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 0.15
+      }));
+
+      function frame() {
+        if (!confettiActive) return;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (const p of pieces) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vr;
+          if (p.y > canvas.height + 20) {
+            p.y = -20;
+            p.x = Math.random() * canvas.width;
+          }
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.c;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
+
+    function stopConfetti() {
+      confettiActive = false;
+      $("confetti-canvas").classList.add("hidden");
+    }
+
+    // Initialize Anonymous Auth in background
+    ensureAuth().catch(() => {});
+  </script>
+
+  <script src="games-menu.js"></script>
 </body>
 </html>
