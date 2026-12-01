@@ -7,7 +7,7 @@ window.PARTY_GAMES = [
     desc: "Fast-paced live multiplayer trivia with speed scoring."
   },
   {
-    name: "Draw & Bluff",
+    name: "SketchBluff",
     file: "draw_and_bluff.html",
     icon: "🎨",
     desc: "Draw weird prompts, write fake answers, and fool your friends."
