@@ -488,18 +488,19 @@
         // =========================================================================
         // 1. FIREBASE CONFIGURATION & INITIALIZATION
         // =========================================================================
-        // When hosting on GitHub Pages, replace the fallback object below with your
-        // own Firebase project's web app configuration.
+        // Your Firebase project configuration (used automatically when hosted on GitHub Pages)
         const fallbackFirebaseConfig = {
-            apiKey: "YOUR_API_KEY",
-            authDomain: "YOUR_PROJECT.firebaseapp.com",
-            projectId: "YOUR_PROJECT_ID",
-            storageBucket: "YOUR_PROJECT.appspot.com",
-            messagingSenderId: "YOUR_SENDER_ID",
-            appId: "YOUR_APP_ID"
+            apiKey: "AIzaSyAdZ5auDDA3El1UReu52GcMv88L7MVjyM4",
+            authDomain: "bwtrivia.firebaseapp.com",
+            projectId: "bwtrivia",
+            storageBucket: "bwtrivia.firebasestorage.app",
+            messagingSenderId: "905208729759",
+            appId: "1:905208729759:web:07633ff00736c3a387d2aa",
+            measurementId: "G-QKW9L9WHMZ"
         };
 
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'triviapulse-default';
+        const isCanvasEnv = typeof __app_id !== 'undefined';
+        const appId = isCanvasEnv ? __app_id : 'triviapulse-bwtrivia';
         const firebaseConfig = typeof __firebase_config !== 'undefined'
             ? JSON.parse(__firebase_config)
             : fallbackFirebaseConfig;
@@ -508,9 +509,13 @@
         const auth = getAuth(app);
         const db = getFirestore(app);
 
-        // Helper for strict Firestore public data paths
-        const publicCol = (colName) => collection(db, 'artifacts', appId, 'public', 'data', colName);
-        const publicDoc = (colName, docId) => doc(db, 'artifacts', appId, 'public', 'data', colName, docId);
+        // Use artifacts path in Canvas preview; clean top-level collections on GitHub Pages
+        const publicCol = (colName) => isCanvasEnv
+            ? collection(db, 'artifacts', appId, 'public', 'data', colName)
+            : collection(db, colName);
+        const publicDoc = (colName, docId) => isCanvasEnv
+            ? doc(db, 'artifacts', appId, 'public', 'data', colName, docId)
+            : doc(db, colName, docId);
 
         // =========================================================================
         // 2. APPLICATION STATE
@@ -675,7 +680,11 @@
                 console.error('Auth error:', err);
                 document.getElementById('connection-dot').className = 'w-2 h-2 rounded-full bg-rose-500';
                 document.getElementById('connection-text').textContent = 'Offline';
-                showToast('Failed to connect to database. Check Firebase config.', 'error');
+                if (err?.code === 'auth/operation-not-allowed' || err?.code === 'auth/configuration-not-found') {
+                    showToast('Enable Anonymous Authentication in Firebase Console > Build > Authentication.', 'error');
+                } else {
+                    showToast('Failed to connect to Firebase. Check your Auth & Firestore settings.', 'error');
+                }
             }
         }
 
@@ -700,7 +709,11 @@
                 },
                 (err) => {
                     console.error('Quizzes snapshot error:', err);
-                    showToast('Error loading quizzes.', 'error');
+                    if (err?.code === 'permission-denied') {
+                        showToast('Firestore permission denied. Enable Firestore in Test Mode or update Rules.', 'error');
+                    } else {
+                        showToast('Error loading quizzes from Firestore.', 'error');
+                    }
                 }
             );
         }
