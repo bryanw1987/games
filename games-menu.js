@@ -17,6 +17,12 @@ window.PARTY_GAMES = [
     file: "bidblitz.html",
     icon: "🏷️",
     desc: "Guess the price — closest without going over wins! First to 3."
+  },
+  {
+    name: "PsychOut",
+    file: "psychout.html",
+    icon: "😜",
+    desc: "Hilarious personalized prompts starring your friends' usernames."
   }
 ];
 
