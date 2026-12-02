@@ -53,6 +53,12 @@ window.PARTY_GAMES = [
     file: "appleclash.html",
     icon: "🍏",
     desc: "Match hilarious Red Cards to the Judge's Green Prompt — 350 built-in cards."
+  },
+  {
+    name: "Liar's Bluff",
+    file: "liarsbluff.html",
+    icon: "🎲",
+    desc: "Bluff on hidden dice, raise the table bid, and call Liar! Last cup standing wins."
   }
 ];
 
