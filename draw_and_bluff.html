@@ -15,6 +15,7 @@
       --primary: #6366f1;
       --pink: #ec4899;
       --accent: #f59e0b;
+      --gold: #facc15;
       --green: #22c55e;
       --red: #ef4444;
       --cyan: #38bdf8;
@@ -183,6 +184,13 @@
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
     }
 
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9990;
+    }
+
     /* Lobby */
     .join-code-big {
       font-size: 2.6rem;
@@ -335,6 +343,15 @@
 
     .reveal-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
     .reveal-text { font-size: 1.1rem; font-weight: 800; }
+    .reveal-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
     .tag {
       font-size: 0.72rem;
       font-weight: 800;
@@ -346,11 +363,133 @@
     .tag-bluff { background: var(--pink); color: #fff; }
     .tag-decoy { background: var(--cyan); color: #082f49; }
 
-    .voters-line { margin-top: 8px; font-size: 0.88rem; color: var(--muted); }
+    .voters-line { font-size: 0.88rem; color: var(--muted); }
     .voters-line strong { color: var(--text); }
 
+    /* Like Button on Reveal Cards */
+    .like-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(244, 63, 94, 0.45);
+      background: rgba(244, 63, 94, 0.12);
+      color: #fda4af;
+      font-size: 0.85rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .like-btn:hover:not(:disabled) {
+      background: rgba(244, 63, 94, 0.25);
+      border-color: #fb7185;
+      transform: scale(1.05);
+    }
+    .like-btn:active:not(:disabled) { transform: scale(0.94); }
+    .like-btn.liked {
+      background: linear-gradient(135deg, #f43f5e, #ec4899);
+      border-color: #fff;
+      color: #fff;
+      box-shadow: 0 0 12px rgba(244, 63, 94, 0.5);
+    }
+    .like-btn.own-likes {
+      cursor: default;
+      opacity: 0.9;
+      border-color: rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f9a8d4;
+    }
+
+    /* Animated Gold Trophy Most Likes Award */
+    .likes-trophy-box {
+      position: relative;
+      overflow: hidden;
+      margin: 22px auto 6px;
+      padding: 24px 18px;
+      border-radius: 20px;
+      background: radial-gradient(circle at top, rgba(250, 204, 21, 0.28), rgba(245, 158, 11, 0.1) 70%);
+      border: 2px solid var(--gold);
+      box-shadow: 0 0 32px rgba(250, 204, 21, 0.28), inset 0 0 24px rgba(250, 204, 21, 0.14);
+      animation: trophyReveal 0.75s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
+    }
+
+    .likes-trophy-box::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(115deg, transparent 25%, rgba(255, 255, 255, 0.22) 50%, transparent 75%);
+      transform: translateX(-120%);
+      animation: goldShimmer 2.8s ease-in-out infinite 0.7s;
+      pointer-events: none;
+    }
+
+    .gold-trophy-icon {
+      font-size: 4.4rem;
+      line-height: 1.05;
+      display: inline-block;
+      filter: drop-shadow(0 0 18px rgba(250, 204, 21, 0.85));
+      animation: trophyBounce 1.1s ease-in-out infinite alternate;
+    }
+
+    .likes-award-pill {
+      display: inline-block;
+      margin: 8px 0 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #fde047, #f59e0b);
+      color: #1c1917;
+      font-size: 0.78rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .likes-winner-name {
+      font-size: 1.95rem;
+      font-weight: 900;
+      color: #fef08a;
+      text-shadow: 0 2px 12px rgba(250, 204, 21, 0.45);
+      margin-top: 2px;
+    }
+
+    .likes-winner-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #fff;
+      margin-top: 4px;
+    }
+
+    .likes-winner-count {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(244, 63, 94, 0.25);
+      border: 1px solid rgba(251, 113, 133, 0.6);
+      color: #ffe4e6;
+      font-weight: 800;
+      font-size: 0.95rem;
+    }
+
+    @keyframes trophyReveal {
+      0% { opacity: 0; transform: scale(0.6) translateY(22px); }
+      70% { opacity: 1; transform: scale(1.04) translateY(-4px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    @keyframes trophyBounce {
+      0% { transform: translateY(0) rotate(-5deg) scale(1); }
+      100% { transform: translateY(-9px) rotate(5deg) scale(1.1); }
+    }
+
+    @keyframes goldShimmer {
+      0% { transform: translateX(-120%); }
+      55%, 100% { transform: translateX(130%); }
+    }
+
     /* Standings */
-    .standings-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .standings-list { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
     .standing-row {
       display: flex;
       justify-content: space-between;
@@ -360,6 +499,8 @@
       border-radius: 12px;
       border: 1px solid var(--border);
       font-weight: 700;
+      gap: 8px;
+      flex-wrap: wrap;
     }
     .standing-row.champ { border-color: var(--accent); background: rgba(245, 158, 11, 0.16); }
 
@@ -376,6 +517,7 @@
   </style>
 </head>
 <body>
+  <canvas id="confetti-canvas" class="hidden"></canvas>
   <div id="toast" class="hidden"></div>
 
   <div class="container">
@@ -401,7 +543,7 @@
         <div style="font-size: 3rem; margin-bottom: 6px;">🎨🤥</div>
         <h1>SketchBluff</h1>
         <p class="sub" style="max-width: 540px; margin: 0 auto;">
-          Draw a weird secret prompt, write convincing fake titles for everyone else's art, and spot the real prompt — watch out for sneaky House Decoys!
+          Draw a weird secret prompt, write convincing fake titles for everyone else's art, and spot the real prompt — plus tap ❤️ to like your favorite prompts for the end-of-game Gold Trophy!
         </p>
       </div>
 
@@ -622,6 +764,10 @@
 
         <img id="reveal-art-img" class="art-display" alt="Player drawing" style="max-width:260px;" />
 
+        <p class="sub" style="text-align:center; font-size:0.86rem; margin-bottom:6px;">
+          Tap <strong>❤️ Like</strong> on your favorite prompts &amp; drawings for the Most Likes Trophy!
+        </p>
+
         <div id="reveal-results-list" class="options-list"></div>
 
         <!-- Auto-advance Countdown Bar -->
@@ -643,11 +789,20 @@
     <!-- ==================== VIEW: FINISHED ==================== -->
     <section id="view-finished" class="hidden">
       <div class="card" style="text-align:center;">
-        <div style="font-size:4rem;">🏆</div>
+        <div style="font-size:3.5rem;">🥇</div>
         <h1 id="champ-headline">Champion!</h1>
         <p id="champ-sub" class="sub"></p>
 
-        <div id="final-standings" class="standings-list mt-20"></div>
+        <!-- Animated Gold Trophy Award for Most Likes -->
+        <div id="most-likes-award" class="likes-trophy-box hidden">
+          <div class="gold-trophy-icon">🏆</div>
+          <div><span class="likes-award-pill">✨ Gold Trophy Award ✨</span></div>
+          <div id="likes-winner-name" class="likes-winner-name">Player</div>
+          <div class="likes-winner-title">Winner of Most Likes!</div>
+          <div id="likes-winner-count" class="likes-winner-count">❤️ 0 Likes</div>
+        </div>
+
+        <div id="final-standings" class="standings-list"></div>
 
         <div class="row mt-20" style="justify-content:center;">
           <button id="btn-play-again" class="btn btn-green hidden">🔄 Play Again (Same Room)</button>
@@ -769,6 +924,10 @@
     let timerInterval = null;
     let phaseKey = "";
     let autoAdvanceLock = "";
+    let advancingReveal = false;
+    let finishedTrophyTimer = null;
+    let finishedRevealed = false;
+    let confettiActive = false;
 
     const $ = (id) => document.getElementById(id);
 
@@ -983,6 +1142,7 @@
           revealEndsAt: 0,
           revealPaused: false,
           revealRemainingMs: REVEAL_AUTO_MS,
+          revealLikes: {},
           usedPrompts: [],
           bluffs: {},
           voteOptions: [],
@@ -994,6 +1154,7 @@
           uid: user.uid,
           name,
           score: 0,
+          likes: 0,
           prompt: "",
           drawingData: "",
           submittedDrawing: false,
@@ -1028,6 +1189,7 @@
             uid: user.uid,
             name,
             score: 0,
+            likes: 0,
             prompt: "",
             drawingData: "",
             submittedDrawing: false,
@@ -1066,7 +1228,10 @@
       if (unsubGame) { unsubGame(); unsubGame = null; }
       if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
       clearInterval(timerInterval);
+      clearTimeout(finishedTrophyTimer);
       timerInterval = null;
+      finishedTrophyTimer = null;
+      stopConfetti();
     }
 
     function leaveRoom() {
@@ -1076,6 +1241,7 @@
       playersList = [];
       phaseKey = "";
       autoAdvanceLock = "";
+      finishedRevealed = false;
       showView("view-home");
     }
 
@@ -1128,6 +1294,7 @@
         bluffs: {},
         voteOptions: [],
         votes: {},
+        revealLikes: {},
         revealEndsAt: 0,
         revealPaused: false,
         phaseEndsAt: Date.now() + drawSec * 1000
@@ -1143,6 +1310,12 @@
       $("btn-start-game").disabled = true;
       try {
         const totalRounds = playersList.length <= 5 ? 2 : 1;
+        for (const p of playersList) {
+          await updateDoc(doc(db, "players", `${currentGameCode}_${p.uid}`), {
+            score: 0,
+            likes: 0
+          });
+        }
         await updateDoc(doc(db, "games", currentGameCode), {
           drawSeconds: Number($("setting-draw-sec").value) || 120,
           bluffSeconds: Number($("setting-bluff-sec").value) || 40,
@@ -1185,6 +1358,7 @@
         bluffs: {},
         voteOptions: [],
         votes: {},
+        revealLikes: {},
         revealEndsAt: 0,
         revealPaused: false,
         phaseEndsAt: Date.now() + bluffSec * 1000
@@ -1270,6 +1444,7 @@
         status: "voting",
         voteOptions: shuffle(options),
         votes: {},
+        revealLikes: {},
         phaseEndsAt: 0
       });
     }
@@ -1315,6 +1490,7 @@
 
       await updateDoc(doc(db, "games", currentGameCode), {
         status: "reveal",
+        revealLikes: {},
         revealEndsAt: Date.now() + REVEAL_AUTO_MS,
         revealPaused: false,
         revealRemainingMs: REVEAL_AUTO_MS
@@ -1327,21 +1503,67 @@
       }
     });
 
-    // Advance from Reveal -> Next Drawing / Next Round / Finish
-    async function advanceFromReveal() {
-      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "reveal") return;
-      const nextArtistIdx = (currentGame.artistIndex || 0) + 1;
+    // Toggle Like on Reveal Cards (atomic per liker + card, zero race conditions)
+    $("reveal-results-list").addEventListener("click", async (e) => {
+      const btn = e.target.closest(".like-btn");
+      if (!btn || btn.disabled || !currentGame || currentGame.status !== "reveal") return;
+      const optId = btn.dataset.likeOpt;
+      const authorUid = btn.dataset.likeAuthor;
+      if (!optId || !authorUid || authorUid === currentUser?.uid) return;
 
-      if (nextArtistIdx < currentGame.artistOrder.length) {
-        await moveToBluffing(nextArtistIdx);
-      } else if (currentGame.currentRound < currentGame.totalRounds) {
-        await dealRoundAndStartDrawing(
-          currentGame.currentRound + 1,
-          currentGame.totalRounds,
-          currentGame.usedPrompts || []
-        );
-      } else {
-        await updateDoc(doc(db, "games", currentGameCode), { status: "finished" });
+      const likeKey = `${optId}__${currentUser.uid}`;
+      const currentlyLiked = Boolean((currentGame.revealLikes || {})[likeKey]);
+
+      try {
+        await updateDoc(doc(db, "games", currentGameCode), {
+          [`revealLikes.${likeKey}`]: currentlyLiked ? null : authorUid
+        });
+      } catch (err) {
+        showError(`Like failed: ${err.message}`);
+      }
+    });
+
+    // Advance from Reveal -> Tally Likes -> Next Drawing / Next Round / Finish
+    async function advanceFromReveal() {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "reveal" || advancingReveal) return;
+      advancingReveal = true;
+      try {
+        // Bank this drawing's likes onto each author's player profile
+        const likesMap = currentGame.revealLikes || {};
+        const likeDeltas = {};
+        Object.values(likesMap).forEach((authorUid) => {
+          if (authorUid && authorUid !== "HOUSE") {
+            likeDeltas[authorUid] = (likeDeltas[authorUid] || 0) + 1;
+          }
+        });
+
+        for (const [uid, addLikes] of Object.entries(likeDeltas)) {
+          const p = playersList.find((pl) => pl.uid === uid);
+          if (p) {
+            await updateDoc(doc(db, "players", `${currentGameCode}_${uid}`), {
+              likes: (p.likes || 0) + addLikes
+            });
+          }
+        }
+
+        const nextArtistIdx = (currentGame.artistIndex || 0) + 1;
+
+        if (nextArtistIdx < currentGame.artistOrder.length) {
+          await moveToBluffing(nextArtistIdx);
+        } else if (currentGame.currentRound < currentGame.totalRounds) {
+          await dealRoundAndStartDrawing(
+            currentGame.currentRound + 1,
+            currentGame.totalRounds,
+            currentGame.usedPrompts || []
+          );
+        } else {
+          await updateDoc(doc(db, "games", currentGameCode), {
+            status: "finished",
+            revealLikes: {}
+          });
+        }
+      } finally {
+        advancingReveal = false;
       }
     }
 
@@ -1370,6 +1592,7 @@
       for (const p of playersList) {
         await updateDoc(doc(db, "players", `${currentGameCode}_${p.uid}`), {
           score: 0,
+          likes: 0,
           prompt: "",
           drawingData: "",
           submittedDrawing: false
@@ -1383,7 +1606,8 @@
         usedPrompts: [],
         bluffs: {},
         voteOptions: [],
-        votes: {}
+        votes: {},
+        revealLikes: {}
       });
     });
 
@@ -1397,6 +1621,9 @@
       // ---- LOBBY ----
       if (currentGame.status === "lobby") {
         clearInterval(timerInterval);
+        clearTimeout(finishedTrophyTimer);
+        finishedRevealed = false;
+        stopConfetti();
         showView("view-lobby");
         $("lobby-code").textContent = currentGame.code;
         const joinUrl = `${window.location.origin}${window.location.pathname}?code=${currentGame.code}`;
@@ -1429,6 +1656,8 @@
 
       // ---- DRAWING ----
       if (currentGame.status === "drawing") {
+        finishedRevealed = false;
+        stopConfetti();
         showView("view-drawing");
         $("draw-round-badge").textContent = `Round ${currentGame.currentRound} of ${currentGame.totalRounds}`;
         const submittedCount = playersList.filter((p) => p.submittedDrawing).length;
@@ -1548,6 +1777,7 @@
         const artistUid = currentGame.artistOrder[currentGame.artistIndex];
         const artist = playerMap[artistUid];
         const votes = currentGame.votes || {};
+        const revealLikes = currentGame.revealLikes || {};
 
         $("reveal-round-badge").textContent = `Round ${currentGame.currentRound}/${currentGame.totalRounds} • Drawing ${currentGame.artistIndex + 1}/${currentGame.artistOrder.length}`;
         $("reveal-artist-label").textContent = `Artist: ${artist?.name || "—"}`;
@@ -1575,13 +1805,33 @@
             ? `Voted by: <strong>${voters.map(escapeHtml).join(", ")}</strong>`
             : `<span style="opacity:0.6;">No one picked this</span>`;
 
+          // Live Like Button for player bluffs and the Artist's real prompt/drawing
+          let likeBtnHtml = "";
+          if (opt.type !== "decoy" && opt.authorUid && opt.authorUid !== "HOUSE") {
+            const prefix = `${opt.id}__`;
+            const likeCount = Object.entries(revealLikes).filter(([k, v]) => k.startsWith(prefix) && Boolean(v)).length;
+            const myLikeKey = `${opt.id}__${currentUser?.uid}`;
+            const iLiked = Boolean(revealLikes[myLikeKey]);
+            const isOwn = opt.authorUid === currentUser?.uid;
+            const labelTxt = opt.type === "real" ? (iLiked ? "Liked Art" : "Like Art") : (iLiked ? "Liked" : "Like");
+
+            if (isOwn) {
+              likeBtnHtml = `<button type="button" class="like-btn own-likes" disabled>❤️ ${likeCount} ${likeCount === 1 ? "Like" : "Likes"}</button>`;
+            } else {
+              likeBtnHtml = `<button type="button" class="like-btn ${iLiked ? "liked" : ""}" data-like-opt="${opt.id}" data-like-author="${opt.authorUid}">${iLiked ? "❤️" : "🤍"} ${labelTxt}${likeCount > 0 ? ` (${likeCount})` : ""}</button>`;
+            }
+          }
+
           return `
             <div class="reveal-card ${cardCls}">
               <div class="reveal-top">
                 <span class="reveal-text">${escapeHtml(opt.text)}</span>
                 ${badge}
               </div>
-              <div class="voters-line">${votersHtml}</div>
+              <div class="reveal-bottom">
+                <div class="voters-line">${votersHtml}</div>
+                ${likeBtnHtml}
+              </div>
             </div>
           `;
         }).join("");
@@ -1614,14 +1864,38 @@
         showView("view-finished");
         const sorted = [...playersList].sort((a, b) => (b.score || 0) - (a.score || 0));
         const champ = sorted[0];
-        $("champ-headline").textContent = `${champ?.name || "Champion"} Wins!`;
+        $("champ-headline").textContent = `${champ?.name || "Champion"} Wins on Points!`;
         $("champ-sub").textContent = `Finished with ${(champ?.score || 0).toLocaleString()} points across ${currentGame.totalRounds} round${currentGame.totalRounds > 1 ? "s" : ""}.`;
+
+        // Determine Most Likes Winner(s)
+        const maxLikes = Math.max(0, ...playersList.map((p) => p.likes || 0));
+        const likeWinners = maxLikes > 0 ? playersList.filter((p) => (p.likes || 0) === maxLikes) : [];
+
+        if (likeWinners.length > 0) {
+          const namesText = likeWinners.map((p) => p.name).join(" & ");
+          $("likes-winner-name").textContent = namesText;
+          $("likes-winner-count").textContent = `❤️ ${maxLikes} ${maxLikes === 1 ? "Like" : "Likes"}`;
+
+          if (!finishedRevealed) {
+            finishedRevealed = true;
+            $("most-likes-award").classList.add("hidden");
+            clearTimeout(finishedTrophyTimer);
+            finishedTrophyTimer = setTimeout(() => {
+              if (currentGame?.status === "finished") {
+                $("most-likes-award").classList.remove("hidden");
+                startConfetti();
+              }
+            }, 900);
+          }
+        } else {
+          $("most-likes-award").classList.add("hidden");
+        }
 
         const medals = ["🥇", "🥈", "🥉"];
         $("final-standings").innerHTML = sorted.map((p, i) => `
           <div class="standing-row ${i === 0 ? "champ" : ""}">
             <span>${medals[i] || `#${i + 1}`} ${escapeHtml(p.name)}</span>
-            <span>${(p.score || 0).toLocaleString()} pts</span>
+            <span>${(p.score || 0).toLocaleString()} pts &nbsp;•&nbsp; ❤️ ${p.likes || 0}</span>
           </div>
         `).join("");
 
@@ -1679,6 +1953,57 @@
       }
       tick();
       timerInterval = setInterval(tick, 150);
+    }
+
+    // ==================== GOLD CONFETTI CELEBRATION ====================
+    function startConfetti() {
+      if (confettiActive) return;
+      confettiActive = true;
+      const c = $("confetti-canvas");
+      c.classList.remove("hidden");
+      const cctx = c.getContext("2d");
+      c.width = window.innerWidth;
+      c.height = window.innerHeight;
+
+      const palette = ["#facc15", "#f59e0b", "#fef08a", "#ec4899", "#38bdf8", "#ffffff"];
+      const pieces = Array.from({ length: 120 }, () => ({
+        x: Math.random() * c.width,
+        y: Math.random() * -c.height,
+        w: 7 + Math.random() * 6,
+        h: 10 + Math.random() * 8,
+        col: palette[Math.floor(Math.random() * palette.length)],
+        vy: 2.2 + Math.random() * 3.5,
+        vx: (Math.random() - 0.5) * 2.4,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 0.16
+      }));
+
+      function frame() {
+        if (!confettiActive) return;
+        cctx.clearRect(0, 0, c.width, c.height);
+        for (const p of pieces) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vr;
+          if (p.y > c.height + 20) {
+            p.y = -20;
+            p.x = Math.random() * c.width;
+          }
+          cctx.save();
+          cctx.translate(p.x, p.y);
+          cctx.rotate(p.rot);
+          cctx.fillStyle = p.col;
+          cctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          cctx.restore();
+        }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
+
+    function stopConfetti() {
+      confettiActive = false;
+      $("confetti-canvas").classList.add("hidden");
     }
 
     ensureAuth().catch(() => {});
