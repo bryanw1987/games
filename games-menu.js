@@ -35,6 +35,12 @@ window.PARTY_GAMES = [
     file: "wiretap.html",
     icon: "💣",
     desc: "Co-op bomb defusal! 1 Defuser, 2+ Experts with split manuals."
+  },
+  {
+    name: "OverUnder",
+    file: "overunder.html",
+    icon: "📊",
+    desc: "Guess the % on 110 surprising facts while everyone bets Higher or Lower."
   }
 ];
 
