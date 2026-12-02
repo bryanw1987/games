@@ -1,0 +1,1904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AppleClash — Hilarious Card Matching</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1c2842;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --accent: #f59e0b;
+      --green: #22c55e;
+      --green-dark: #15803d;
+      --red: #ef4444;
+      --red-dark: #b91c1c;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #14532d 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      padding-bottom: 90px;
+    }
+
+    .hidden { display: none !important; }
+    .container { width: 100%; max-width: 820px; margin: 0 auto; }
+
+    /* Topbar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      background: rgba(19, 28, 49, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      backdrop-filter: blur(10px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      font-size: 1.2rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--green), var(--red));
+      color: #fff;
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .room-pill {
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Cards & Controls */
+    .card {
+      background: rgba(19, 28, 49, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+      margin-bottom: 16px;
+    }
+
+    h1 { font-size: 2rem; font-weight: 900; margin-bottom: 8px; }
+    h2 { font-size: 1.35rem; font-weight: 800; margin-bottom: 12px; }
+    h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 8px; }
+    p.sub { color: var(--muted); font-size: 0.95rem; line-height: 1.45; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 20px;
+      border-radius: 14px;
+      border: none;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    .btn-primary { background: linear-gradient(135deg, var(--primary), #8b5cf6); }
+    .btn-green { background: linear-gradient(135deg, #16a34a, var(--green)); }
+    .btn-red { background: linear-gradient(135deg, #dc2626, var(--red)); }
+    .btn-amber { background: linear-gradient(135deg, var(--accent), #ea580c); }
+    .btn-ghost { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 8px 13px; font-size: 0.86rem; border-radius: 10px; }
+    .btn-block { width: 100%; }
+
+    input, select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 600;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--green); }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .mt-12 { margin-top: 12px; }
+    .mt-16 { margin-top: 16px; }
+    .mt-20 { margin-top: 20px; }
+
+    /* Error & Toast */
+    #error-banner {
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid var(--red);
+      color: #fecaca;
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.92rem;
+    }
+
+    #toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      border: 1px solid var(--green);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      z-index: 10000;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Lobby */
+    .join-code-big {
+      font-size: 2.6rem;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      color: var(--accent);
+      text-align: center;
+      margin: 6px 0;
+    }
+
+    .qr-wrap {
+      display: flex;
+      background: #fff;
+      padding: 12px;
+      border-radius: 16px;
+      width: fit-content;
+      margin: 12px auto;
+    }
+    .qr-wrap img { width: 170px; height: 170px; display: block; }
+
+    .player-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .chip.host { border-color: var(--accent); color: #fde68a; }
+    .chip.judge { border-color: var(--green); color: #86efac; background: rgba(34, 197, 94, 0.14); }
+    .chip.done { border-color: var(--green); color: #86efac; }
+
+    /* Timer */
+    .timer-wrap { margin-bottom: 14px; }
+    .timer-meta { display: flex; justify-content: space-between; font-size: 0.9rem; font-weight: 700; margin-bottom: 6px; }
+    .timer-track { width: 100%; height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+    .timer-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--green), var(--accent)); transition: width 0.2s linear; }
+    .timer-fill.danger { background: linear-gradient(90deg, #f97316, var(--red)); }
+
+    /* Green Prompt Card (Tabletop Feel) */
+    .green-card {
+      max-width: 440px;
+      margin: 0 auto 18px;
+      background: linear-gradient(145deg, #16a34a 0%, #15803d 100%);
+      border: 4px solid #86efac;
+      border-radius: 20px;
+      padding: 22px 20px;
+      text-align: center;
+      box-shadow: 0 16px 32px rgba(21, 128, 61, 0.45);
+      color: #fff;
+    }
+    .green-card .gc-label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      background: rgba(0, 0, 0, 0.22);
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .green-card .gc-word {
+      font-size: 2rem;
+      font-weight: 900;
+      line-height: 1.1;
+      margin-bottom: 8px;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
+    .green-card .gc-syns {
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: #dcfce7;
+      font-style: italic;
+    }
+
+    /* Red Hand & Judging Cards */
+    .red-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .red-card-btn {
+      text-align: left;
+      background: linear-gradient(155deg, #dc2626 0%, #991b1b 100%);
+      border: 3px solid rgba(254, 202, 202, 0.35);
+      border-radius: 16px;
+      padding: 14px;
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 118px;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .red-card-btn:hover:not(:disabled) {
+      transform: translateY(-3px);
+      border-color: #fef08a;
+    }
+    .red-card-btn.selected {
+      transform: translateY(-5px) scale(1.02);
+      border-color: #fde047;
+      box-shadow: 0 0 0 3px rgba(253, 224, 71, 0.45), 0 14px 26px rgba(0, 0, 0, 0.5);
+    }
+    .red-card-btn:disabled {
+      cursor: default;
+      opacity: 0.92;
+    }
+    .rc-title {
+      font-size: 1.05rem;
+      font-weight: 900;
+      line-height: 1.2;
+      margin-bottom: 6px;
+    }
+    .rc-sub {
+      font-size: 0.8rem;
+      line-height: 1.3;
+      color: #fee2e2;
+      opacity: 0.92;
+    }
+    .rc-badge {
+      margin-top: 10px;
+      align-self: flex-start;
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.3);
+      color: #fef08a;
+    }
+
+    /* Reveal List */
+    .reveal-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+    .reveal-item {
+      padding: 14px 16px;
+      border-radius: 15px;
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .reveal-item.winner {
+      border-color: var(--accent);
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(220, 38, 38, 0.16));
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.2);
+    }
+    .tag {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .tag-win { background: var(--accent); color: #1c1917; }
+    .tag-player { background: rgba(255, 255, 255, 0.12); color: var(--text); }
+
+    /* Standings */
+    .standings-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .standing-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface-2);
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-weight: 700;
+    }
+    .standing-row.champ { border-color: var(--accent); background: rgba(245, 158, 11, 0.16); }
+
+    .custom-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface-2);
+      padding: 7px 11px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      margin-top: 6px;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="hidden"></div>
+
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <span>🍏 AppleClash</span>
+        <span class="badge">350 Cards</span>
+      </div>
+      <div id="header-room" class="room-pill hidden">
+        <span>ROOM: <strong id="header-code">------</strong></span>
+        <button id="btn-leave-top" class="btn btn-ghost btn-sm" style="padding:4px 10px;">Leave</button>
+      </div>
+    </header>
+
+    <div id="error-banner" class="hidden">
+      <span id="error-text"></span>
+      <button id="btn-close-error" class="btn btn-ghost btn-sm">Dismiss</button>
+    </div>
+
+    <!-- ==================== VIEW: HOME ==================== -->
+    <section id="view-home">
+      <div class="card" style="text-align:center; padding: 30px 24px;">
+        <div style="font-size: 3rem; margin-bottom: 6px;">🍏🃏🍎</div>
+        <h1>AppleClash</h1>
+        <p class="sub" style="max-width: 550px; margin: 0 auto;">
+          Play your funniest Red Card to match the Judge's Green Prompt Card! The Judge picks the best, weirdest, or most hilarious match each round.
+        </p>
+        <p class="sub mt-12" style="color:#86efac; font-weight:700;">Requires 3+ players • 100 Green Cards &amp; 250 Red Cards built in</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>🎤 Host a New Game</h2>
+          <p class="sub">Start a room, customize win targets, and share the QR code.</p>
+          <div class="mt-16">
+            <label for="host-name-input">Your Screen Name</label>
+            <input id="host-name-input" type="text" maxlength="18" placeholder="e.g. Bryan" />
+          </div>
+          <button id="btn-host-game" class="btn btn-green btn-block mt-16">Create Game Room</button>
+        </div>
+
+        <div class="card">
+          <h2>🎟️ Join a Game</h2>
+          <p class="sub">Enter the 6-letter room code or scan the host's QR code.</p>
+          <div class="mt-16">
+            <label for="join-code-input">Room Code</label>
+            <input id="join-code-input" type="text" maxlength="6" placeholder="ABCDEF" style="text-transform:uppercase; letter-spacing:0.15em;" />
+          </div>
+          <div class="mt-12">
+            <label for="join-name-input">Your Screen Name</label>
+            <input id="join-name-input" type="text" maxlength="18" placeholder="Your name" />
+          </div>
+          <button id="btn-join-game" class="btn btn-primary btn-block mt-16">Join Room</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: LOBBY ==================== -->
+    <section id="view-lobby" class="hidden">
+      <div class="card" style="text-align:center;">
+        <p class="sub" style="text-transform:uppercase; font-weight:800; letter-spacing:0.08em;">Join Code</p>
+        <div id="lobby-code" class="join-code-big">------</div>
+        <div class="qr-wrap"><img id="lobby-qr" alt="Scan to join AppleClash" /></div>
+        <div class="row" style="justify-content:center; margin-top:8px;">
+          <button id="btn-copy-link" class="btn btn-ghost btn-sm">📋 Copy Join Link</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <h2>Players (<span id="lobby-player-count">0</span> / 3+ min)</h2>
+          <span class="sub" id="lobby-min-badge" style="font-weight:700; color:#fca5a5;">Need 3+ players</span>
+        </div>
+        <div id="lobby-players" class="player-chips"></div>
+      </div>
+
+      <div id="host-lobby-controls" class="card hidden">
+        <h2>⚙️ Game Settings</h2>
+        <div class="grid-2 mt-12">
+          <div>
+            <label for="setting-target-wins">Green Cards Needed to Win</label>
+            <select id="setting-target-wins">
+              <option value="auto" selected>Auto (5 for 3-4p, 4 for 5-6p, 3 for 7+p)</option>
+              <option value="3">First to 3 Cards (Quick)</option>
+              <option value="5">First to 5 Cards (Classic)</option>
+              <option value="7">First to 7 Cards (Marathon)</option>
+            </select>
+          </div>
+          <div>
+            <label for="setting-pick-sec">Card Pick Timer</label>
+            <select id="setting-pick-sec">
+              <option value="30">30 Seconds (Fast)</option>
+              <option value="45" selected>45 Seconds (Standard)</option>
+              <option value="60">60 Seconds (Relaxed)</option>
+            </select>
+          </div>
+        </div>
+
+        <details class="mt-16" style="background:var(--surface-2); padding:12px 14px; border-radius:12px; border:1px solid var(--border);">
+          <summary style="cursor:pointer; font-weight:700;">➕ Add Custom Cards (Optional)</summary>
+          <p class="sub mt-12">Add family inside jokes or names as Red Cards, or custom Green Prompts — custom cards are dealt first!</p>
+          <div class="grid-2 mt-12">
+            <div>
+              <label for="custom-red-input">New Red Card (Thing / Person)</label>
+              <div class="row">
+                <input id="custom-red-input" type="text" maxlength="45" placeholder="e.g. Dad's Mystery Meatloaf" style="flex:1;" />
+                <button id="btn-add-red" class="btn btn-red btn-sm" type="button">+ Red</button>
+              </div>
+            </div>
+            <div>
+              <label for="custom-green-input">New Green Card (Adjective)</label>
+              <div class="row">
+                <input id="custom-green-input" type="text" maxlength="32" placeholder="e.g. Completely Unhinged" style="flex:1;" />
+                <button id="btn-add-green" class="btn btn-green btn-sm" type="button">+ Green</button>
+              </div>
+            </div>
+          </div>
+          <div id="custom-cards-list" class="mt-12"></div>
+        </details>
+
+        <button id="btn-start-game" class="btn btn-green btn-block mt-20" disabled>🚀 Deal Cards &amp; Start</button>
+      </div>
+
+      <div id="guest-lobby-wait" class="card hidden" style="text-align:center;">
+        <h3>Waiting for the host to deal the cards...</h3>
+        <p class="sub" id="guest-lobby-summary">7 Red Cards per hand • Rotating Judge each round</p>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: PICKING ==================== -->
+    <section id="view-picking" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+          <span class="chip" id="pick-round-badge">Round 1</span>
+          <span class="chip judge" id="pick-judge-badge">⚖️ Judge: —</span>
+          <span class="sub" id="pick-progress-text" style="font-weight:700;">0 / 0 played</span>
+        </div>
+
+        <div id="pick-scores-bar" class="player-chips" style="margin-top:0; margin-bottom:14px;"></div>
+
+        <div class="timer-wrap">
+          <div class="timer-meta">
+            <span id="pick-timer-label">🃏 Pick Your Best Red Card</span>
+            <span id="pick-timer-secs">45s</span>
+          </div>
+          <div class="timer-track"><div id="pick-timer-fill" class="timer-fill"></div></div>
+        </div>
+
+        <div class="green-card">
+          <div class="gc-label">🍏 Green Prompt Card</div>
+          <div id="pick-green-word" class="gc-word">Loading...</div>
+          <div id="pick-green-syns" class="gc-syns"></div>
+        </div>
+
+        <!-- Judge Waiting View -->
+        <div id="pick-judge-wait" class="hidden" style="text-align:center; padding:18px 10px;">
+          <div style="font-size:2.6rem; margin-bottom:6px;">⚖️</div>
+          <h3>You're the Judge This Round!</h3>
+          <p class="sub">Sit tight while everyone picks a Red Card to win your vote...</p>
+          <div id="pick-judge-chips" class="player-chips" style="justify-content:center; margin-top:12px;"></div>
+        </div>
+
+        <!-- Player Hand View -->
+        <div id="pick-hand-area" class="hidden">
+          <div class="row" style="justify-content:space-between;">
+            <h3>Your Hand (7 Red Cards)</h3>
+            <span class="sub" style="font-size:0.85rem;">Tap a card, then confirm</span>
+          </div>
+          <div id="my-hand-grid" class="red-grid"></div>
+          <button id="btn-play-selected" class="btn btn-green btn-block mt-16" disabled>🃏 Select a Card Above to Play</button>
+        </div>
+
+        <!-- Already Submitted View -->
+        <div id="pick-submitted-area" class="hidden" style="text-align:center; padding:18px 10px;">
+          <div style="font-size:2.4rem; margin-bottom:6px;">✅</div>
+          <h3>Card Played Face-Down!</h3>
+          <p id="pick-my-card-preview" class="sub" style="color:#fecaca; font-weight:700; margin-top:4px;"></p>
+          <p class="sub mt-12">Waiting for the remaining players...</p>
+          <div id="pick-wait-chips" class="player-chips" style="justify-content:center; margin-top:12px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: JUDGING ==================== -->
+    <section id="view-judging" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:12px;">
+          <span class="chip" id="judge-round-badge">Round 1 • Judging</span>
+          <span class="chip judge" id="judge-who-badge">⚖️ Judge: —</span>
+        </div>
+
+        <div class="green-card">
+          <div class="gc-label">🍏 Green Prompt Card</div>
+          <div id="judge-green-word" class="gc-word">Loading...</div>
+          <div id="judge-green-syns" class="gc-syns"></div>
+        </div>
+
+        <p id="judge-instruction" class="sub" style="text-align:center; font-weight:700; color:#e2e8f0; margin-bottom:6px;"></p>
+
+        <div id="judge-cards-grid" class="red-grid"></div>
+
+        <div id="judge-confirm-wrap" class="mt-16 hidden">
+          <button id="btn-judge-award" class="btn btn-amber btn-block" disabled>🏆 Tap a Red Card to Pick Winner</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: REVEAL ==================== -->
+    <section id="view-reveal" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:12px;">
+          <span class="chip" id="reveal-round-badge">Round 1 Winner</span>
+          <span class="sub" id="reveal-goal-badge" style="font-weight:700;">First to 5 🍏</span>
+        </div>
+
+        <div class="green-card" style="padding:16px; margin-bottom:14px;">
+          <div class="gc-label">🍏 Prompt</div>
+          <div id="reveal-green-word" class="gc-word" style="font-size:1.6rem; margin-bottom:4px;"></div>
+          <div id="reveal-green-syns" class="gc-syns"></div>
+        </div>
+
+        <div id="reveal-winner-headline" style="text-align:center; font-size:1.25rem; font-weight:900; margin-bottom:12px;"></div>
+
+        <div id="reveal-cards-list" class="reveal-list"></div>
+
+        <!-- Auto-advance Countdown Bar -->
+        <div class="timer-wrap mt-20">
+          <div class="timer-meta">
+            <span id="reveal-timer-label">Next round in...</span>
+            <span id="reveal-timer-secs">15s</span>
+          </div>
+          <div class="timer-track"><div id="reveal-timer-fill" class="timer-fill"></div></div>
+        </div>
+
+        <div id="host-reveal-next" class="row mt-12 hidden">
+          <button id="btn-pause-reveal" class="btn btn-ghost" type="button">⏸️ Pause</button>
+          <button id="btn-next-round" class="btn btn-primary" style="flex:1;" type="button">➡️ Next Now</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: FINISHED ==================== -->
+    <section id="view-finished" class="hidden">
+      <div class="card" style="text-align:center;">
+        <div style="font-size:4rem;">🏆🍏</div>
+        <h1 id="champ-headline">Champion!</h1>
+        <p id="champ-sub" class="sub"></p>
+
+        <div id="final-standings" class="standings-list mt-20"></div>
+
+        <div class="row mt-20" style="justify-content:center;">
+          <button id="btn-play-again" class="btn btn-green hidden">🔄 Play Again (Same Room)</button>
+          <button id="btn-back-home" class="btn btn-ghost">🏠 Back to AppleClash Home</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot,
+      collection, query, where, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAdZ5auDDA3El1UReu52GcMv88L7MVjyM4",
+      authDomain: "bwtrivia.firebaseapp.com",
+      projectId: "bwtrivia",
+      storageBucket: "bwtrivia.firebasestorage.app",
+      messagingSenderId: "905208729759",
+      appId: "1:905208729759:web:07633ff00736c3a387d2aa",
+      measurementId: "G-QKW9L9WHMZ"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const MIN_PLAYERS = 3;
+    const HAND_SIZE = 7;
+    const REVEAL_AUTO_MS = 15000;
+
+    // ==================== 100 GREEN PROMPT CARDS ====================
+    const BUILTIN_GREEN = [
+      ["Awkward", "cringey • clumsy • uncomfortable"],
+      ["Sketchy", "shady • questionable • probably unsafe"],
+      ["Overrated", "hyped up • meh • not worth the wait"],
+      ["Underrated", "hidden gem • slept on • surprisingly great"],
+      ["Terrifying", "nightmare fuel • spooky • panic-inducing"],
+      ["Ridiculous", "absurd • goofy • makes zero sense"],
+      ["Majestic", "glorious • breathtaking • regal"],
+      ["Chaotic", "unhinged • pure mayhem • out of control"],
+      ["Suspicious", "fishy • raises eyebrows • up to no good"],
+      ["Romantic", "dreamy • swoon-worthy • candlelit"],
+      ["Smelly", "stinky • pungent • clear the room"],
+      ["Expensive", "pricey • hurts the wallet • luxury"],
+      ["Cheap", "bargain-bin • flimsy • sketchy deal"],
+      ["Delicious", "mouthwatering • chef's kiss • tasty"],
+      ["Disgusting", "gross • revolting • hard pass"],
+      ["Legendary", "iconic • hall-of-fame • unforgettable"],
+      ["Useless", "pointless • dead weight • why does this exist"],
+      ["Dramatic", "over-the-top • soap-opera • extra"],
+      ["Wholesome", "heartwarming • sweet • restores faith in humanity"],
+      ["Exhausting", "draining • need a nap • too much work"],
+      ["Addictive", "can't stop • hooked • one more time"],
+      ["Annoying", "irritating • gets on your nerves • relentless"],
+      ["Cursed", "bad luck • haunted • definitely hexed"],
+      ["Heroic", "brave • bold • cape-worthy"],
+      ["Pathetic", "sad • pitiful • oof"],
+      ["Sassy", "feisty • attitude • clap-back energy"],
+      ["Clumsy", "accident-prone • butterfingers • trip hazard"],
+      ["Classy", "fancy • pinkies up • sophisticated"],
+      ["Trashy", "tacky • zero class • gloriously messy"],
+      ["Loud", "ear-splitting • zero inside voice • booming"],
+      ["Sneaky", "stealthy • quiet • ninja-like"],
+      ["Mysterious", "cryptic • unexplained • eerie"],
+      ["Magical", "enchanting • mystical • pure wizardry"],
+      ["Sticky", "gooey • messy • needs wet wipes"],
+      ["Crunchy", "crispy • loud bite • crackly"],
+      ["Smooth", "suave • effortless • silky"],
+      ["Spooky", "creepy • eerie • goosebumps"],
+      ["Weirdly Specific", "oddly niche • oddly targeted • oddly exact"],
+      ["Unstoppable", "relentless • juggernaut • can't be tamed"],
+      ["Fragile", "delicate • handle with care • breaks easily"],
+      ["Wild", "feral • untamed • off the rails"],
+      ["Boring", "snoozefest • watching paint dry • dull"],
+      ["Genius", "big-brain • brilliant • 200 IQ"],
+      ["Clueless", "lost • zero idea • lights on nobody home"],
+      ["Intense", "high-stakes • sweaty palms • extreme"],
+      ["Relaxing", "chill • zen • stress-free"],
+      ["Dangerous", "hazardous • don't try at home • risky"],
+      ["Harmless", "gentle • innocent • wouldn't hurt a fly"],
+      ["Messy", "disaster zone • chaotic • needs a mop"],
+      ["Shiny", "sparkly • blinding • chrome"],
+      ["Ancient", "prehistoric • museum-piece • dusty"],
+      ["Futuristic", "sci-fi • high-tech • space-age"],
+      ["Cozy", "snuggly • warm • blanket vibes"],
+      ["Cringe", "secondhand embarrassment • painful to watch • yikes"],
+      ["Epic", "cinematic • massive • slow-motion worthy"],
+      ["Tiny", "microscopic • pocket-sized • minuscule"],
+      ["Massive", "gigantic • colossal • absolute unit"],
+      ["Salty", "bitter • grumpy • extra sodium"],
+      ["Sweet", "sugary • adorable • lovable"],
+      ["Spicy", "fiery • brings the heat • bold"],
+      ["Awkwardly Quiet", "crickets • dead silence • tumbleweeds"],
+      ["Illegal-Feeling", "feels wrong • shouldn't be allowed • guilty"],
+      ["Life-Changing", "game-changer • revolutionary • mind-blowing"],
+      ["Mid", "aggressively average • okay I guess • 5 out of 10"],
+      ["Iconic", "famous • recognizable • instant classic"],
+      ["Unpredictable", "wildcard • plot twist • curveball"],
+      ["Stubborn", "refuses to budge • hard-headed • immovable"],
+      ["Silly", "goofy • playful • cartoonish"],
+      ["Serious", "no-nonsense • deadpan • business only"],
+      ["Glamorous", "red-carpet • dazzling • bougie"],
+      ["Grumpy", "cranky • needs coffee • bah humbug"],
+      ["Hyper", "bouncing off walls • too much caffeine • wired"],
+      ["Lazy", "couch-potato • minimum effort • snoozing"],
+      ["Lucky", "charmed • jackpot • beat the odds"],
+      ["Unlucky", "doomed • Murphy's Law • cursed timing"],
+      ["Nostalgic", "throwback • childhood memories • retro"],
+      ["Trendy", "viral • hot right now • hyped"],
+      ["Outdated", "obsolete • stuck in 2004 • dinosaur"],
+      ["Tough", "indestructible • rugged • built like a tank"],
+      ["Squishy", "soft • bouncy • stress-ball energy"],
+      ["Frozen", "icy • frostbite • brain-freeze"],
+      ["Sweaty", "humid • try-hard • clammy"],
+      ["Confusing", "head-scratcher • riddle • makes my brain hurt"],
+      ["Obvious", "captain obvious • no kidding • plain as day"],
+      ["Rebellious", "rule-breaker • punk rock • defiant"],
+      ["Polite", "well-mannered • holds the door • courteous"],
+      ["Selfish", "hogging it all • me-first • greedy"],
+      ["Generous", "big-hearted • sharing • Santa vibes"],
+      ["Scary-Smart", "mastermind • calculating • outsmarts everyone"],
+      ["Shocking", "jaw-dropping • plot twist • didn't see that coming"],
+      ["Hilarious", "laugh-out-loud • comedy gold • sides hurting"],
+      ["Tragic", "heartbreaking • catastrophic • rip"],
+      ["Fierce", "ferocious • intense • don't mess with it"],
+      ["Gentle", "soft • tender • featherlight"],
+      ["Slippery", "slick • hard to grab • banana-peel"],
+      ["Tangled", "knotted • nightmare cables • twisted"],
+      ["Radiant", "glowing • beaming • sunshine"],
+      ["Hairy", "fuzzy • shaggy • needs a trim"],
+      ["Unexplainable", "alien-level • no logic • defies science"],
+      ["Guaranteed Trouble", "bad idea • hold my drink • instant regret"]
+    ].map(([word, syns]) => ({ word, syns }));
+
+    // ==================== 250 RED THING CARDS ====================
+    const BUILTIN_RED = [
+      ["Gas Station Sushi", "Living life dangerously on the highway"],
+      ["Stepping on a LEGO", "Pain that echoes through your soul"],
+      ["The Check Engine Light", "Probably fine if you turn up the radio"],
+      ["Florida Man", "Tomorrow's strangest headline today"],
+      ["A Costco $1.50 Hot Dog", "The last pillar of modern civilization"],
+      ["3 AM Shredded Cheese", "Eaten straight from the bag in the dark"],
+      ["An Angry Canada Goose", "Zero fear, maximum honking"],
+      ["IKEA Instructions", "One tiny Allen wrench and three leftover screws"],
+      ["Reply-All Emails", "Please remove me from this thread!"],
+      ["A Raccoon in a Dumpster", "Little masked bandit living its best life"],
+      ["Cold Leftover Pizza", "The breakfast of champions"],
+      ["Shrek", "Layers, like an onion"],
+      ["Gordon Ramsay", "It's RAW!"],
+      ["The DMV", "Now serving number 4 (your ticket is 892)"],
+      ["Duct Tape", "If it can't fix it, you didn't use enough"],
+      ["Cargo Shorts", "Twelve pockets of pure dad utility"],
+      ["Parallel Parking", "Everyone on the sidewalk is suddenly watching"],
+      ["A Haunted Doll", "Swear it was facing the other way yesterday"],
+      ["The IRS", "They already know how much you owe"],
+      ["Bigfoot", "Undefeated hide-and-seek champion"],
+      ["Chuck Norris", "Built the hospital he was born in"],
+      ["A Fainting Goat", "Startled? Time to tip over"],
+      ["Mosquitoes", "Uninvited guests at every backyard barbecue"],
+      ["Airplane Middle Seats", "Zero armrests, maximum elbow battles"],
+      ["Autocorrect", "Ducking helpful every single time"],
+      ["A Giant Rubber Duck", "Squeaky, yellow, and oddly intimidating"],
+      ["Dad Jokes", "Guaranteed groans within a 50-foot radius"],
+      ["Tangled Christmas Lights", "Put away neatly, pulled out as a Gordian knot"],
+      ["Crocs in Sport Mode", "Strap engaged for maximum traction"],
+      ["The Ice Cream Machine at McDonald's", "Currently broken, check back never"],
+      ["A 4-Hour Family Road Trip", "Are we there yet?"],
+      ["Waking Up Before Your Alarm", "Five minutes left — pure betrayal"],
+      ["Pineapple on Pizza", "Instant dinner-table civil war"],
+      ["A Cat Knocking Over a Glass", "Maintains direct eye contact the entire time"],
+      ["Bumper-to-Bumper Traffic", "Why is everyone braking for nothing?"],
+      ["A Clown Car", "How are there still more people coming out?"],
+      ["Socks with Sandals", "Peak comfort, zero fashion shame"],
+      ["Expired Milk", "One sniff to test your bravery"],
+      ["A Pocket Full of Loose Change", "Sounds like a walking slot machine"],
+      ["The Wi-Fi Going Down", "Suddenly forced to talk to family members"],
+      ["A Screaming Toddler on a Plane", "Noise-canceling headphones pushed to their limit"],
+      ["Bacon", "Makes literally everything better"],
+      ["A Mullet Haircut", "Business in the front, party in the back"],
+      ["Taco Bell at Midnight", "Future you will deal with the consequences"],
+      ["A Broken Shopping Cart Wheel", "Squeaks loudly and drifts hard left"],
+      ["Grandma's Secret Recipe", "Measured entirely in pinches and vibes"],
+      ["Forgetting Someone's Name", "Just call them 'buddy' forever"],
+      ["A Zombie Apocalypse", "Cardio finally becomes mandatory"],
+      ["The Thermostat War", "Who touched it?!"],
+      ["A Karaoke Microphone", "Confidence goes up, pitch goes sideways"],
+      ["Bubble Wrap", "Impossible not to pop immediately"],
+      ["A Speed Trap", "Hidden right behind the billboard"],
+      ["Wet Socks", "Ruins an entire day in two seconds"],
+      ["A Squirrel Crossing the Road", "Runs halfway, panics, turns back"],
+      ["Black Friday Shopping", "Gladiator combat over a discounted toaster"],
+      ["A Fake Mustache", "Master of disguise"],
+      ["The 5-Second Rule", "Legally recognized by hungry people everywhere"],
+      ["A Self-Checkout Machine", "Unexpected item in the bagging area!"],
+      ["An All-You-Can-Eat Buffet", "A personal challenge, not a meal"],
+      ["Spam Phone Calls", "Calling about your car's extended warranty"],
+      ["A Trampoline Park", "Fun for 10 minutes, sore for 4 days"],
+      ["Glitter", "You will still find specs of it in 2034"],
+      ["A Dad Sneezing", "Registers 4.2 on the Richter scale"],
+      ["Skipping the Tutorial", "Pressing every button until something works"],
+      ["A Mystery Tupperware Container", "What used to live in the back of the fridge"],
+      ["A Bad Haircut", "Looks great! (cries in the car)"],
+      ["The Snooze Button", "Nine more minutes of pure denial"],
+      ["A Neighborhood HOA", "Your mailbox is half an inch off-regulation"],
+      ["A Roomba with Attitude", "Bumps into the same chair 19 times"],
+      ["Free Samples at the Grocery Store", "Putting on sunglasses for a second lap"],
+      ["A Flat Tire in the Rain", "Never happens on a sunny Saturday"],
+      ["Binge-Watching Until 3 AM", "Just one more episode..."],
+      ["A Lawn Flamingo", "Pink plastic backyard royalty"],
+      ["Singing in the Shower", "Grammy-winning acoustics behind the curtain"],
+      ["A Really Good Stick", "Found in the woods, now a prized possession"],
+      ["A Porta-Potty at a Festival", "Hold your breath and don't touch anything"],
+      ["An Overly Enthusiastic Golden Retriever", "Tail wagging hard enough to clear a coffee table"],
+      ["A Blind Date", "Could be soulmates, could be a story for later"],
+      ["The Bermuda Triangle", "Where all missing left socks end up"],
+      ["A Giant Inflatable Tube Man", "Waving frantically outside a used car lot"],
+      ["Jury Duty", "Free parking and lukewarm coffee"],
+      ["A Group Text with 20 People", "87 unread messages in four minutes"],
+      ["Eating a Whole Pint of Ice Cream", "Technically one serving if you never put the lid back"],
+      ["A Haunted House", "Paid $30 to get chased by a guy with a fake chainsaw"],
+      ["A Fart in an Elevator", "Everyone stares intensely at the floor numbers"],
+      ["A Karen Asking for the Manager", "Final boss of retail"],
+      ["A 1% Phone Battery", "Running for the charger like an Olympic sprinter"],
+      ["A Stubbed Pinky Toe", "Instant silent scream"],
+      ["A Bag of Chips That's 70% Air", "Paid full price for premium nitrogen"],
+      ["A Mystery Stain on the Carpet", "Nobody in the house knows how it got there"],
+      ["A 500-Piece Jigsaw Puzzle", "Always missing one single edge piece"],
+      ["A Seagull Stealing French Fries", "Dive-bombing with military precision"],
+      ["A Dad Grilling in New Balance Shoes", "Two test clicks of the tongs required"],
+      ["A Paper Cut", "Tiny wound, disproportionate agony"],
+      ["A Roller Coaster Front Seat", "Wind in your face and instant regret on the drop"],
+      ["A Cheesy Infomercial", "But wait — there's more!"],
+      ["A Secret Handshake", "Takes six tries to get right"],
+      ["An Accidental Double-Text", "Now staring at three typing dots in panic"],
+      ["A Laser Pointer", "Turns any cat into an elite athlete"],
+      ["A Sleeping Snorer", "Sounds like a chainsaw starting up"],
+      ["A Magic 8-Ball", "Ask again later"],
+      ["A Snow Day", "Best morning announcement of all time"],
+      ["A Pothole the Size of a Crater", "Rattles every bolt in the suspension"],
+      ["A Surprise Pop Quiz", "Nobody studied, everyone panics"],
+      ["A Dog Wearing Sunglasses", "Objectively cooler than every human nearby"],
+      ["A Microwave That Beep-Beeps Forever", "Food's done! FOOD'S DONE!"],
+      ["A Bad Poker Face", "Smiling way too hard with four aces"],
+      ["A Giant Turkey Leg", "Caveman dining at the county fair"],
+      ["A Flip Phone", "Nothing beats snapping it shut to end a call"],
+      ["A Confetti Cannon", "Fun for two seconds, vacuuming for two weeks"],
+      ["A Really Long Receipt", "Bought one pack of gum, got a 4-foot scroll"],
+      ["A Mosquito Bite on Your Foot", "Impossible to scratch without taking off your shoe"],
+      ["A Campfire", "Smoke automatically follows whoever sits down"],
+      ["A Belly Flop", "Loud slap, instant red stomach"],
+      ["A Cat Video on YouTube", "Somehow watched 45 minutes of them"],
+      ["A Bowling Alley Gutter Ball", "Time to blame the lane oil"],
+      ["A T-Rex Trying to Make a Bed", "Tiny arms, massive struggle"],
+      ["A Sneeze That Won't Come Out", "Left hanging in mid-air"],
+      ["A Really Squeaky Door", "Announces every midnight snack raid"],
+      ["A Cheap Umbrella in Wind", "Instantly flips inside out"],
+      ["A Giant Foam Finger", "We're #1!"],
+      ["A Brain Freeze", "Slurpee drank way too fast"],
+      ["A Hiccup Attack", "Always hits during the quietest moment"],
+      ["A Fortune Cookie", "Inexplicably vague life advice"],
+      ["A Lost TV Remote", "Check the fridge and between the couch cushions"],
+      ["A Really Bad Magician", "Is THIS your card? (definitely not)"],
+      ["A Hot Potato", "Pass it fast!"],
+      ["A Pile of Laundry on 'The Chair'", "Not quite dirty, not quite clean"],
+      ["A Backyard Slip 'N Slide", "Fun until you hit the hidden pinecone"],
+      ["A Squeaky Dog Toy at 6 AM", "SQUEAK SQUEAK SQUEAK"],
+      ["A Traffic Cone", "Somehow ends up in every college dorm"],
+      ["A Mini Golf Windmill", "Timed it perfectly, still bounced off"],
+      ["A Really Spicy Wing", "Sweating through your eyebrows"],
+      ["A Dodgeball", "That unmistakable hollow rubber 'PONG' sound"],
+      ["A Waterbed", "1980s bedroom engineering at its wobbliest"],
+      ["A Fanny Pack", "Hands-free tourist supremacy"],
+      ["A Claw Machine", "Grip strength of a wet noodle"],
+      ["A Disco Ball", "Instant party upgrade"],
+      ["A Whoopee Cushion", "Comedy classic since 1930"],
+      ["A Kazoo", "The world's most chaotic musical instrument"],
+      ["A Bubble Bath", "Maximum bubbles, zero stress"],
+      ["A Pet Rock", "Zero vet bills, 100% loyal"],
+      ["A Lava Lamp", "Mesmerizing blobs of 1970s science"],
+      ["A Piñata", "Blindfolded kids swinging sticks — what could go wrong?"],
+      ["A Bumper Car", "All traffic laws officially suspended"],
+      ["A Mechanical Bull", "Lasted 4.2 seconds"],
+      ["A Treehouse", "No grown-ups allowed"],
+      ["A Lemonade Stand", "50 cents a cup, questionable ice ratio"],
+      ["A Hammock", "Getting in is easy, getting out is an acrobatic stunt"],
+      ["A Monster Truck Rally", "SUNDAY! SUNDAY! SUNDAY!"],
+      ["A Corn Maze", "Been walking in circles for 40 minutes"],
+      ["A Backyard Fire Pit", "Smelling like campfire smoke for three days"],
+      ["A Snowman", "Carrot nose and coal eyes"],
+      ["A Water Balloon Fight", "Always ends with someone getting hit from point-blank"],
+      ["A Drive-In Movie", "Watching from the back of the truck"],
+      ["A County Fair", "Deep-fried everything on a stick"],
+      ["A Roller Rink", "Holding onto the wall for dear life"],
+      ["A Laser Tag Arena", "Neon vests and way too much sweating"],
+      ["An Escape Room", "Arguing over a padlock with 45 seconds left"],
+      ["A Trivia Night", "Swearing you knew the answer right after it's revealed"],
+      ["A Board Game Flip", "Monopoly ruins friendships since 1935"],
+      ["A Secret Passage", "Pulling the right book on the shelf"],
+      ["A Pirate Ship", "Parrot and eye patch included"],
+      ["A Time Machine", "Don't step on any butterflies"],
+      ["A UFO Abduction", "Tractor beam right over the barn"],
+      ["A Ninja", "Already in the room and you didn't notice"],
+      ["A Wizard", "Never late, arrives precisely when he means to"],
+      ["A Vampire", "Garlic bread is strictly off the menu"],
+      ["A Werewolf", "Bad hair day every full moon"],
+      ["A Ghost", "Only slams cabinets at 3 AM"],
+      ["A Dragon", "Sleeps on a giant pile of gold"],
+      ["A Unicorn", "Sparkly horse with a built-in sword"],
+      ["A Mermaid", "Great swimmer, terrible at walking"],
+      ["A Yeti", "Bigfoot's chilly cousin"],
+      ["A Robot Butler", "Beeping politely while vacuuming"],
+      ["A Superhero Cape", "Looks cool, major snag hazard"],
+      ["A Mad Scientist", "Laughing maniacally during a thunderstorm"],
+      ["A Caveman", "Invented fire, still confused by Wi-Fi"],
+      ["A Viking", "Rowing across the ocean for snacks"],
+      ["A Cowboy", "Yeehaw energy in any situation"],
+      ["A Mime", "Trapped inside an invisible box"],
+      ["A Sumo Wrestler", "Unmovable force of pure power"],
+      ["A Sasquatch", "Always photographed exclusively in blurry 240p"],
+      ["A Leprechaun", "Guarding a pot of gold with extreme attitude"],
+      ["A Yeti Cooler", "Costs more than the groceries inside it"],
+      ["A Pickup Truck", "Suddenly every friend needs help moving a couch"],
+      ["A Tractor", "Holding up 14 cars on a two-lane road"],
+      ["A Motorhome", "House on wheels with 7 miles per gallon"],
+      ["A Leaf Blower at 7 AM", "Your neighbor's favorite Sunday morning hobby"],
+      ["A Ride-On Lawnmower", "Cupholder required for peak yard work"],
+      ["A Chainsawing Beaver", "Nature's most ambitious lumberjack"],
+      ["A 10-Person Tent", "Comfortably fits 3 people and a cooler"],
+      ["A River Inner Tube", "Floating lazily until you hit a rock"],
+      ["Venison Jerky", "Gone before the road trip even hits the highway"],
+      ["A 3D Printer", "14-hour print fails at 98%"],
+      ["A Laser Engraver", "Suddenly putting custom logos on everything"],
+      ["A Smart TV Remote", "One accidental click launches an app you never wanted"],
+      ["A Gaming Headset", "Can't hear anyone calling from downstairs"],
+      ["A Soundboard Spam", "Airhorn blasting at the worst possible moment"],
+      ["A Chicken Wing Eating Contest", "Wet naps stacked six inches high"],
+      ["A Giant Pretzel", "Bigger than your face, covered in coarse salt"],
+      ["A Funnel Cake", "Powdered sugar instantly all over your black shirt"],
+      ["A Slushie", "Turns your tongue neon blue for 24 hours"],
+      ["A Nacho Cheese Fountain", "Pure molten gold"],
+      ["A Waffle Iron", "Turns any batter into crispy perfection"],
+      ["A Slow Cooker", "Makes the whole house smell amazing by noon"],
+      ["An Air Fryer", "People who own one will tell you about it"],
+      ["A Cast Iron Skillet", "Don't you dare put it in the dishwasher"],
+      ["A Burnt Marshmallow", "Some people actually prefer it on fire"],
+      ["A S'more", "Sticky fingers guaranteed"],
+      ["A Giant Sub Sandwich", "Needs structural engineering to take a bite"],
+      ["A Hot Dog Roller", "Rotating peacefully since Tuesday"],
+      ["A Pickled Egg", "Sitting mysteriously in a giant glass jar"],
+      ["A Fruitcake", "Re-gifted every December since 1998"],
+      ["A Banana Split", "Three scoops and zero regrets"],
+      ["A Deep-Dish Pizza", "Technically a casserole, still delicious"],
+      ["A Garlic Knot", "Worth every bit of dragon breath"],
+      ["A Donut Box in the Breakroom", "Halved donuts left behind by cowards"],
+      ["An Iced Coffee in Winter", "20 degrees outside, still ordering iced"],
+      ["A Milkshake", "Brings everyone to the yard"],
+      ["A Root Beer Float", "Foam volcano in a tall glass"],
+      ["A Pickle Jar That Won't Open", "Handed around the room like Excalibur"],
+      ["A Tupperware Avalanche", "Open one cabinet, dodge 40 plastic lids"],
+      ["A Junk Drawer", "Three dead batteries, rubber bands, and a mystery key"],
+      ["A Garage Full of 'I'll Need That Someday'", "Hasn't been touched since 2016"],
+      ["A Hardware Store Trip", "Always takes at least three trips for one project"],
+      ["A Stud Finder", "Legally required to point it at yourself and beep first"],
+      ["A Level Tool", "Close enough!"],
+      ["A Tape Measure", "Snaps back at 90 miles per hour"],
+      ["A WD-40 Can", "If it doesn't move and should, spray this"],
+      ["A Leaf Pile", "Mandatory jump zone"],
+      ["A Sprinkler in the Yard", "Summer waterpark on a budget"],
+      ["A Mud Puddle", "Kids and Jeeps magnet"],
+      ["A Snowblower", "Starts on the 19th pull"],
+      ["A Shovel", "Back pain sold separately"],
+      ["A Mosquito Zapper", "BZZZT! Satisfying porch soundtrack"],
+      ["A Porch Swing", "Best seat in the house"],
+      ["A Ceiling Fan on High", "Wobbling just enough to make you nervous"],
+      ["A Space Heater", "Tripping the circuit breaker since forever"],
+      ["A Weighted Blanket", "Pinned down in cozy paralysis"],
+      ["A Memory Foam Pillow", "Cool side supremacy"],
+      ["A Giant Bean Bag", "Once you sit down, you live there now"],
+      ["A Recliner Chair", "Instant nap machine"],
+      ["A Treadmill Used as a Coat Rack", "New Year's resolution survivor"],
+      ["A Skipping Stone", "Seven bounces — crowd goes wild"],
+      ["A Boombox", "Carried proudly on one shoulder"],
+      ["A Walkie-Talkie", "Copy that, over!"],
+      ["A Megaphone", "Makes any whisper a neighborhood event"],
+      ["A Disco Outfit", "Sequins, bell-bottoms, and maximum flair"],
+      ["A Tuxedo T-Shirt", "Says I'm formal, but I'm here to party"],
+      ["A Giant Foam Cowboy Hat", "Guaranteed to get you on the jumbotron"]
+    ].map(([title, sub]) => ({ title, sub }));
+
+    let currentUser = null;
+    let currentGameCode = null;
+    let currentGame = null;
+    let playersList = [];
+    let customRed = [];
+    let customGreen = [];
+    let unsubGame = null;
+    let unsubPlayers = null;
+    let timerInterval = null;
+    let phaseKey = "";
+    let autoAdvanceLock = "";
+
+    let selectedHandCardIdx = null;
+    let selectedJudgeUid = null;
+    let lastHandSig = "";
+    let lastJudgeSig = "";
+
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(t._tid);
+      t._tid = setTimeout(() => t.classList.add("hidden"), 2600);
+    }
+
+    function showError(msg) {
+      $("error-text").textContent = msg;
+      $("error-banner").classList.remove("hidden");
+    }
+    $("btn-close-error").addEventListener("click", () => $("error-banner").classList.add("hidden"));
+
+    function showView(id) {
+      ["view-home", "view-lobby", "view-picking", "view-judging", "view-reveal", "view-finished"].forEach((v) => {
+        $(v).classList.toggle("hidden", v !== id);
+      });
+      $("header-room").classList.toggle("hidden", id === "view-home");
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function genCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let c = "";
+      for (let i = 0; i < 6; i++) c += chars[Math.floor(Math.random() * chars.length)];
+      return c;
+    }
+
+    function getRedCard(idx) {
+      if (idx < BUILTIN_RED.length) return BUILTIN_RED[idx];
+      const custom = (currentGame?.customRedCards || [])[idx - BUILTIN_RED.length];
+      return custom || { title: "Mystery Card", sub: "Wildcard" };
+    }
+
+    function getGreenCard(idx) {
+      if (idx < BUILTIN_GREEN.length) return BUILTIN_GREEN[idx];
+      const custom = (currentGame?.customGreenCards || [])[idx - BUILTIN_GREEN.length];
+      return custom || { word: "Wild", syns: "custom prompt" };
+    }
+
+    function getTargetWins(mode, playerCount) {
+      if (mode === "auto") {
+        if (playerCount <= 4) return 5;
+        if (playerCount <= 6) return 4;
+        return 3;
+      }
+      return Number(mode) || 5;
+    }
+
+    async function ensureAuth() {
+      if (auth.currentUser) { currentUser = auth.currentUser; return currentUser; }
+      try {
+        const cred = await signInAnonymously(auth);
+        currentUser = cred.user;
+        return currentUser;
+      } catch (err) {
+        showError(`Firebase Auth error (${err.code || err.message}). Ensure Anonymous Sign-In is enabled.`);
+        throw err;
+      }
+    }
+    onAuthStateChanged(auth, (u) => { if (u) currentUser = u; });
+
+    const urlCode = new URLSearchParams(window.location.search).get("code");
+    if (urlCode) {
+      $("join-code-input").value = urlCode.toUpperCase().slice(0, 6);
+      setTimeout(() => $("join-name-input").focus(), 100);
+    }
+
+    // ==================== CUSTOM CARDS ====================
+    function renderCustomCards() {
+      const items = [
+        ...customRed.map((c, i) => `
+          <div class="custom-row">
+            <span>🍎 <strong>${escapeHtml(c.title)}</strong></span>
+            <button class="btn btn-ghost btn-sm" data-del-red="${i}">✕</button>
+          </div>
+        `),
+        ...customGreen.map((c, i) => `
+          <div class="custom-row">
+            <span>🍏 <strong>${escapeHtml(c.word)}</strong></span>
+            <button class="btn btn-ghost btn-sm" data-del-green="${i}">✕</button>
+          </div>
+        `)
+      ];
+      $("custom-cards-list").innerHTML = items.join("");
+    }
+
+    $("btn-add-red").addEventListener("click", () => {
+      const val = $("custom-red-input").value.trim();
+      if (!val) return;
+      customRed.push({ title: val, sub: "Custom Red Card" });
+      $("custom-red-input").value = "";
+      renderCustomCards();
+    });
+
+    $("btn-add-green").addEventListener("click", () => {
+      const val = $("custom-green-input").value.trim();
+      if (!val) return;
+      customGreen.push({ word: val, syns: "custom green prompt" });
+      $("custom-green-input").value = "";
+      renderCustomCards();
+    });
+
+    $("custom-cards-list").addEventListener("click", (e) => {
+      const rBtn = e.target.closest("[data-del-red]");
+      const gBtn = e.target.closest("[data-del-green]");
+      if (rBtn) { customRed.splice(Number(rBtn.dataset.delRed), 1); renderCustomCards(); }
+      if (gBtn) { customGreen.splice(Number(gBtn.dataset.delGreen), 1); renderCustomCards(); }
+    });
+
+    // ==================== ROOM CREATE / JOIN ====================
+    $("btn-host-game").addEventListener("click", async () => {
+      const name = $("host-name-input").value.trim();
+      if (!name) { showToast("Enter your screen name first."); return; }
+      $("btn-host-game").disabled = true;
+      try {
+        const user = await ensureAuth();
+        const code = genCode();
+        await setDoc(doc(db, "games", code), {
+          gameType: "apple_clash",
+          code,
+          hostId: user.uid,
+          status: "lobby",
+          targetWinsMode: "auto",
+          targetWins: 5,
+          pickSeconds: 45,
+          roundNumber: 0,
+          judgeOrder: [],
+          judgeUid: "",
+          customRedCards: [],
+          customGreenCards: [],
+          redDeck: [],
+          redCursor: 0,
+          greenDeck: [],
+          greenCursor: 0,
+          currentGreenIdx: 0,
+          hands: {},
+          submissions: {},
+          judgeChoices: [],
+          roundWinnerUid: "",
+          winningCardIdx: -1,
+          championUid: "",
+          phaseEndsAt: 0,
+          revealEndsAt: 0,
+          revealPaused: false,
+          revealRemainingMs: REVEAL_AUTO_MS,
+          createdAt: serverTimestamp()
+        });
+        await setDoc(doc(db, "players", `${code}_${user.uid}`), {
+          gameCode: code,
+          uid: user.uid,
+          name,
+          wins: 0,
+          joinedAt: Date.now()
+        });
+        enterRoom(code);
+      } catch (err) {
+        showError(`Could not create room: ${err.message}`);
+      } finally {
+        $("btn-host-game").disabled = false;
+      }
+    });
+
+    $("btn-join-game").addEventListener("click", async () => {
+      const code = $("join-code-input").value.trim().toUpperCase();
+      const name = $("join-name-input").value.trim();
+      if (code.length < 4) { showToast("Enter a valid room code."); return; }
+      if (!name) { showToast("Enter your screen name."); return; }
+      $("btn-join-game").disabled = true;
+      try {
+        const user = await ensureAuth();
+        const snap = await getDoc(doc(db, "games", code));
+        if (!snap.exists() || snap.data().gameType !== "apple_clash") {
+          showToast("AppleClash room not found.");
+          return;
+        }
+        const pRef = doc(db, "players", `${code}_${user.uid}`);
+        const existing = await getDoc(pRef);
+        if (!existing.exists()) {
+          if (snap.data().status !== "lobby") {
+            showToast("Game already started! Join when the room returns to the lobby.");
+            return;
+          }
+          await setDoc(pRef, {
+            gameCode: code,
+            uid: user.uid,
+            name,
+            wins: 0,
+            joinedAt: Date.now()
+          });
+        } else {
+          await updateDoc(pRef, { name });
+        }
+        enterRoom(code);
+      } catch (err) {
+        showError(`Could not join room: ${err.message}`);
+      } finally {
+        $("btn-join-game").disabled = false;
+      }
+    });
+
+    function enterRoom(code) {
+      cleanup();
+      currentGameCode = code;
+      $("header-code").textContent = code;
+
+      unsubGame = onSnapshot(doc(db, "games", code), (snap) => {
+        if (!snap.exists()) { leaveRoom(); return; }
+        currentGame = snap.data();
+        renderState();
+      }, (err) => showError(`Sync error: ${err.message}`));
+
+      const pq = query(collection(db, "players"), where("gameCode", "==", code));
+      unsubPlayers = onSnapshot(pq, (snap) => {
+        playersList = snap.docs.map((d) => d.data()).sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
+        renderState();
+      });
+    }
+
+    function cleanup() {
+      if (unsubGame) { unsubGame(); unsubGame = null; }
+      if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+
+    function leaveRoom() {
+      cleanup();
+      currentGameCode = null;
+      currentGame = null;
+      playersList = [];
+      phaseKey = "";
+      autoAdvanceLock = "";
+      selectedHandCardIdx = null;
+      selectedJudgeUid = null;
+      lastHandSig = "";
+      lastJudgeSig = "";
+      showView("view-home");
+    }
+
+    $("btn-leave-top").addEventListener("click", leaveRoom);
+    $("btn-back-home").addEventListener("click", leaveRoom);
+
+    $("btn-copy-link").addEventListener("click", async () => {
+      const url = `${window.location.origin}${window.location.pathname}?code=${currentGameCode}`;
+      try { await navigator.clipboard.writeText(url); showToast("Join link copied!"); }
+      catch { showToast(`Room code: ${currentGameCode}`); }
+    });
+
+    ["setting-target-wins", "setting-pick-sec"].forEach((id) => {
+      $(id).addEventListener("change", () => {
+        if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+        updateDoc(doc(db, "games", currentGameCode), {
+          targetWinsMode: $("setting-target-wins").value,
+          pickSeconds: Number($("setting-pick-sec").value)
+        });
+      });
+    });
+
+    // ==================== GAME FLOW (HOST) ====================
+    function drawRedFromDeck(stateObj, heldSet) {
+      if (stateObj.redCursor >= stateObj.redDeck.length) {
+        const totalRed = BUILTIN_RED.length + (stateObj.customRedCount || 0);
+        const allIds = Array.from({ length: totalRed }, (_, i) => i).filter((id) => !heldSet.has(id));
+        stateObj.redDeck = shuffle(allIds);
+        stateObj.redCursor = 0;
+      }
+      const card = stateObj.redDeck[stateObj.redCursor++];
+      heldSet.add(card);
+      return card;
+    }
+
+    $("btn-start-game").addEventListener("click", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      if (playersList.length < MIN_PLAYERS) {
+        showToast(`Need at least ${MIN_PLAYERS} players to start AppleClash!`);
+        return;
+      }
+
+      $("btn-start-game").disabled = true;
+      try {
+        const mode = $("setting-target-wins").value || "auto";
+        const targetWins = getTargetWins(mode, playersList.length);
+        const pickSeconds = Number($("setting-pick-sec").value) || 45;
+
+        // Build decks — place custom cards at the top so they're guaranteed to appear
+        const customRedIds = customRed.map((_, i) => BUILTIN_RED.length + i);
+        const builtinRedIds = shuffle(BUILTIN_RED.map((_, i) => i));
+        const redDeck = [...shuffle(customRedIds), ...builtinRedIds];
+
+        const customGreenIds = customGreen.map((_, i) => BUILTIN_GREEN.length + i);
+        const builtinGreenIds = shuffle(BUILTIN_GREEN.map((_, i) => i));
+        const greenDeck = [...shuffle(customGreenIds), ...builtinGreenIds];
+
+        const deckState = { redDeck, redCursor: 0, customRedCount: customRed.length };
+        const heldSet = new Set();
+        const hands = {};
+        for (const p of playersList) {
+          hands[p.uid] = [];
+          for (let k = 0; k < HAND_SIZE; k++) {
+            hands[p.uid].push(drawRedFromDeck(deckState, heldSet));
+          }
+        }
+
+        const judgeOrder = shuffle(playersList.map((p) => p.uid));
+
+        await updateDoc(doc(db, "games", currentGameCode), {
+          status: "picking",
+          targetWinsMode: mode,
+          targetWins,
+          pickSeconds,
+          roundNumber: 1,
+          judgeOrder,
+          judgeUid: judgeOrder[0],
+          customRedCards: customRed,
+          customGreenCards: customGreen,
+          redDeck: deckState.redDeck,
+          redCursor: deckState.redCursor,
+          greenDeck,
+          greenCursor: 1,
+          currentGreenIdx: greenDeck[0],
+          hands,
+          submissions: {},
+          judgeChoices: [],
+          roundWinnerUid: "",
+          winningCardIdx: -1,
+          championUid: "",
+          revealEndsAt: 0,
+          revealPaused: false,
+          phaseEndsAt: Date.now() + pickSeconds * 1000
+        });
+      } catch (err) {
+        showError(`Could not start: ${err.message}`);
+      } finally {
+        $("btn-start-game").disabled = false;
+      }
+    });
+
+    // Player Plays a Red Card
+    $("my-hand-grid").addEventListener("click", (e) => {
+      const btn = e.target.closest(".red-card-btn");
+      if (!btn || btn.disabled) return;
+      selectedHandCardIdx = Number(btn.dataset.cardIdx);
+      document.querySelectorAll("#my-hand-grid .red-card-btn").forEach((el) => {
+        el.classList.toggle("selected", Number(el.dataset.cardIdx) === selectedHandCardIdx);
+      });
+      const card = getRedCard(selectedHandCardIdx);
+      $("btn-play-selected").disabled = false;
+      $("btn-play-selected").textContent = `🃏 Play "${card.title}"`;
+    });
+
+    $("btn-play-selected").addEventListener("click", async () => {
+      if (selectedHandCardIdx === null || !currentGame || currentGame.status !== "picking") return;
+      if (currentGame.judgeUid === currentUser?.uid) return;
+      $("btn-play-selected").disabled = true;
+      try {
+        await updateDoc(doc(db, "games", currentGameCode), {
+          [`submissions.${currentUser.uid}`]: selectedHandCardIdx
+        });
+        selectedHandCardIdx = null;
+      } catch (err) {
+        showError(`Could not play card: ${err.message}`);
+        $("btn-play-selected").disabled = false;
+      }
+    });
+
+    // Move Picking -> Judging (Host, auto-plays random card for anyone who timed out)
+    async function moveToJudging() {
+      const subs = { ...(currentGame.submissions || {}) };
+      const nonJudges = playersList.filter((p) => p.uid !== currentGame.judgeUid);
+      const hands = currentGame.hands || {};
+
+      for (const p of nonJudges) {
+        if (subs[p.uid] === undefined) {
+          const h = hands[p.uid] || [];
+          if (h.length > 0) {
+            subs[p.uid] = h[Math.floor(Math.random() * h.length)];
+          }
+        }
+      }
+
+      const choices = shuffle(
+        Object.entries(subs).map(([uid, cardIdx]) => ({ uid, cardIdx }))
+      );
+
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "judging",
+        submissions: subs,
+        judgeChoices: choices,
+        phaseEndsAt: 0
+      });
+    }
+
+    // Judge Selects Winning Card
+    $("judge-cards-grid").addEventListener("click", (e) => {
+      if (!currentGame || currentGame.status !== "judging") return;
+      if (currentGame.judgeUid !== currentUser?.uid) return;
+      const btn = e.target.closest(".red-card-btn");
+      if (!btn) return;
+
+      selectedJudgeUid = btn.dataset.authorUid;
+      const cardIdx = Number(btn.dataset.cardIdx);
+      document.querySelectorAll("#judge-cards-grid .red-card-btn").forEach((el) => {
+        el.classList.toggle("selected", el.dataset.authorUid === selectedJudgeUid);
+      });
+      const card = getRedCard(cardIdx);
+      $("btn-judge-award").disabled = false;
+      $("btn-judge-award").textContent = `🏆 Award Green Card to "${card.title}"`;
+    });
+
+    $("btn-judge-award").addEventListener("click", async () => {
+      if (!selectedJudgeUid || !currentGame || currentGame.status !== "judging") return;
+      if (currentGame.judgeUid !== currentUser?.uid) return;
+      $("btn-judge-award").disabled = true;
+
+      try {
+        const winnerUid = selectedJudgeUid;
+        const winCardIdx = (currentGame.submissions || {})[winnerUid];
+        const winnerPlayer = playersList.find((p) => p.uid === winnerUid);
+        const newWins = (winnerPlayer?.wins || 0) + 1;
+
+        if (winnerPlayer) {
+          await updateDoc(doc(db, "players", `${currentGameCode}_${winnerUid}`), {
+            wins: newWins
+          });
+        }
+
+        const champUid = newWins >= (currentGame.targetWins || 5) ? winnerUid : "";
+
+        await updateDoc(doc(db, "games", currentGameCode), {
+          status: "reveal",
+          roundWinnerUid: winnerUid,
+          winningCardIdx: winCardIdx,
+          championUid: champUid,
+          revealEndsAt: Date.now() + REVEAL_AUTO_MS,
+          revealPaused: false,
+          revealRemainingMs: REVEAL_AUTO_MS
+        });
+        selectedJudgeUid = null;
+      } catch (err) {
+        showError(`Could not save verdict: ${err.message}`);
+        $("btn-judge-award").disabled = false;
+      }
+    });
+
+    // Advance from Reveal -> Next Round or Finish (Host)
+    async function advanceFromReveal() {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "reveal") return;
+
+      if (currentGame.championUid) {
+        await updateDoc(doc(db, "games", currentGameCode), { status: "finished" });
+        return;
+      }
+
+      // Replenish played Red Cards back to 7
+      const hands = JSON.parse(JSON.stringify(currentGame.hands || {}));
+      const subs = currentGame.submissions || {};
+      const deckState = {
+        redDeck: [...(currentGame.redDeck || [])],
+        redCursor: currentGame.redCursor || 0,
+        customRedCount: (currentGame.customRedCards || []).length
+      };
+
+      // Remove played cards first
+      Object.entries(subs).forEach(([uid, playedIdx]) => {
+        if (Array.isArray(hands[uid])) {
+          const pos = hands[uid].indexOf(playedIdx);
+          if (pos !== -1) hands[uid].splice(pos, 1);
+        }
+      });
+
+      const heldSet = new Set();
+      Object.values(hands).forEach((arr) => (arr || []).forEach((id) => heldSet.add(id)));
+
+      for (const p of playersList) {
+        if (!Array.isArray(hands[p.uid])) hands[p.uid] = [];
+        while (hands[p.uid].length < HAND_SIZE) {
+          hands[p.uid].push(drawRedFromDeck(deckState, heldSet));
+        }
+      }
+
+      // Next Green Prompt Card
+      let greenDeck = [...(currentGame.greenDeck || [])];
+      let greenCursor = currentGame.greenCursor || 0;
+      if (greenCursor >= greenDeck.length) {
+        const totalGreen = BUILTIN_GREEN.length + (currentGame.customGreenCards || []).length;
+        greenDeck = shuffle(Array.from({ length: totalGreen }, (_, i) => i));
+        greenCursor = 0;
+      }
+      const nextGreenIdx = greenDeck[greenCursor++];
+
+      const nextRound = (currentGame.roundNumber || 1) + 1;
+      const judgeOrder = currentGame.judgeOrder || playersList.map((p) => p.uid);
+      const nextJudgeUid = judgeOrder[(nextRound - 1) % judgeOrder.length];
+      const pickSeconds = currentGame.pickSeconds || 45;
+
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "picking",
+        roundNumber: nextRound,
+        judgeUid: nextJudgeUid,
+        redDeck: deckState.redDeck,
+        redCursor: deckState.redCursor,
+        greenDeck,
+        greenCursor,
+        currentGreenIdx: nextGreenIdx,
+        hands,
+        submissions: {},
+        judgeChoices: [],
+        roundWinnerUid: "",
+        winningCardIdx: -1,
+        revealEndsAt: 0,
+        revealPaused: false,
+        phaseEndsAt: Date.now() + pickSeconds * 1000
+      });
+    }
+
+    $("btn-next-round").addEventListener("click", advanceFromReveal);
+
+    // Host Pause / Resume Reveal Timer
+    $("btn-pause-reveal").addEventListener("click", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "reveal") return;
+      if (currentGame.revealPaused) {
+        const rem = Math.max(1000, currentGame.revealRemainingMs || REVEAL_AUTO_MS);
+        await updateDoc(doc(db, "games", currentGameCode), {
+          revealPaused: false,
+          revealEndsAt: Date.now() + rem
+        });
+      } else {
+        const rem = Math.max(1000, (currentGame.revealEndsAt || Date.now()) - Date.now());
+        await updateDoc(doc(db, "games", currentGameCode), {
+          revealPaused: true,
+          revealRemainingMs: rem
+        });
+      }
+    });
+
+    // Play Again (Same Room, Host)
+    $("btn-play-again").addEventListener("click", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      for (const p of playersList) {
+        await updateDoc(doc(db, "players", `${currentGameCode}_${p.uid}`), { wins: 0 });
+      }
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "lobby",
+        roundNumber: 0,
+        submissions: {},
+        judgeChoices: [],
+        roundWinnerUid: "",
+        championUid: ""
+      });
+    });
+
+    // ==================== RENDER STATE ====================
+    function renderState() {
+      if (!currentGame) return;
+      const isHost = currentGame.hostId === currentUser?.uid;
+      const playerMap = Object.fromEntries(playersList.map((p) => [p.uid, p]));
+
+      // ---- LOBBY ----
+      if (currentGame.status === "lobby") {
+        clearInterval(timerInterval);
+        lastHandSig = "";
+        lastJudgeSig = "";
+        selectedHandCardIdx = null;
+        selectedJudgeUid = null;
+        showView("view-lobby");
+
+        $("lobby-code").textContent = currentGame.code;
+        const joinUrl = `${window.location.origin}${window.location.pathname}?code=${currentGame.code}`;
+        const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(joinUrl)}`;
+        if ($("lobby-qr").src !== qrSrc) $("lobby-qr").src = qrSrc;
+
+        $("lobby-player-count").textContent = playersList.length;
+        const ready = playersList.length >= MIN_PLAYERS;
+        const target = getTargetWins(currentGame.targetWinsMode || "auto", Math.max(3, playersList.length));
+
+        $("lobby-min-badge").textContent = ready
+          ? `✅ Ready • First to ${target} 🍏`
+          : `Need ${MIN_PLAYERS - playersList.length} more player${MIN_PLAYERS - playersList.length > 1 ? "s" : ""}`;
+        $("lobby-min-badge").style.color = ready ? "#4ade80" : "#fca5a5";
+
+        $("lobby-players").innerHTML = playersList.map((p) => `
+          <span class="chip ${p.uid === currentGame.hostId ? "host" : ""}">
+            ${p.uid === currentGame.hostId ? "👑" : "🍎"} ${escapeHtml(p.name)}
+          </span>
+        `).join("");
+
+        $("host-lobby-controls").classList.toggle("hidden", !isHost);
+        $("guest-lobby-wait").classList.toggle("hidden", isHost);
+        if (isHost) {
+          $("setting-target-wins").value = currentGame.targetWinsMode || "auto";
+          $("setting-pick-sec").value = String(currentGame.pickSeconds || 45);
+          $("btn-start-game").disabled = !ready;
+        } else {
+          $("guest-lobby-summary").textContent = `First to ${target} Green Cards • ${currentGame.pickSeconds || 45}s to pick`;
+        }
+        return;
+      }
+
+      const green = getGreenCard(currentGame.currentGreenIdx || 0);
+      const judgePlayer = playerMap[currentGame.judgeUid] || { name: "Judge" };
+      const isJudge = currentGame.judgeUid === currentUser?.uid;
+
+      // ---- PICKING ----
+      if (currentGame.status === "picking") {
+        showView("view-picking");
+        const subs = currentGame.submissions || {};
+        const nonJudges = playersList.filter((p) => p.uid !== currentGame.judgeUid);
+        const subCount = nonJudges.filter((p) => subs[p.uid] !== undefined).length;
+        const mySub = subs[currentUser?.uid];
+
+        $("pick-round-badge").textContent = `Round ${currentGame.roundNumber} • First to ${currentGame.targetWins || 5} 🍏`;
+        $("pick-judge-badge").textContent = `⚖️ Judge: ${judgePlayer.name}`;
+        $("pick-progress-text").textContent = `${subCount} / ${nonJudges.length} played`;
+
+        $("pick-scores-bar").innerHTML = playersList.map((p) => `
+          <span class="chip ${p.uid === currentGame.judgeUid ? "judge" : ""}">
+            ${p.uid === currentGame.judgeUid ? "⚖️" : "🍎"} ${escapeHtml(p.name)}: <strong>${p.wins || 0}</strong>🍏
+          </span>
+        `).join("");
+
+        $("pick-green-word").textContent = green.word;
+        $("pick-green-syns").textContent = green.syns;
+        $("pick-timer-label").textContent = isJudge ? "⏳ Players are picking cards..." : "🃏 Pick Your Best Red Card";
+
+        $("pick-judge-wait").classList.toggle("hidden", !isJudge);
+        $("pick-hand-area").classList.toggle("hidden", isJudge || mySub !== undefined);
+        $("pick-submitted-area").classList.toggle("hidden", isJudge || mySub === undefined);
+
+        const statusChipsHtml = nonJudges.map((p) => `
+          <span class="chip ${subs[p.uid] !== undefined ? "done" : ""}">
+            ${subs[p.uid] !== undefined ? "✅" : "🤔"} ${escapeHtml(p.name)}
+          </span>
+        `).join("");
+
+        if (isJudge) {
+          $("pick-judge-chips").innerHTML = statusChipsHtml;
+        } else if (mySub !== undefined) {
+          const playedCard = getRedCard(mySub);
+          $("pick-my-card-preview").textContent = `You played: "${playedCard.title}"`;
+          $("pick-wait-chips").innerHTML = statusChipsHtml;
+        } else {
+          // Only rebuild hand grid when round or hand actually changes (preserves selection!)
+          const myHand = (currentGame.hands || {})[currentUser?.uid] || [];
+          const handSig = `${currentGame.roundNumber}_${myHand.join(",")}`;
+          if (handSig !== lastHandSig) {
+            lastHandSig = handSig;
+            selectedHandCardIdx = null;
+            $("btn-play-selected").disabled = true;
+            $("btn-play-selected").textContent = "🃏 Select a Card Above to Play";
+            $("my-hand-grid").innerHTML = myHand.map((cardIdx) => {
+              const c = getRedCard(cardIdx);
+              return `
+                <button type="button" class="red-card-btn" data-card-idx="${cardIdx}">
+                  <div>
+                    <div class="rc-title">${escapeHtml(c.title)}</div>
+                    <div class="rc-sub">${escapeHtml(c.sub)}</div>
+                  </div>
+                  <span class="rc-badge">🍎 Red Card</span>
+                </button>
+              `;
+            }).join("");
+          }
+        }
+
+        const key = `pick_${currentGame.roundNumber}`;
+        if (phaseKey !== key) {
+          phaseKey = key;
+          startCountdown(currentGame.phaseEndsAt, (currentGame.pickSeconds || 45) * 1000, "pick-timer-secs", "pick-timer-fill", () => {
+            if (isHost && autoAdvanceLock !== key) {
+              autoAdvanceLock = key;
+              moveToJudging();
+            }
+          });
+        }
+
+        if (isHost && nonJudges.length > 0 && subCount >= nonJudges.length && autoAdvanceLock !== key) {
+          autoAdvanceLock = key;
+          moveToJudging();
+        }
+        return;
+      }
+
+      // ---- JUDGING ----
+      if (currentGame.status === "judging") {
+        clearInterval(timerInterval);
+        showView("view-judging");
+        $("judge-round-badge").textContent = `Round ${currentGame.roundNumber} • Judging`;
+        $("judge-who-badge").textContent = `⚖️ Judge: ${judgePlayer.name}`;
+        $("judge-green-word").textContent = green.word;
+        $("judge-green-syns").textContent = green.syns;
+
+        $("judge-instruction").textContent = isJudge
+          ? "⚖️ Read them out loud, tap your favorite match, and award the Green Card!"
+          : `👀 Waiting for ${judgePlayer.name} to pick the winning Red Card...`;
+
+        $("judge-confirm-wrap").classList.toggle("hidden", !isJudge);
+
+        const choices = currentGame.judgeChoices || [];
+        const judgeSig = `${currentGame.roundNumber}_${choices.map((c) => `${c.uid}:${c.cardIdx}`).join(",")}_${isJudge}`;
+        if (judgeSig !== lastJudgeSig) {
+          lastJudgeSig = judgeSig;
+          selectedJudgeUid = null;
+          $("btn-judge-award").disabled = true;
+          $("btn-judge-award").textContent = "🏆 Tap a Red Card to Pick Winner";
+          $("judge-cards-grid").innerHTML = choices.map((item) => {
+            const c = getRedCard(item.cardIdx);
+            return `
+              <button type="button" class="red-card-btn" data-author-uid="${item.uid}" data-card-idx="${item.cardIdx}" ${isJudge ? "" : "disabled"}>
+                <div>
+                  <div class="rc-title">${escapeHtml(c.title)}</div>
+                  <div class="rc-sub">${escapeHtml(c.sub)}</div>
+                </div>
+                <span class="rc-badge">${isJudge ? "Tap to Select" : "Played Card"}</span>
+              </button>
+            `;
+          }).join("");
+        }
+        return;
+      }
+
+      // ---- REVEAL ----
+      if (currentGame.status === "reveal") {
+        showView("view-reveal");
+        $("reveal-round-badge").textContent = `Round ${currentGame.roundNumber} Results`;
+        $("reveal-goal-badge").textContent = `First to ${currentGame.targetWins || 5} 🍏`;
+        $("reveal-green-word").textContent = green.word;
+        $("reveal-green-syns").textContent = green.syns;
+
+        const winUid = currentGame.roundWinnerUid;
+        const winner = playerMap[winUid] || { name: "Player" };
+        const winCard = getRedCard(currentGame.winningCardIdx);
+
+        $("reveal-winner-headline").innerHTML = `🏆 <span style="color:#fde047;">${escapeHtml(winner.name)}</span> wins the Green Card with <em>"${escapeHtml(winCard.title)}"</em>!`;
+
+        const choices = [...(currentGame.judgeChoices || [])].sort((a, b) => (a.uid === winUid ? -1 : b.uid === winUid ? 1 : 0));
+        $("reveal-cards-list").innerHTML = choices.map((item) => {
+          const c = getRedCard(item.cardIdx);
+          const p = playerMap[item.uid] || { name: "Player", wins: 0 };
+          const isWin = item.uid === winUid;
+          return `
+            <div class="reveal-item ${isWin ? "winner" : ""}">
+              <div>
+                <div style="font-size:1.1rem; font-weight:900;">🍎 ${escapeHtml(c.title)}</div>
+                <div class="sub" style="font-size:0.86rem;">${escapeHtml(c.sub)}</div>
+              </div>
+              <div class="row" style="gap:6px;">
+                <span class="tag tag-player">By ${escapeHtml(p.name)} (${p.wins || 0}🍏)</span>
+                ${isWin ? '<span class="tag tag-win">🏆 Winner</span>' : ""}
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        const nextLabel = currentGame.championUid ? "Final Scoreboard" : `Round ${currentGame.roundNumber + 1}`;
+        $("host-reveal-next").classList.toggle("hidden", !isHost);
+        if (isHost) {
+          $("btn-pause-reveal").textContent = currentGame.revealPaused ? "▶️ Resume" : "⏸️ Pause";
+          $("btn-next-round").textContent = `➡️ ${nextLabel} Now`;
+        }
+
+        const revKey = `rev_${currentGame.roundNumber}_${currentGame.revealPaused}_${currentGame.revealEndsAt}`;
+        if (phaseKey !== revKey) {
+          phaseKey = revKey;
+          startRevealTimer(isHost, `rev_${currentGame.roundNumber}`, nextLabel);
+        }
+        return;
+      }
+
+      // ---- FINISHED ----
+      if (currentGame.status === "finished") {
+        clearInterval(timerInterval);
+        showView("view-finished");
+        const sorted = [...playersList].sort((a, b) => (b.wins || 0) - (a.wins || 0));
+        const champ = sorted[0];
+        $("champ-headline").textContent = `${champ?.name || "Champion"} Wins!`;
+        $("champ-sub").textContent = `Collected ${champ?.wins || 0} Green Prompt Cards across ${currentGame.roundNumber} rounds.`;
+
+        const medals = ["🥇", "🥈", "🥉"];
+        $("final-standings").innerHTML = sorted.map((p, i) => `
+          <div class="standing-row ${i === 0 ? "champ" : ""}">
+            <span>${medals[i] || `#${i + 1}`} ${escapeHtml(p.name)}</span>
+            <span>${"🍏".repeat(p.wins || 0)} (${p.wins || 0})</span>
+          </div>
+        `).join("");
+
+        $("btn-play-again").classList.toggle("hidden", !isHost);
+      }
+    }
+
+    function startCountdown(endsAt, totalMs, textId, fillId, onDone) {
+      clearInterval(timerInterval);
+      const target = endsAt || (Date.now() + totalMs);
+      function tick() {
+        const left = Math.max(0, target - Date.now());
+        const secs = Math.ceil(left / 1000);
+        const pct = Math.max(0, Math.min(100, (left / totalMs) * 100));
+        $(textId).textContent = `${secs}s`;
+        $(fillId).style.width = `${pct}%`;
+        $(fillId).classList.toggle("danger", secs <= 10);
+        if (left <= 0) {
+          clearInterval(timerInterval);
+          if (onDone) onDone();
+        }
+      }
+      tick();
+      timerInterval = setInterval(tick, 200);
+    }
+
+    function startRevealTimer(isHost, lockKey, nextLabel) {
+      clearInterval(timerInterval);
+      if (currentGame.revealPaused) {
+        const rem = currentGame.revealRemainingMs || REVEAL_AUTO_MS;
+        $("reveal-timer-label").textContent = "⏸️ Paused by host";
+        $("reveal-timer-secs").textContent = `${Math.ceil(rem / 1000)}s`;
+        $("reveal-timer-fill").style.width = `${Math.max(0, Math.min(100, (rem / REVEAL_AUTO_MS) * 100))}%`;
+        $("reveal-timer-fill").classList.remove("danger");
+        return;
+      }
+
+      const endsAt = currentGame.revealEndsAt || (Date.now() + REVEAL_AUTO_MS);
+      function tick() {
+        const left = Math.max(0, endsAt - Date.now());
+        const secs = Math.ceil(left / 1000);
+        const pct = Math.max(0, Math.min(100, (left / REVEAL_AUTO_MS) * 100));
+        $("reveal-timer-label").textContent = `⏭️ ${nextLabel} in...`;
+        $("reveal-timer-secs").textContent = `${secs}s`;
+        $("reveal-timer-fill").style.width = `${pct}%`;
+        $("reveal-timer-fill").classList.toggle("danger", secs <= 4);
+
+        if (left <= 0) {
+          clearInterval(timerInterval);
+          if (isHost && currentGame?.status === "reveal" && !currentGame.revealPaused && autoAdvanceLock !== lockKey) {
+            autoAdvanceLock = lockKey;
+            advanceFromReveal();
+          }
+        }
+      }
+      tick();
+      timerInterval = setInterval(tick, 150);
+    }
+
+    ensureAuth().catch(() => {});
+  </script>
+
+  <script src="games-menu.js"></script>
+</body>
+</html>
