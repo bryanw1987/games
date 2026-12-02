@@ -65,6 +65,12 @@ window.PARTY_GAMES = [
     file: "wildstack.html",
     icon: "🃏",
     desc: "UNO-style card matching with +2/+4 stacking and live Catch penalties."
+  },
+  {
+    name: "RiskRoll",
+    file: "riskroll.html",
+    icon: "🔥",
+    desc: "Push-your-luck Farkle 10,000 dice game with Hot Dice & Final Round."
   }
 ];
 
