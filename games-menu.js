@@ -111,6 +111,13 @@ window.PARTY_GAMES = [
     icon: "🎡",
     players: "2–8 Players",
     desc: "Spin the wheel, guess letters, buy vowels, and solve 80+ puzzles before you hit Bankrupt."
+  },
+  {
+    name: "Euchre",
+    file: "euchre.html",
+    icon: "♠️",
+    players: "4 Players (2v2)",
+    desc: "Classic 4-player 2v2 Euchre with Right & Left Bowers, Going Alone, Stick the Dealer & optional bots."
   }
 ];
 
