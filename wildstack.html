@@ -1,0 +1,1737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WildStack — Multiplayer Color &amp; Number Card Game</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1c2842;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --accent: #f59e0b;
+      --green: #22c55e;
+      --red: #ef4444;
+      --c-red: #dc2626;
+      --c-yellow: #eab308;
+      --c-green: #16a34a;
+      --c-blue: #2563eb;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #311042 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px;
+      padding-bottom: 90px;
+    }
+
+    .hidden { display: none !important; }
+    .container { width: 100%; max-width: 840px; margin: 0 auto; }
+
+    /* Topbar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      background: rgba(19, 28, 49, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      backdrop-filter: blur(10px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      font-size: 1.2rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #ef4444, #eab308, #22c55e, #3b82f6);
+      color: #fff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+      padding: 3px 9px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .room-pill {
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Cards & Controls */
+    .card {
+      background: rgba(19, 28, 49, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+      margin-bottom: 16px;
+    }
+
+    h1 { font-size: 2rem; font-weight: 900; margin-bottom: 8px; }
+    h2 { font-size: 1.3rem; font-weight: 800; margin-bottom: 10px; }
+    h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 8px; }
+    p.sub { color: var(--muted); font-size: 0.94rem; line-height: 1.45; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 20px;
+      border-radius: 14px;
+      border: none;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; transform: none; }
+
+    .btn-primary { background: linear-gradient(135deg, var(--primary), #8b5cf6); }
+    .btn-red { background: linear-gradient(135deg, #dc2626, #ef4444); }
+    .btn-green { background: linear-gradient(135deg, #16a34a, #22c55e); }
+    .btn-amber { background: linear-gradient(135deg, var(--accent), #ea580c); }
+    .btn-ghost { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 8px 13px; font-size: 0.86rem; border-radius: 10px; }
+    .btn-block { width: 100%; }
+
+    input, select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 600;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .mt-12 { margin-top: 12px; }
+    .mt-16 { margin-top: 16px; }
+    .mt-20 { margin-top: 20px; }
+
+    /* Error & Toast */
+    #error-banner {
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid var(--red);
+      color: #fecaca;
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.92rem;
+    }
+
+    #toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      border: 1px solid var(--accent);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      z-index: 10000;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Lobby */
+    .join-code-big {
+      font-size: 2.6rem;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      color: var(--accent);
+      text-align: center;
+      margin: 6px 0;
+    }
+
+    .qr-wrap {
+      display: flex;
+      background: #fff;
+      padding: 12px;
+      border-radius: 16px;
+      width: fit-content;
+      margin: 12px auto;
+    }
+    .qr-wrap img { width: 170px; height: 170px; display: block; }
+
+    .player-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .chip.host { border-color: var(--accent); color: #fde68a; }
+    .chip.active-turn {
+      border-color: #fde047;
+      background: rgba(245, 158, 11, 0.22);
+      box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.35);
+      transform: scale(1.04);
+      color: #fff;
+    }
+    .chip.uno-alert {
+      border-color: var(--red);
+      background: rgba(239, 68, 68, 0.25);
+      animation: pulseGlow 0.9s infinite alternate;
+    }
+
+    @keyframes pulseGlow {
+      from { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); }
+      to { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+    }
+
+    /* Timer */
+    .timer-track {
+      width: 100%;
+      height: 8px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+    .timer-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--green), var(--accent));
+      transition: width 0.2s linear;
+    }
+    .timer-fill.danger { background: linear-gradient(90deg, #f97316, var(--red)); }
+
+    /* Table Center (Draw Pile + Discard Pile + Active Color) */
+    .table-arena {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      padding: 18px 14px;
+      border-radius: 18px;
+      background: rgba(9, 14, 26, 0.65);
+      border: 2px solid var(--border);
+      margin-bottom: 14px;
+      position: relative;
+      transition: border-color 0.25s, box-shadow 0.25s;
+    }
+    .table-arena.color-R { border-color: rgba(239, 68, 68, 0.7); box-shadow: inset 0 0 36px rgba(220, 38, 38, 0.16); }
+    .table-arena.color-Y { border-color: rgba(234, 179, 8, 0.7); box-shadow: inset 0 0 36px rgba(234, 179, 8, 0.15); }
+    .table-arena.color-G { border-color: rgba(34, 197, 94, 0.7); box-shadow: inset 0 0 36px rgba(22, 163, 74, 0.16); }
+    .table-arena.color-B { border-color: rgba(59, 130, 246, 0.7); box-shadow: inset 0 0 36px rgba(37, 99, 235, 0.18); }
+
+    .pile-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .pile-label {
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    /* Visual UNO-Style Cards */
+    .uno-card {
+      width: 78px;
+      height: 114px;
+      border-radius: 13px;
+      border: 3px solid #f8fafc;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      color: #fff;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+      user-select: none;
+      flex-shrink: 0;
+      overflow: hidden;
+      transition: transform 0.14s ease, opacity 0.14s ease, box-shadow 0.14s ease;
+    }
+    .uno-card.lg { width: 96px; height: 140px; border-radius: 16px; border-width: 4px; }
+
+    .uno-card.c-R { background: linear-gradient(145deg, #ef4444, #b91c1c); }
+    .uno-card.c-Y { background: linear-gradient(145deg, #facc15, #ca8a04); color: #1c1917; }
+    .uno-card.c-G { background: linear-gradient(145deg, #22c55e, #15803d); }
+    .uno-card.c-B { background: linear-gradient(145deg, #3b82f6, #1d4ed8); }
+    .uno-card.c-W {
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      border-color: #fde047;
+    }
+    .uno-card.c-W::before {
+      content: "";
+      position: absolute;
+      inset: 5px;
+      border-radius: 9px;
+      background: conic-gradient(#ef4444 0 90deg, #eab308 90deg 180deg, #22c55e 180deg 270deg, #3b82f6 270deg 360deg);
+      opacity: 0.35;
+    }
+
+    .uno-card .oval {
+      width: 76%;
+      height: 62%;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.18);
+      transform: rotate(-18deg);
+      position: absolute;
+      pointer-events: none;
+    }
+    .uno-card .center-sym {
+      position: relative;
+      z-index: 2;
+      font-size: 2rem;
+      line-height: 1;
+      text-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+    }
+    .uno-card.lg .center-sym { font-size: 2.5rem; }
+    .uno-card.c-Y .center-sym { text-shadow: 0 1px 2px rgba(255, 255, 255, 0.5); }
+
+    .uno-card .corner-tl,
+    .uno-card .corner-br {
+      position: absolute;
+      z-index: 2;
+      font-size: 0.82rem;
+      font-weight: 900;
+      line-height: 1;
+    }
+    .uno-card .corner-tl { top: 6px; left: 7px; }
+    .uno-card .corner-br { bottom: 6px; right: 7px; transform: rotate(180deg); }
+
+    /* Draw Deck Button */
+    .deck-btn {
+      width: 96px;
+      height: 140px;
+      border-radius: 16px;
+      border: 4px solid #f8fafc;
+      background: linear-gradient(145deg, #1e293b, #090e1a);
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.5), 4px 4px 0 #334155;
+      transition: transform 0.12s, border-color 0.15s;
+    }
+    .deck-btn:hover:not(:disabled) { transform: translateY(-3px); border-color: #fde047; }
+    .deck-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .deck-btn.penalty-pulse {
+      border-color: var(--red);
+      background: linear-gradient(145deg, #7f1d1d, #450a0a);
+      animation: pulseGlow 0.9s infinite alternate;
+    }
+
+    /* Color Indicator Pill */
+    .active-color-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+    }
+    .color-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      display: inline-block;
+    }
+
+    /* Hand Area */
+    .hand-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 12px;
+      padding: 6px 2px;
+    }
+
+    .hand-card-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+    }
+    .hand-card-btn.playable .uno-card {
+      transform: translateY(-4px);
+      box-shadow: 0 0 0 3px #fde047, 0 12px 22px rgba(0, 0, 0, 0.55);
+    }
+    .hand-card-btn.playable:hover .uno-card {
+      transform: translateY(-10px) scale(1.05);
+    }
+    .hand-card-btn.dimmed {
+      cursor: not-allowed;
+    }
+    .hand-card-btn.dimmed .uno-card {
+      opacity: 0.42;
+      filter: grayscale(0.25);
+    }
+
+    /* Alert / Action Bars */
+    .action-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      margin-bottom: 12px;
+      font-weight: 800;
+    }
+    .action-banner.my-turn { border-color: var(--green); background: rgba(34, 197, 94, 0.14); }
+    .action-banner.penalty { border-color: var(--red); background: rgba(239, 68, 68, 0.18); }
+
+    .uno-bar {
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: rgba(239, 68, 68, 0.2);
+      border: 2px solid var(--red);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+      animation: pulseGlow 0.9s infinite alternate;
+    }
+
+    /* Wild Color Picker Modal */
+    #wild-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 9995;
+      background: rgba(11, 17, 32, 0.82);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .wild-dialog {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 24px;
+      width: 100%;
+      max-width: 360px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    }
+    .wild-colors-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 16px 0;
+    }
+    .wild-pick-btn {
+      padding: 20px 10px;
+      border-radius: 16px;
+      border: 3px solid rgba(255, 255, 255, 0.35);
+      font-size: 1.1rem;
+      font-weight: 900;
+      cursor: pointer;
+      color: #fff;
+      transition: transform 0.12s;
+    }
+    .wild-pick-btn:active { transform: scale(0.95); }
+
+    /* Standings */
+    .standings-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .standing-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface-2);
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-weight: 700;
+    }
+    .standing-row.champ { border-color: var(--accent); background: rgba(245, 158, 11, 0.18); }
+  </style>
+</head>
+<body>
+  <div id="toast" class="hidden"></div>
+
+  <!-- Wild Color Picker Modal -->
+  <div id="wild-modal" class="hidden">
+    <div class="wild-dialog">
+      <h2>🌈 Pick the Next Color</h2>
+      <p class="sub">Choose which color the table must match next:</p>
+      <div class="wild-colors-grid">
+        <button type="button" class="wild-pick-btn" data-wild-color="R" style="background:var(--c-red);">🔴 Red</button>
+        <button type="button" class="wild-pick-btn" data-wild-color="Y" style="background:var(--c-yellow); color:#1c1917;">🟡 Yellow</button>
+        <button type="button" class="wild-pick-btn" data-wild-color="G" style="background:var(--c-green);">🟢 Green</button>
+        <button type="button" class="wild-pick-btn" data-wild-color="B" style="background:var(--c-blue);">🔵 Blue</button>
+      </div>
+      <button type="button" id="btn-cancel-wild" class="btn btn-ghost btn-sm btn-block">Cancel</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <span>🃏 WildStack</span>
+        <span class="badge">UNO Style</span>
+      </div>
+      <div id="header-room" class="room-pill hidden">
+        <span>ROOM: <strong id="header-code">------</strong></span>
+        <button id="btn-leave-top" class="btn btn-ghost btn-sm" style="padding:4px 10px;">Leave</button>
+      </div>
+    </header>
+
+    <div id="error-banner" class="hidden">
+      <span id="error-text"></span>
+      <button id="btn-close-error" class="btn btn-ghost btn-sm">Dismiss</button>
+    </div>
+
+    <!-- ==================== VIEW: HOME ==================== -->
+    <section id="view-home">
+      <div class="card" style="text-align:center; padding: 30px 24px;">
+        <div style="font-size: 3rem; margin-bottom: 6px;">🃏🌈🔥</div>
+        <h1>WildStack</h1>
+        <p class="sub" style="max-width: 540px; margin: 0 auto;">
+          Match colors or numbers, stack +2s and +4s on your friends, and empty your hand first. Don't forget to shout <strong>WILDSTACK!</strong> when you hit 1 card—or someone can catch you for +2!
+        </p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>🎤 Host a Table</h2>
+          <p class="sub">Start a room for 2–8 players, pick your house rules, and share the QR code.</p>
+          <div class="mt-16">
+            <label for="host-name-input">Your Screen Name</label>
+            <input id="host-name-input" type="text" maxlength="18" placeholder="e.g. Bryan" />
+          </div>
+          <button id="btn-host-game" class="btn btn-amber btn-block mt-16">Create Table</button>
+        </div>
+
+        <div class="card">
+          <h2>🎟️ Join a Table</h2>
+          <p class="sub">Enter the 6-letter room code or scan the host's QR code.</p>
+          <div class="mt-16">
+            <label for="join-code-input">Room Code</label>
+            <input id="join-code-input" type="text" maxlength="6" placeholder="ABCDEF" style="text-transform:uppercase; letter-spacing:0.15em;" />
+          </div>
+          <div class="mt-12">
+            <label for="join-name-input">Your Screen Name</label>
+            <input id="join-name-input" type="text" maxlength="18" placeholder="Your name" />
+          </div>
+          <button id="btn-join-game" class="btn btn-primary btn-block mt-16">Join Table</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: LOBBY ==================== -->
+    <section id="view-lobby" class="hidden">
+      <div class="card" style="text-align:center;">
+        <p class="sub" style="text-transform:uppercase; font-weight:800; letter-spacing:0.08em;">Join Code</p>
+        <div id="lobby-code" class="join-code-big">------</div>
+        <div class="qr-wrap"><img id="lobby-qr" alt="Scan to join WildStack" /></div>
+        <div class="row" style="justify-content:center; margin-top:8px;">
+          <button id="btn-copy-link" class="btn btn-ghost btn-sm">📋 Copy Join Link</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <h2>Players (<span id="lobby-player-count">0</span> / 8 max)</h2>
+          <span class="sub" id="lobby-rules-summary" style="font-weight:700; color:#fde68a;">7 Cards • Stacking ON • 30s</span>
+        </div>
+        <div id="lobby-players" class="player-chips"></div>
+      </div>
+
+      <div id="host-lobby-controls" class="card hidden">
+        <h2>⚙️ House Rules</h2>
+        <div class="grid-3 mt-12">
+          <div>
+            <label for="setting-stack-draw">🔥 +2 / +4 Stacking</label>
+            <select id="setting-stack-draw">
+              <option value="true" selected>ON (Stack +2 on +2, +4 on +4)</option>
+              <option value="false">OFF (Classic Immediate Draw)</option>
+            </select>
+          </div>
+          <div>
+            <label for="setting-start-hand">Starting Hand</label>
+            <select id="setting-start-hand">
+              <option value="5">5 Cards (Quick)</option>
+              <option value="7" selected>7 Cards (Classic)</option>
+              <option value="9">9 Cards (Long)</option>
+            </select>
+          </div>
+          <div>
+            <label for="setting-turn-sec">Turn Timer</label>
+            <select id="setting-turn-sec">
+              <option value="20">20 Seconds (Blitz)</option>
+              <option value="30" selected>30 Seconds (Standard)</option>
+              <option value="45">45 Seconds (Relaxed)</option>
+              <option value="0">No Timer</option>
+            </select>
+          </div>
+        </div>
+        <button id="btn-start-game" class="btn btn-green btn-block mt-20">🃏 Deal Cards &amp; Start</button>
+      </div>
+
+      <div id="guest-lobby-wait" class="card hidden" style="text-align:center;">
+        <h3>Waiting for the host to deal...</h3>
+        <p class="sub" id="guest-lobby-summary">7 cards each • Stacking ON</p>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: PLAYING ==================== -->
+    <section id="view-play" class="hidden">
+      <div class="card" style="padding:18px;">
+        <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+          <span class="chip" id="play-dir-badge">↻ Clockwise</span>
+          <span class="sub" id="play-last-action" style="font-weight:700; color:#e2e8f0;">Match started!</span>
+        </div>
+
+        <!-- Players & Card Counts -->
+        <div id="play-players-bar" class="player-chips" style="margin-top:0; margin-bottom:12px;"></div>
+
+        <!-- Flashing UNO / Catch Bar -->
+        <div id="uno-catch-bar" class="uno-bar hidden">
+          <strong id="uno-catch-text">🔥 Someone has 1 card left!</strong>
+          <button id="btn-uno-catch" class="btn btn-red btn-sm" type="button">🚨 CATCH (+2)!</button>
+        </div>
+
+        <!-- Turn Status Banner -->
+        <div id="turn-banner" class="action-banner">
+          <span id="turn-banner-text">Loading...</span>
+          <span id="turn-timer-text" style="font-variant-numeric:tabular-nums;"></span>
+        </div>
+
+        <div id="turn-timer-wrap" class="timer-track hidden">
+          <div id="turn-timer-fill" class="timer-fill"></div>
+        </div>
+
+        <!-- Center Table: Draw Pile + Discard Pile + Active Color -->
+        <div id="table-arena" class="table-arena">
+          <div class="pile-col">
+            <button type="button" id="btn-draw-pile" class="deck-btn">
+              <span style="font-size:1.8rem;">🃏</span>
+              <span id="draw-btn-text" style="font-size:0.86rem; font-weight:900;">DRAW</span>
+              <span id="deck-count-text" style="font-size:0.72rem; color:#94a3b8;">0 left</span>
+            </button>
+            <span class="pile-label">Draw Pile</span>
+          </div>
+
+          <div class="pile-col">
+            <div id="top-discard-wrap"></div>
+            <span class="pile-label">Discard Pile</span>
+          </div>
+
+          <div class="pile-col" style="min-width:120px;">
+            <div class="active-color-pill" id="active-color-pill">
+              <span id="active-color-dot" class="color-dot"></span>
+              <span id="active-color-name">Red</span>
+            </div>
+            <button type="button" id="btn-pass-turn" class="btn btn-amber btn-sm hidden mt-12">⏭️ Pass Turn</button>
+            <button type="button" id="btn-host-skip" class="btn btn-ghost btn-sm hidden mt-12">⏭️ Force Idle</button>
+          </div>
+        </div>
+
+        <!-- My Hand Header & Pre-Arm WILDSTACK Button -->
+        <div class="row" style="justify-content:space-between; margin-top:6px;">
+          <h3 id="my-hand-title" style="margin:0;">Your Hand (0)</h3>
+          <button type="button" id="btn-prearm-uno" class="btn btn-amber btn-sm hidden">🔥 Shout WILDSTACK! (Arm)</button>
+        </div>
+
+        <div id="my-hand-grid" class="hand-grid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: FINISHED ==================== -->
+    <section id="view-finished" class="hidden">
+      <div class="card" style="text-align:center;">
+        <div style="font-size:4rem;">🏆🃏</div>
+        <h1 id="champ-headline">Champion!</h1>
+        <p id="champ-sub" class="sub"></p>
+
+        <div id="final-standings" class="standings-list mt-20"></div>
+
+        <div class="row mt-20" style="justify-content:center;">
+          <button id="btn-instant-rematch" class="btn btn-green hidden">⚡ Instant Rematch (New Deal)</button>
+          <button id="btn-play-again" class="btn btn-primary hidden">🔄 Play Again (Back to Lobby)</button>
+          <button id="btn-back-home" class="btn btn-ghost">🏠 Back to WildStack Home</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot,
+      collection, query, where, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAdZ5auDDA3El1UReu52GcMv88L7MVjyM4",
+      authDomain: "bwtrivia.firebaseapp.com",
+      projectId: "bwtrivia",
+      storageBucket: "bwtrivia.firebasestorage.app",
+      messagingSenderId: "905208729759",
+      appId: "1:905208729759:web:07633ff00736c3a387d2aa",
+      measurementId: "G-QKW9L9WHMZ"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const MAX_PLAYERS = 8;
+    const COLORS = ["R", "Y", "G", "B"];
+    const COLOR_META = {
+      R: { name: "Red", hex: "#dc2626" },
+      Y: { name: "Yellow", hex: "#eab308" },
+      G: { name: "Green", hex: "#16a34a" },
+      B: { name: "Blue", hex: "#2563eb" }
+    };
+
+    // Card code format: "R7", "GS" (Skip), "BV" (Reverse), "YD" (+2), "WW" (Wild), "WF" (Wild +4)
+    function parseCard(code) {
+      const color = code[0]; // R, Y, G, B, W
+      const val = code.slice(1); // 0-9, S, V, D, W, F
+      return { code, color, val };
+    }
+
+    function cardDisplay(code) {
+      const { val } = parseCard(code);
+      if (val === "S") return { sym: "⊘", corner: "⊘", label: "Skip" };
+      if (val === "V") return { sym: "⇄", corner: "⇄", label: "Reverse" };
+      if (val === "D") return { sym: "+2", corner: "+2", label: "Draw 2" };
+      if (val === "W") return { sym: "🌈", corner: "W", label: "Wild" };
+      if (val === "F") return { sym: "+4", corner: "+4", label: "Wild +4" };
+      return { sym: val, corner: val, label: val };
+    }
+
+    function buildFullDeck() {
+      const deck = [];
+      for (const c of COLORS) {
+        deck.push(`${c}0`);
+        const vals = ["1","2","3","4","5","6","7","8","9","S","V","D"];
+        for (const v of vals) {
+          deck.push(`${c}${v}`, `${c}${v}`);
+        }
+      }
+      for (let i = 0; i < 4; i++) {
+        deck.push("WW", "WF");
+      }
+      return shuffle(deck);
+    }
+
+    function sortHand(hand) {
+      const colorOrd = { R: 0, Y: 1, G: 2, B: 3, W: 4 };
+      const valOrd = { "0":0,"1":1,"2":2,"3":3,"4":4,"5":5,"6":6,"7":7,"8":8,"9":9, S:10, V:11, D:12, W:13, F:14 };
+      return [...hand].sort((a, b) => {
+        const pa = parseCard(a);
+        const pb = parseCard(b);
+        if (colorOrd[pa.color] !== colorOrd[pb.color]) return colorOrd[pa.color] - colorOrd[pb.color];
+        return (valOrd[pa.val] ?? 99) - (valOrd[pb.val] ?? 99);
+      });
+    }
+
+    function renderCardHtml(code, large = false) {
+      const { color } = parseCard(code);
+      const disp = cardDisplay(code);
+      return `
+        <div class="uno-card c-${color} ${large ? "lg" : ""}">
+          <div class="oval"></div>
+          <span class="corner-tl">${disp.corner}</span>
+          <span class="center-sym">${disp.sym}</span>
+          <span class="corner-br">${disp.corner}</span>
+        </div>
+      `;
+    }
+
+    function canPlayCard(code, game) {
+      const { color, val } = parseCard(code);
+      const pending = game.pendingDraw || 0;
+      const pendingType = game.pendingDrawType || "";
+
+      if (pending > 0) {
+        if (!game.stackDraw) return false;
+        if (pendingType === "D") return val === "D";
+        if (pendingType === "F") return val === "F";
+        return false;
+      }
+
+      if (color === "W") return true;
+      const top = parseCard(game.topCard || "R0");
+      if (color === game.activeColor) return true;
+      if (val === top.val) return true;
+      return false;
+    }
+
+    function drawCardsFromPiles(drawPile, discardPile, count) {
+      const drawn = [];
+      for (let i = 0; i < count; i++) {
+        if (drawPile.length === 0) {
+          if (discardPile.length <= 1) break;
+          const top = discardPile.pop();
+          const recycled = shuffle(discardPile.splice(0, discardPile.length));
+          drawPile.push(...recycled);
+          discardPile.push(top);
+        }
+        if (drawPile.length > 0) drawn.push(drawPile.pop());
+      }
+      return drawn;
+    }
+
+    function getStepIndex(currentIndex, dir, steps, len) {
+      return (((currentIndex + dir * steps) % len) + len) % len;
+    }
+
+    let currentUser = null;
+    let currentGameCode = null;
+    let currentGame = null;
+    let playersList = [];
+    let unsubGame = null;
+    let unsubPlayers = null;
+    let timerInterval = null;
+
+    let lastTurnKey = "";
+    let autoIdleLock = "";
+    let isSubmitting = false;
+    let pendingWildHandIdx = null;
+    let unoPreArmed = false;
+
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(t._tid);
+      t._tid = setTimeout(() => t.classList.add("hidden"), 2600);
+    }
+
+    function showError(msg) {
+      $("error-text").textContent = msg;
+      $("error-banner").classList.remove("hidden");
+    }
+    $("btn-close-error").addEventListener("click", () => $("error-banner").classList.add("hidden"));
+
+    function showView(id) {
+      ["view-home", "view-lobby", "view-play", "view-finished"].forEach((v) => {
+        $(v).classList.toggle("hidden", v !== id);
+      });
+      $("header-room").classList.toggle("hidden", id === "view-home");
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function genCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let c = "";
+      for (let i = 0; i < 6; i++) c += chars[Math.floor(Math.random() * chars.length)];
+      return c;
+    }
+
+    async function ensureAuth() {
+      if (auth.currentUser) { currentUser = auth.currentUser; return currentUser; }
+      try {
+        const cred = await signInAnonymously(auth);
+        currentUser = cred.user;
+        return currentUser;
+      } catch (err) {
+        showError(`Firebase Auth error (${err.code || err.message}). Ensure Anonymous Sign-In is enabled.`);
+        throw err;
+      }
+    }
+    onAuthStateChanged(auth, (u) => { if (u) currentUser = u; });
+
+    const urlCode = new URLSearchParams(window.location.search).get("code");
+    if (urlCode) {
+      $("join-code-input").value = urlCode.toUpperCase().slice(0, 6);
+      setTimeout(() => $("join-name-input").focus(), 100);
+    }
+
+    // ==================== CREATE / JOIN ROOM ====================
+    $("btn-host-game").addEventListener("click", async () => {
+      const name = $("host-name-input").value.trim();
+      if (!name) { showToast("Enter your screen name first."); return; }
+      $("btn-host-game").disabled = true;
+      try {
+        const user = await ensureAuth();
+        const code = genCode();
+        await setDoc(doc(db, "games", code), {
+          gameType: "wild_stack",
+          code,
+          hostId: user.uid,
+          status: "lobby",
+          stackDraw: true,
+          startingHand: 7,
+          turnSeconds: 30,
+          matchNumber: 0,
+          turnOrder: [],
+          turnIndex: 0,
+          direction: 1,
+          drawPile: [],
+          discardPile: [],
+          topCard: "",
+          activeColor: "R",
+          hands: {},
+          pendingDraw: 0,
+          pendingDrawType: "",
+          hasDrawnThisTurn: false,
+          unoVulnerableUid: "",
+          lastAction: "",
+          moveCount: 0,
+          winnerUid: "",
+          turnEndsAt: 0,
+          createdAt: serverTimestamp()
+        });
+        await setDoc(doc(db, "players", `${code}_${user.uid}`), {
+          gameCode: code,
+          uid: user.uid,
+          name,
+          wins: 0,
+          joinedAt: Date.now()
+        });
+        enterRoom(code);
+      } catch (err) {
+        showError(`Could not create table: ${err.message}`);
+      } finally {
+        $("btn-host-game").disabled = false;
+      }
+    });
+
+    $("btn-join-game").addEventListener("click", async () => {
+      const code = $("join-code-input").value.trim().toUpperCase();
+      const name = $("join-name-input").value.trim();
+      if (code.length < 4) { showToast("Enter a valid room code."); return; }
+      if (!name) { showToast("Enter your screen name."); return; }
+      $("btn-join-game").disabled = true;
+      try {
+        const user = await ensureAuth();
+        const snap = await getDoc(doc(db, "games", code));
+        if (!snap.exists() || snap.data().gameType !== "wild_stack") {
+          showToast("WildStack room not found.");
+          return;
+        }
+        const pRef = doc(db, "players", `${code}_${user.uid}`);
+        const existing = await getDoc(pRef);
+        if (!existing.exists()) {
+          if (snap.data().status !== "lobby") {
+            showToast("Match in progress! Join when the room returns to the lobby.");
+            return;
+          }
+          await setDoc(pRef, { gameCode: code, uid: user.uid, name, wins: 0, joinedAt: Date.now() });
+        } else {
+          await updateDoc(pRef, { name });
+        }
+        enterRoom(code);
+      } catch (err) {
+        showError(`Could not join table: ${err.message}`);
+      } finally {
+        $("btn-join-game").disabled = false;
+      }
+    });
+
+    function enterRoom(code) {
+      cleanup();
+      currentGameCode = code;
+      $("header-code").textContent = code;
+
+      unsubGame = onSnapshot(doc(db, "games", code), (snap) => {
+        if (!snap.exists()) { leaveRoom(); return; }
+        currentGame = snap.data();
+        renderState();
+      }, (err) => showError(`Sync error: ${err.message}`));
+
+      const pq = query(collection(db, "players"), where("gameCode", "==", code));
+      unsubPlayers = onSnapshot(pq, (snap) => {
+        playersList = snap.docs
+          .map((d) => d.data())
+          .sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0))
+          .slice(0, MAX_PLAYERS);
+        renderState();
+      });
+    }
+
+    function cleanup() {
+      if (unsubGame) { unsubGame(); unsubGame = null; }
+      if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+
+    function leaveRoom() {
+      cleanup();
+      currentGameCode = null;
+      currentGame = null;
+      playersList = [];
+      lastTurnKey = "";
+      autoIdleLock = "";
+      pendingWildHandIdx = null;
+      unoPreArmed = false;
+      $("wild-modal").classList.add("hidden");
+      showView("view-home");
+    }
+
+    $("btn-leave-top").addEventListener("click", leaveRoom);
+    $("btn-back-home").addEventListener("click", leaveRoom);
+
+    $("btn-copy-link").addEventListener("click", async () => {
+      const url = `${window.location.origin}${window.location.pathname}?code=${currentGameCode}`;
+      try { await navigator.clipboard.writeText(url); showToast("Join link copied!"); }
+      catch { showToast(`Room code: ${currentGameCode}`); }
+    });
+
+    ["setting-stack-draw", "setting-start-hand", "setting-turn-sec"].forEach((id) => {
+      $(id).addEventListener("change", () => {
+        if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+        updateDoc(doc(db, "games", currentGameCode), {
+          stackDraw: $("setting-stack-draw").value === "true",
+          startingHand: Number($("setting-start-hand").value),
+          turnSeconds: Number($("setting-turn-sec").value)
+        });
+      });
+    });
+
+    // ==================== START / REMATCH (HOST) ====================
+    async function dealNewMatch() {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      if (playersList.length < 2) {
+        showToast("Need at least 2 players to play WildStack!");
+        return;
+      }
+
+      const stackDraw = currentGame.status === "lobby"
+        ? $("setting-stack-draw").value === "true"
+        : (currentGame.stackDraw !== false);
+      const startingHand = currentGame.status === "lobby"
+        ? (Number($("setting-start-hand").value) || 7)
+        : (currentGame.startingHand || 7);
+      const turnSeconds = currentGame.status === "lobby"
+        ? Number($("setting-turn-sec").value)
+        : (currentGame.turnSeconds ?? 30);
+
+      const drawPile = buildFullDeck();
+      const turnOrder = shuffle(playersList.map((p) => p.uid));
+      const hands = {};
+      for (const uid of turnOrder) {
+        hands[uid] = [];
+        for (let i = 0; i < startingHand; i++) {
+          hands[uid].push(drawPile.pop());
+        }
+      }
+
+      // Pick a starting number card so round 1 opens cleanly
+      let startIdx = drawPile.findIndex((c) => {
+        const p = parseCard(c);
+        return p.color !== "W" && /^[0-9]$/.test(p.val);
+      });
+      if (startIdx === -1) startIdx = drawPile.length - 1;
+      const topCard = drawPile.splice(startIdx, 1)[0];
+      const activeColor = parseCard(topCard).color;
+      const starterName = playersList.find((p) => p.uid === turnOrder[0])?.name || "Player";
+
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "playing",
+        stackDraw,
+        startingHand,
+        turnSeconds,
+        matchNumber: (currentGame.matchNumber || 0) + 1,
+        turnOrder,
+        turnIndex: 0,
+        direction: 1,
+        drawPile,
+        discardPile: [topCard],
+        topCard,
+        activeColor,
+        hands,
+        pendingDraw: 0,
+        pendingDrawType: "",
+        hasDrawnThisTurn: false,
+        unoVulnerableUid: "",
+        lastAction: `🃏 Cards dealt! ${starterName} goes first.`,
+        moveCount: 0,
+        winnerUid: "",
+        turnEndsAt: turnSeconds > 0 ? Date.now() + turnSeconds * 1000 : 0
+      });
+    }
+
+    $("btn-start-game").addEventListener("click", async () => {
+      $("btn-start-game").disabled = true;
+      try { await dealNewMatch(); }
+      catch (err) { showError(`Could not deal: ${err.message}`); }
+      finally { $("btn-start-game").disabled = false; }
+    });
+
+    $("btn-instant-rematch").addEventListener("click", async () => {
+      $("btn-instant-rematch").disabled = true;
+      try { await dealNewMatch(); }
+      catch (err) { showError(`Rematch failed: ${err.message}`); }
+      finally { $("btn-instant-rematch").disabled = false; }
+    });
+
+    $("btn-play-again").addEventListener("click", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "lobby",
+        winnerUid: "",
+        unoVulnerableUid: "",
+        pendingDraw: 0
+      });
+    });
+
+    // ==================== GAMEPLAY ACTIONS ====================
+    async function executePlayCard(handIndex, chosenWildColor = null) {
+      if (!currentGame || currentGame.status !== "playing" || isSubmitting) return;
+      const myUid = currentUser?.uid;
+      if (currentGame.turnOrder[currentGame.turnIndex] !== myUid) return;
+
+      const hands = JSON.parse(JSON.stringify(currentGame.hands || {}));
+      const myHand = hands[myUid] || [];
+      const cardCode = myHand[handIndex];
+      if (!cardCode || !canPlayCard(cardCode, currentGame)) return;
+
+      isSubmitting = true;
+      try {
+        const drawPile = [...(currentGame.drawPile || [])];
+        const discardPile = [...(currentGame.discardPile || [])];
+        const turnOrder = currentGame.turnOrder || [];
+        const n = turnOrder.length;
+        const playerMap = Object.fromEntries(playersList.map((p) => [p.uid, p]));
+        const myName = playerMap[myUid]?.name || "Player";
+
+        // Remove card from hand & place on discard
+        myHand.splice(handIndex, 1);
+        hands[myUid] = myHand;
+        discardPile.push(cardCode);
+
+        const { color, val } = parseCard(cardCode);
+        const nextColor = color === "W" ? (chosenWildColor || "R") : color;
+        const disp = cardDisplay(cardCode);
+
+        // Did this player just empty their hand and WIN?
+        if (myHand.length === 0) {
+          const me = playersList.find((p) => p.uid === myUid);
+          if (me) {
+            await updateDoc(doc(db, "players", `${currentGameCode}_${myUid}`), {
+              wins: (me.wins || 0) + 1
+            });
+          }
+          await updateDoc(doc(db, "games", currentGameCode), {
+            hands,
+            drawPile,
+            discardPile,
+            topCard: cardCode,
+            activeColor: nextColor,
+            pendingDraw: 0,
+            pendingDrawType: "",
+            hasDrawnThisTurn: false,
+            unoVulnerableUid: "",
+            lastAction: `🏆 ${myName} played their last card and WINS!`,
+            moveCount: (currentGame.moveCount || 0) + 1,
+            winnerUid: myUid,
+            status: "finished",
+            turnEndsAt: 0
+          });
+          unoPreArmed = false;
+          return;
+        }
+
+        // Check UNO / WILDSTACK vulnerability when hitting 1 card
+        let unoVulnerableUid = "";
+        let unoNote = "";
+        if (myHand.length === 1) {
+          if (unoPreArmed) {
+            unoNote = " — 🔥 SHOUTED WILDSTACK!";
+          } else {
+            unoVulnerableUid = myUid;
+          }
+        }
+        unoPreArmed = false;
+
+        let direction = currentGame.direction || 1;
+        let stepCount = 1;
+        let pendingDraw = currentGame.pendingDraw || 0;
+        let pendingDrawType = currentGame.pendingDrawType || "";
+        let actionMsg = `${myName} played ${color === "W" ? `${disp.label} (${COLOR_META[nextColor].name})` : `${COLOR_META[color].name} ${disp.label}`}${unoNote}`;
+
+        if (val === "V") {
+          if (n === 2) {
+            stepCount = 2; // In 2-player UNO, Reverse acts as Skip
+            actionMsg = `⇄ ${myName} reversed (acts as Skip in 2p)!${unoNote}`;
+          } else {
+            direction *= -1;
+            actionMsg = `⇄ ${myName} reversed the direction!${unoNote}`;
+          }
+        } else if (val === "S") {
+          const skippedIdx = getStepIndex(currentGame.turnIndex, direction, 1, n);
+          const skippedName = playerMap[turnOrder[skippedIdx]]?.name || "Player";
+          stepCount = 2;
+          actionMsg = `⊘ ${myName} skipped ${skippedName}!${unoNote}`;
+        } else if (val === "D") {
+          if (currentGame.stackDraw) {
+            pendingDraw += 2;
+            pendingDrawType = "D";
+            actionMsg = `🔥 ${myName} stacked a +2! (Penalty: +${pendingDraw})${unoNote}`;
+          } else {
+            const victimIdx = getStepIndex(currentGame.turnIndex, direction, 1, n);
+            const victimUid = turnOrder[victimIdx];
+            const victimName = playerMap[victimUid]?.name || "Player";
+            const drawn = drawCardsFromPiles(drawPile, discardPile, 2);
+            hands[victimUid] = [...(hands[victimUid] || []), ...drawn];
+            stepCount = 2;
+            actionMsg = `💥 ${myName} hit ${victimName} with +2!${unoNote}`;
+          }
+        } else if (val === "F") {
+          if (currentGame.stackDraw) {
+            pendingDraw += 4;
+            pendingDrawType = "F";
+            actionMsg = `💥 ${myName} dropped Wild +4 (${COLOR_META[nextColor].name})! Penalty: +${pendingDraw}${unoNote}`;
+          } else {
+            const victimIdx = getStepIndex(currentGame.turnIndex, direction, 1, n);
+            const victimUid = turnOrder[victimIdx];
+            const victimName = playerMap[victimUid]?.name || "Player";
+            const drawn = drawCardsFromPiles(drawPile, discardPile, 4);
+            hands[victimUid] = [...(hands[victimUid] || []), ...drawn];
+            stepCount = 2;
+            actionMsg = `💥 ${myName} hit ${victimName} with Wild +4 (${COLOR_META[nextColor].name})!${unoNote}`;
+          }
+        }
+
+        const nextTurnIndex = getStepIndex(currentGame.turnIndex, direction, stepCount, n);
+        const turnSec = currentGame.turnSeconds || 0;
+
+        await updateDoc(doc(db, "games", currentGameCode), {
+          hands,
+          drawPile,
+          discardPile,
+          topCard: cardCode,
+          activeColor: nextColor,
+          direction,
+          turnIndex: nextTurnIndex,
+          pendingDraw,
+          pendingDrawType,
+          hasDrawnThisTurn: false,
+          unoVulnerableUid,
+          lastAction: actionMsg,
+          moveCount: (currentGame.moveCount || 0) + 1,
+          turnEndsAt: turnSec > 0 ? Date.now() + turnSec * 1000 : 0
+        });
+      } catch (err) {
+        showError(`Play failed: ${err.message}`);
+      } finally {
+        isSubmitting = false;
+      }
+    }
+
+    async function executeDrawOrPenalty(targetUid = null) {
+      if (!currentGame || currentGame.status !== "playing" || isSubmitting) return;
+      const activeUid = currentGame.turnOrder[currentGame.turnIndex];
+      const actingUid = targetUid || currentUser?.uid;
+      if (actingUid !== activeUid) return;
+      if (currentGame.hasDrawnThisTurn && !(currentGame.pendingDraw > 0)) return;
+
+      isSubmitting = true;
+      try {
+        const hands = JSON.parse(JSON.stringify(currentGame.hands || {}));
+        const drawPile = [...(currentGame.drawPile || [])];
+        const discardPile = [...(currentGame.discardPile || [])];
+        const turnOrder = currentGame.turnOrder || [];
+        const n = turnOrder.length;
+        const playerMap = Object.fromEntries(playersList.map((p) => [p.uid, p]));
+        const pName = playerMap[activeUid]?.name || "Player";
+        const turnSec = currentGame.turnSeconds || 0;
+        const pending = currentGame.pendingDraw || 0;
+
+        if (pending > 0) {
+          const drawn = drawCardsFromPiles(drawPile, discardPile, pending);
+          hands[activeUid] = [...(hands[activeUid] || []), ...drawn];
+          const nextIdx = getStepIndex(currentGame.turnIndex, currentGame.direction || 1, 1, n);
+          await updateDoc(doc(db, "games", currentGameCode), {
+            hands,
+            drawPile,
+            discardPile,
+            pendingDraw: 0,
+            pendingDrawType: "",
+            hasDrawnThisTurn: false,
+            unoVulnerableUid: "",
+            turnIndex: nextIdx,
+            lastAction: `📥 ${pName} ate the +${drawn.length} penalty!`,
+            moveCount: (currentGame.moveCount || 0) + 1,
+            turnEndsAt: turnSec > 0 ? Date.now() + turnSec * 1000 : 0
+          });
+          return;
+        }
+
+        // Standard 1-card draw
+        const drawn = drawCardsFromPiles(drawPile, discardPile, 1);
+        hands[activeUid] = [...(hands[activeUid] || []), ...drawn];
+        const drawnCard = drawn[0];
+
+        // If forced by timeout (targetUid set) OR drawn card isn't playable, auto-advance turn
+        const playableNow = !targetUid && drawnCard && canPlayCard(drawnCard, currentGame);
+        if (playableNow) {
+          await updateDoc(doc(db, "games", currentGameCode), {
+            hands,
+            drawPile,
+            discardPile,
+            hasDrawnThisTurn: true,
+            unoVulnerableUid: "",
+            lastAction: `🃏 ${pName} drew a card — it's playable!`,
+            moveCount: (currentGame.moveCount || 0) + 1
+          });
+          showToast("You drew a playable card! Play it or tap Pass.");
+        } else {
+          const nextIdx = getStepIndex(currentGame.turnIndex, currentGame.direction || 1, 1, n);
+          await updateDoc(doc(db, "games", currentGameCode), {
+            hands,
+            drawPile,
+            discardPile,
+            hasDrawnThisTurn: false,
+            unoVulnerableUid: "",
+            turnIndex: nextIdx,
+            lastAction: `📥 ${pName} drew 1 card and passed.`,
+            moveCount: (currentGame.moveCount || 0) + 1,
+            turnEndsAt: turnSec > 0 ? Date.now() + turnSec * 1000 : 0
+          });
+        }
+      } catch (err) {
+        showError(`Draw failed: ${err.message}`);
+      } finally {
+        isSubmitting = false;
+      }
+    }
+
+    async function executePassTurn(forceUid = null) {
+      if (!currentGame || currentGame.status !== "playing" || isSubmitting) return;
+      const activeUid = currentGame.turnOrder[currentGame.turnIndex];
+      if ((forceUid || currentUser?.uid) !== activeUid) return;
+
+      isSubmitting = true;
+      try {
+        const n = currentGame.turnOrder.length;
+        const nextIdx = getStepIndex(currentGame.turnIndex, currentGame.direction || 1, 1, n);
+        const pName = playersList.find((p) => p.uid === activeUid)?.name || "Player";
+        const turnSec = currentGame.turnSeconds || 0;
+
+        await updateDoc(doc(db, "games", currentGameCode), {
+          hasDrawnThisTurn: false,
+          unoVulnerableUid: "",
+          turnIndex: nextIdx,
+          lastAction: `⏭️ ${pName} passed their turn.`,
+          moveCount: (currentGame.moveCount || 0) + 1,
+          turnEndsAt: turnSec > 0 ? Date.now() + turnSec * 1000 : 0
+        });
+      } catch (err) {
+        showError(`Pass failed: ${err.message}`);
+      } finally {
+        isSubmitting = false;
+      }
+    }
+
+    async function forceIdlePlayer() {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "playing") return;
+      const activeUid = currentGame.turnOrder[currentGame.turnIndex];
+      if (currentGame.hasDrawnThisTurn) {
+        await executePassTurn(activeUid);
+      } else {
+        await executeDrawOrPenalty(activeUid);
+      }
+    }
+
+    // Live UNO Safe / Catch Button
+    $("btn-uno-catch").addEventListener("click", async () => {
+      if (!currentGame || !currentGame.unoVulnerableUid || isSubmitting) return;
+      const vulnUid = currentGame.unoVulnerableUid;
+      const playerMap = Object.fromEntries(playersList.map((p) => [p.uid, p]));
+      const vulnName = playerMap[vulnUid]?.name || "Player";
+      const myName = playerMap[currentUser?.uid]?.name || "Player";
+
+      isSubmitting = true;
+      try {
+        if (vulnUid === currentUser?.uid) {
+          await updateDoc(doc(db, "games", currentGameCode), {
+            unoVulnerableUid: "",
+            lastAction: `🔥 ${vulnName} shouted WILDSTACK! Safe!`
+          });
+          showToast("🔥 Safe! You shouted WILDSTACK!");
+        } else {
+          const hands = JSON.parse(JSON.stringify(currentGame.hands || {}));
+          const drawPile = [...(currentGame.drawPile || [])];
+          const discardPile = [...(currentGame.discardPile || [])];
+          const penalty = drawCardsFromPiles(drawPile, discardPile, 2);
+          hands[vulnUid] = [...(hands[vulnUid] || []), ...penalty];
+          await updateDoc(doc(db, "games", currentGameCode), {
+            hands,
+            drawPile,
+            discardPile,
+            unoVulnerableUid: "",
+            lastAction: `🚨 ${myName} CAUGHT ${vulnName}! +2 penalty cards!`
+          });
+        }
+      } catch (err) {
+        showError(`Action failed: ${err.message}`);
+      } finally {
+        isSubmitting = false;
+      }
+    });
+
+    // Pre-Arm WILDSTACK when holding 2 cards
+    $("btn-prearm-uno").addEventListener("click", () => {
+      unoPreArmed = !unoPreArmed;
+      updatePreArmBtn();
+    });
+
+    function updatePreArmBtn() {
+      const btn = $("btn-prearm-uno");
+      btn.textContent = unoPreArmed ? "✅ WILDSTACK! Armed" : "🔥 Shout WILDSTACK! (Arm)";
+      btn.classList.toggle("btn-green", unoPreArmed);
+      btn.classList.toggle("btn-amber", !unoPreArmed);
+    }
+
+    // Hand Card Click -> Play directly or open Wild Color Picker
+    $("my-hand-grid").addEventListener("click", (e) => {
+      const btn = e.target.closest(".hand-card-btn");
+      if (!btn || !btn.classList.contains("playable")) return;
+      const rawIdx = Number(btn.dataset.rawIdx);
+      const code = btn.dataset.cardCode;
+      if (parseCard(code).color === "W") {
+        pendingWildHandIdx = rawIdx;
+        $("wild-modal").classList.remove("hidden");
+      } else {
+        executePlayCard(rawIdx, null);
+      }
+    });
+
+    document.querySelectorAll("[data-wild-color]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const c = btn.dataset.wildColor;
+        const idx = pendingWildHandIdx;
+        pendingWildHandIdx = null;
+        $("wild-modal").classList.add("hidden");
+        if (idx !== null) executePlayCard(idx, c);
+      });
+    });
+
+    $("btn-cancel-wild").addEventListener("click", () => {
+      pendingWildHandIdx = null;
+      $("wild-modal").classList.add("hidden");
+    });
+
+    $("btn-draw-pile").addEventListener("click", () => executeDrawOrPenalty(null));
+    $("btn-pass-turn").addEventListener("click", () => executePassTurn(null));
+    $("btn-host-skip").addEventListener("click", forceIdlePlayer);
+
+    // ==================== RENDER STATE ====================
+    function renderState() {
+      if (!currentGame) return;
+      const isHost = currentGame.hostId === currentUser?.uid;
+      const playerMap = Object.fromEntries(playersList.map((p) => [p.uid, p]));
+
+      // ---- LOBBY ----
+      if (currentGame.status === "lobby") {
+        clearInterval(timerInterval);
+        $("wild-modal").classList.add("hidden");
+        showView("view-lobby");
+
+        $("lobby-code").textContent = currentGame.code;
+        const joinUrl = `${window.location.origin}${window.location.pathname}?code=${currentGame.code}`;
+        const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(joinUrl)}`;
+        if ($("lobby-qr").src !== qrSrc) $("lobby-qr").src = qrSrc;
+
+        $("lobby-player-count").textContent = playersList.length;
+        const tSec = currentGame.turnSeconds ?? 30;
+        const stackTxt = currentGame.stackDraw !== false ? "Stacking ON" : "Classic Draw";
+        const summary = `${currentGame.startingHand || 7} Cards • ${stackTxt} • ${tSec > 0 ? `${tSec}s` : "No Timer"}`;
+        $("lobby-rules-summary").textContent = summary;
+        $("guest-lobby-summary").textContent = summary;
+
+        $("lobby-players").innerHTML = playersList.map((p) => `
+          <span class="chip ${p.uid === currentGame.hostId ? "host" : ""}">
+            ${p.uid === currentGame.hostId ? "👑" : "🃏"} ${escapeHtml(p.name)}
+            ${p.wins ? `<span style="color:#fde047;">(${p.wins}🏆)</span>` : ""}
+          </span>
+        `).join("");
+
+        $("host-lobby-controls").classList.toggle("hidden", !isHost);
+        $("guest-lobby-wait").classList.toggle("hidden", isHost);
+        if (isHost) {
+          $("setting-stack-draw").value = String(currentGame.stackDraw !== false);
+          $("setting-start-hand").value = String(currentGame.startingHand || 7);
+          $("setting-turn-sec").value = String(tSec);
+          $("btn-start-game").disabled = playersList.length < 2;
+        }
+        return;
+      }
+
+      // ---- PLAYING ----
+      if (currentGame.status === "playing") {
+        showView("view-play");
+        const turnOrder = currentGame.turnOrder || [];
+        const activeUid = turnOrder[currentGame.turnIndex || 0];
+        const activePlayer = playerMap[activeUid] || { name: "Player" };
+        const isMyTurn = activeUid === currentUser?.uid;
+        const hands = currentGame.hands || {};
+        const pending = currentGame.pendingDraw || 0;
+        const activeColor = currentGame.activeColor || "R";
+
+        $("play-dir-badge").textContent = (currentGame.direction || 1) === 1 ? "↻ Clockwise" : "↺ Counter-Clockwise";
+        $("play-last-action").textContent = currentGame.lastAction || "";
+
+        // Players Bar
+        $("play-players-bar").innerHTML = turnOrder.map((uid, idx) => {
+          const p = playerMap[uid] || { name: "Player" };
+          const cnt = (hands[uid] || []).length;
+          const isAct = idx === currentGame.turnIndex;
+          const isUno = cnt === 1;
+          return `
+            <span class="chip ${isAct ? "active-turn" : ""} ${isUno ? "uno-alert" : ""}">
+              ${isAct ? "👉" : (isUno ? "🔥" : "🃏")} ${escapeHtml(p.name)}: <strong>${cnt}</strong>
+            </span>
+          `;
+        }).join("");
+
+        // UNO Vulnerable Bar
+        const vulnUid = currentGame.unoVulnerableUid || "";
+        const showUnoBar = Boolean(vulnUid && (hands[vulnUid] || []).length === 1);
+        $("uno-catch-bar").classList.toggle("hidden", !showUnoBar);
+        if (showUnoBar) {
+          const vName = playerMap[vulnUid]?.name || "Player";
+          if (vulnUid === currentUser?.uid) {
+            $("uno-catch-text").textContent = "🔥 YOU HAVE 1 CARD! Shout WILDSTACK before someone catches you!";
+            $("btn-uno-catch").textContent = "🔥 SHOUT WILDSTACK!";
+            $("btn-uno-catch").className = "btn btn-amber btn-sm";
+          } else {
+            $("uno-catch-text").textContent = `🚨 ${vName} forgot to shout WILDSTACK!`;
+            $("btn-uno-catch").textContent = `🚨 CATCH ${vName} (+2)!`;
+            $("btn-uno-catch").className = "btn btn-red btn-sm";
+          }
+        }
+
+        // Turn Banner
+        const banner = $("turn-banner");
+        banner.classList.remove("my-turn", "penalty");
+        if (isMyTurn) {
+          banner.classList.add(pending > 0 ? "penalty" : "my-turn");
+          if (pending > 0) {
+            const stackName = currentGame.pendingDrawType === "F" ? "+4" : "+2";
+            $("turn-banner-text").textContent = currentGame.stackDraw
+              ? `⚠️ +${pending} PENALTY! Stack a ${stackName} or tap Draw +${pending}!`
+              : `⚠️ Tap Draw +${pending}!`;
+          } else if (currentGame.hasDrawnThisTurn) {
+            $("turn-banner-text").textContent = "🎯 Play your drawn card or tap Pass Turn!";
+          } else {
+            $("turn-banner-text").textContent = "🎯 YOUR TURN! Tap a glowing card to play, or Draw.";
+          }
+        } else {
+          $("turn-banner-text").textContent = `⏳ Waiting for ${activePlayer.name}...`;
+        }
+
+        // Arena Styling & Piles
+        const arena = $("table-arena");
+        arena.className = `table-arena color-${activeColor}`;
+        $("top-discard-wrap").innerHTML = renderCardHtml(currentGame.topCard || "R0", true);
+        $("deck-count-text").textContent = `${(currentGame.drawPile || []).length} left`;
+
+        const drawBtn = $("btn-draw-pile");
+        drawBtn.disabled = !isMyTurn || (currentGame.hasDrawnThisTurn && pending === 0);
+        drawBtn.classList.toggle("penalty-pulse", isMyTurn && pending > 0);
+        $("draw-btn-text").textContent = pending > 0 ? `DRAW +${pending}` : "DRAW 1";
+
+        const cMeta = COLOR_META[activeColor] || COLOR_META.R;
+        $("active-color-dot").style.background = cMeta.hex;
+        $("active-color-name").textContent = cMeta.name;
+
+        $("btn-pass-turn").classList.toggle("hidden", !(isMyTurn && currentGame.hasDrawnThisTurn && pending === 0));
+        $("btn-host-skip").classList.toggle("hidden", !isHost || isMyTurn);
+
+        // Render My Hand (sorted visually, preserving original index for Firestore removal)
+        const rawHand = hands[currentUser?.uid] || [];
+        $("my-hand-title").textContent = `Your Hand (${rawHand.length} card${rawHand.length === 1 ? "" : "s"})`;
+
+        // Show Pre-Arm WILDSTACK button when it's your turn and you have 2 cards
+        const showPreArm = isMyTurn && rawHand.length === 2;
+        $("btn-prearm-uno").classList.toggle("hidden", !showPreArm);
+        if (!showPreArm) unoPreArmed = false;
+        else updatePreArmBtn();
+
+        const indexedHand = rawHand.map((code, rawIdx) => ({ code, rawIdx }));
+        const sortedLookup = sortHand(rawHand);
+        const colorOrd = { R: 0, Y: 1, G: 2, B: 3, W: 4 };
+        const valOrd = { "0":0,"1":1,"2":2,"3":3,"4":4,"5":5,"6":6,"7":7,"8":8,"9":9, S:10, V:11, D:12, W:13, F:14 };
+        indexedHand.sort((a, b) => {
+          const pa = parseCard(a.code);
+          const pb = parseCard(b.code);
+          if (colorOrd[pa.color] !== colorOrd[pb.color]) return colorOrd[pa.color] - colorOrd[pb.color];
+          return (valOrd[pa.val] ?? 99) - (valOrd[pb.val] ?? 99);
+        });
+
+        $("my-hand-grid").innerHTML = indexedHand.map(({ code, rawIdx }) => {
+          const playable = isMyTurn && canPlayCard(code, currentGame);
+          const cls = isMyTurn ? (playable ? "playable" : "dimmed") : "";
+          return `
+            <button type="button" class="hand-card-btn ${cls}" data-raw-idx="${rawIdx}" data-card-code="${code}" ${playable ? "" : "disabled"}>
+              ${renderCardHtml(code, false)}
+            </button>
+          `;
+        }).join("");
+
+        // Turn Timer
+        const turnSec = currentGame.turnSeconds || 0;
+        $("turn-timer-wrap").classList.toggle("hidden", turnSec <= 0);
+        if (turnSec > 0) {
+          const tKey = `${currentGame.matchNumber}_${currentGame.moveCount}_${currentGame.turnIndex}`;
+          if (lastTurnKey !== tKey) {
+            lastTurnKey = tKey;
+            startTurnTimer(isHost, tKey, turnSec * 1000);
+          }
+        } else {
+          clearInterval(timerInterval);
+          $("turn-timer-text").textContent = "∞";
+        }
+        return;
+      }
+
+      // ---- FINISHED ----
+      if (currentGame.status === "finished") {
+        clearInterval(timerInterval);
+        $("wild-modal").classList.add("hidden");
+        showView("view-finished");
+
+        const hands = currentGame.hands || {};
+        const champ = playerMap[currentGame.winnerUid] || playersList[0];
+        $("champ-headline").textContent = `${champ?.name || "Champion"} Wins!`;
+        $("champ-sub").textContent = `Emptied their hand in Match #${currentGame.matchNumber || 1} (${currentGame.moveCount || 0} moves).`;
+
+        const ranked = [...(currentGame.turnOrder || [])]
+          .map((uid) => ({
+            uid,
+            name: playerMap[uid]?.name || "Player",
+            wins: playerMap[uid]?.wins || 0,
+            cardsLeft: (hands[uid] || []).length
+          }))
+          .sort((a, b) => a.cardsLeft - b.cardsLeft || b.wins - a.wins);
+
+        const medals = ["🥇", "🥈", "🥉"];
+        $("final-standings").innerHTML = ranked.map((p, i) => `
+          <div class="standing-row ${i === 0 ? "champ" : ""}">
+            <span>${medals[i] || `#${i + 1}`} ${escapeHtml(p.name)} ${p.wins ? `(${p.wins}🏆)` : ""}</span>
+            <span>${p.cardsLeft === 0 ? "🃏 Winner (0 cards)" : `${p.cardsLeft} card${p.cardsLeft === 1 ? "" : "s"} left`}</span>
+          </div>
+        `).join("");
+
+        $("btn-instant-rematch").classList.toggle("hidden", !isHost);
+        $("btn-play-again").classList.toggle("hidden", !isHost);
+      }
+    }
+
+    function startTurnTimer(isHost, turnKey, totalMs) {
+      clearInterval(timerInterval);
+      const endsAt = currentGame.turnEndsAt || (Date.now() + totalMs);
+
+      function tick() {
+        const left = Math.max(0, endsAt - Date.now());
+        const secs = Math.ceil(left / 1000);
+        const pct = Math.max(0, Math.min(100, (left / totalMs) * 100));
+
+        $("turn-timer-text").textContent = `${secs}s`;
+        $("turn-timer-fill").style.width = `${pct}%`;
+        $("turn-timer-fill").classList.toggle("danger", secs <= 6);
+
+        if (left <= 0) {
+          clearInterval(timerInterval);
+          if (isHost && currentGame?.status === "playing" && autoIdleLock !== turnKey) {
+            autoIdleLock = turnKey;
+            forceIdlePlayer();
+          }
+        }
+      }
+
+      tick();
+      timerInterval = setInterval(tick, 150);
+    }
+
+    ensureAuth().catch(() => {});
+  </script>
+
+  <script src="games-menu.js"></script>
+</body>
+</html>
