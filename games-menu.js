@@ -59,6 +59,12 @@ window.PARTY_GAMES = [
     file: "liarsbluff.html",
     icon: "🎲",
     desc: "Bluff on hidden dice, raise the table bid, and call Liar! Last cup standing wins."
+  },
+  {
+    name: "WildStack",
+    file: "wildstack.html",
+    icon: "🃏",
+    desc: "UNO-style card matching with +2/+4 stacking and live Catch penalties."
   }
 ];
 
