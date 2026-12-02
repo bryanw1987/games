@@ -83,6 +83,12 @@ window.PARTY_GAMES = [
     file: "doodlechain.html",
     icon: "🔗",
     desc: "Telestrations-style draw & guess telephone with 120+ prompts and Weird Combos."
+  },
+  {
+    name: "DerbyDash",
+    file: "derbydash.html",
+    icon: "🏁",
+    desc: "Live mascot racing! Bet your 3 tokens before the leader hits the lock line."
   }
 ];
 
