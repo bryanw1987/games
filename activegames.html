@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Active Games — Bryan's Family Games</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1c2842;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --gold: #facc15;
+      --green: #22c55e;
+      --red: #ef4444;
+      --cyan: #38bdf8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #1e1b4b 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px;
+      padding-bottom: 90px;
+    }
+
+    .hidden { display: none !important; }
+    .container { width: 100%; max-width: 900px; margin: 0 auto; }
+
+    /* Topbar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      background: rgba(19, 28, 49, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      backdrop-filter: blur(10px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      font-size: 1.2rem;
+    }
+
+    .live-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 10px var(--green);
+      display: inline-block;
+    }
+
+    .card {
+      background: rgba(19, 28, 49, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+      margin-bottom: 16px;
+    }
+
+    h1 { font-size: 1.85rem; font-weight: 900; margin-bottom: 6px; }
+    h2 { font-size: 1.2rem; font-weight: 800; margin-bottom: 10px; }
+    p.sub { color: var(--muted); font-size: 0.92rem; line-height: 1.45; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 11px 16px;
+      border-radius: 12px;
+      border: none;
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+      color: #fff;
+      text-decoration: none;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+      user-select: none;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    .btn-primary { background: linear-gradient(135deg, var(--primary), #8b5cf6); }
+    .btn-green { background: linear-gradient(135deg, #16a34a, var(--green)); }
+    .btn-gold { background: linear-gradient(135deg, #eab308, #d97706); color: #1c1917; }
+    .btn-red { background: linear-gradient(135deg, #dc2626, var(--red)); }
+    .btn-ghost { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 8px 13px; font-size: 0.84rem; border-radius: 10px; }
+
+    input {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.98rem;
+      font-weight: 600;
+      outline: none;
+    }
+    input:focus { border-color: var(--primary); }
+
+    label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: var(--muted);
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .mt-12 { margin-top: 12px; }
+
+    /* Filter Pills */
+    .filter-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-weight: 800;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: rgba(99, 102, 241, 0.25);
+      border-color: #818cf8;
+      color: #fff;
+    }
+
+    /* Active Game Row */
+    .room-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 15px 16px;
+      margin-top: 10px;
+      transition: border-color 0.15s;
+    }
+    .room-card.open-lobby { border-color: rgba(34, 197, 94, 0.4); }
+    .room-card.pending-req { border-color: rgba(250, 204, 21, 0.65); background: rgba(250, 204, 21, 0.08); }
+
+    .rc-left { display: flex; align-items: center; gap: 14px; flex: 1; min-width: 220px; }
+    .rc-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.75rem;
+      flex-shrink: 0;
+    }
+    .rc-title {
+      font-size: 1.08rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .rc-meta {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-top: 4px;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 999px;
+      letter-spacing: 0.04em;
+    }
+    .status-pill.open { background: rgba(34, 197, 94, 0.22); color: #86efac; }
+    .status-pill.playing { background: rgba(56, 189, 248, 0.2); color: #bae6fd; }
+    .status-pill.waiting { background: rgba(250, 204, 21, 0.2); color: #fde68a; }
+
+    #toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      border: 1px solid var(--primary);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      z-index: 10000;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    #error-banner {
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid var(--red);
+      color: #fecaca;
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="hidden"></div>
+
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <span class="live-dot"></span>
+        <span>Active Games</span>
+      </div>
+      <div class="row">
+        <a href="./index.html" class="btn btn-ghost btn-sm">🏠 All Games Hub</a>
+      </div>
+    </header>
+
+    <div id="error-banner" class="hidden"></div>
+
+    <!-- Header & Player Name -->
+    <div class="card">
+      <div class="row" style="justify-content:space-between; align-items:flex-end;">
+        <div style="flex:1; min-width:230px;">
+          <h1>Live Rooms &amp; Tables</h1>
+          <p class="sub">See who is hosting right now. Tap <strong>Request to Join</strong> on any open lobby—the host gets an instant popup to allow you in.</p>
+        </div>
+        <div style="min-width:210px; flex:0.65;">
+          <label for="guest-name-input">Your Screen Name</label>
+          <input id="guest-name-input" type="text" maxlength="18" placeholder="e.g. Alex" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Games List -->
+    <div class="card">
+      <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+        <h2>Live Rooms (<span id="rooms-count">0</span>)</h2>
+        <div class="filter-tabs" style="margin-bottom:0;">
+          <button type="button" class="tab-btn active" data-filter="all">All Live</button>
+          <button type="button" class="tab-btn" data-filter="open">🟢 Open to Join</button>
+          <button type="button" class="tab-btn" data-filter="playing">🎮 In Progress</button>
+        </div>
+      </div>
+
+      <div id="active-rooms-list">
+        <p class="sub">Scanning for live games...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Load shared PARTY_GAMES list + Host Approval listener -->
+  <script src="games-menu.js?v=3"></script>
+
+  <script type="module">
+    import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, deleteDoc, onSnapshot,
+      collection, query, where, getDocs
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAdZ5auDDA3El1UReu52GcMv88L7MVjyM4",
+      authDomain: "bwtrivia.firebaseapp.com",
+      projectId: "bwtrivia",
+      storageBucket: "bwtrivia.firebasestorage.app",
+      messagingSenderId: "905208729759",
+      appId: "1:905208729759:web:07633ff00736c3a387d2aa",
+      measurementId: "G-QKW9L9WHMZ"
+    };
+
+    const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const FRESH_MS = 2 * 60 * 60 * 1000; // Show games active within the last 2 hours
+
+    // Explicit gameType -> file/name mapping (plus fuzzy fallback against window.PARTY_GAMES)
+    const TYPE_MAP = {
+      trivia:            { name: "TriviaPulse",       file: "triviapulse.html",     icon: "⚡" },
+      sketch_bluff:      { name: "SketchBluff",       file: "draw_and_bluff.html",  icon: "🎨" },
+      draw_bluff:        { name: "SketchBluff",       file: "draw_and_bluff.html",  icon: "🎨" },
+      bid_blitz:         { name: "ClosestBid",        file: "bidblitz.html",        icon: "🏷️" },
+      closest_bid:       { name: "ClosestBid",        file: "bidblitz.html",        icon: "🏷️" },
+      psych_out:         { name: "PsychOut",          file: "psychout.html",        icon: "😜" },
+      bluff_dash:        { name: "BluffDash",         file: "bluffdash.html",       icon: "📖" },
+      wire_tap:          { name: "WireTap",           file: "wiretap.html",         icon: "💣" },
+      over_under:        { name: "OverUnder",         file: "overunder.html",       icon: "📊" },
+      drop_four:         { name: "DropFour",          file: "dropfour.html",        icon: "🔴" },
+      apple_clash:       { name: "AppleClash",        file: "appleclash.html",      icon: "🍏" },
+      liars_bluff:       { name: "Liar's Bluff",      file: "liarsbluff.html",      icon: "🎲" },
+      wild_stack:        { name: "WildStack",         file: "wildstack.html",       icon: "🃏" },
+      risk_roll:         { name: "RiskRoll",          file: "riskroll.html",        icon: "🔥" },
+      tic_tac_champions: { name: "Tic Tac Champions", file: "tictacchampions.html", icon: "❌" },
+      doodle_chain:      { name: "DoodleChain",       file: "doodlechain.html",     icon: "🔗" },
+      derby_dash:        { name: "DerbyDash",         file: "derbydash.html",       icon: "🏁" },
+      spin_word:         { name: "SpinWord",          file: "spinword.html",        icon: "🎡" },
+      euchre:            { name: "Euchre",            file: "euchre.html",          icon: "♠️" },
+      holdem:            { name: "Texas Hold'em",     file: "holdem.html",          icon: "♠️" }
+    };
+
+    let currentUser = null;
+    let activeFilter = "all";
+    let rawGames = [];
+    let roomMetaCache = {}; // { gameId: { hostName, playerCount } }
+    let myRequests = {};    // { gameId: requestDoc }
+    let redirectedIds = new Set();
+
+    const $ = (id) => document.getElementById(id);
+
+    // Load/save screen name
+    const savedName = localStorage.getItem("bg_player_name") || localStorage.getItem("holdem_name") || "";
+    if (savedName) $("guest-name-input").value = savedName;
+    $("guest-name-input").addEventListener("input", () => {
+      const val = $("guest-name-input").value.trim();
+      localStorage.setItem("bg_player_name", val);
+      localStorage.setItem("holdem_name", val);
+    });
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(t._tid);
+      t._tid = setTimeout(() => t.classList.add("hidden"), 2600);
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function resolveGameInfo(g) {
+      const key = String(g.gameType || "").toLowerCase().trim();
+      if (TYPE_MAP[key]) return TYPE_MAP[key];
+
+      const cleanKey = key.replace(/[^a-z0-9]/g, "");
+      const menuList = Array.isArray(window.PARTY_GAMES) ? window.PARTY_GAMES : [];
+      for (const item of menuList) {
+        const cleanName = item.name.toLowerCase().replace(/[^a-z0-9]/g, "");
+        const cleanFile = item.file.toLowerCase().replace(".html", "").replace(/[^a-z0-9]/g, "");
+        if (cleanKey && (cleanKey === cleanName || cleanKey === cleanFile)) {
+          return { name: item.name, file: item.file, icon: item.icon };
+        }
+      }
+      return { name: g.quizTitle || g.tableName || "Party Game", file: "index.html", icon: "🎮" };
+    }
+
+    function getCreatedMs(g) {
+      if (g.lastActivityAt) return g.lastActivityAt;
+      if (g.createdAt && typeof g.createdAt.toMillis === "function") return g.createdAt.toMillis();
+      if (g.createdAt && g.createdAt.seconds) return g.createdAt.seconds * 1000;
+      return 0;
+    }
+
+    function fmtAgo(ms) {
+      if (!ms) return "Active now";
+      const mins = Math.max(0, Math.floor((Date.now() - ms) / 60000));
+      if (mins < 1) return "Just started";
+      if (mins === 1) return "1 min ago";
+      return `${mins} mins ago`;
+    }
+
+    function fmtCountdown(msLeft) {
+      const secs = Math.max(0, Math.ceil(msLeft / 1000));
+      const m = Math.floor(secs / 60);
+      const s = secs % 60;
+      return `${m}:${String(s).padStart(2, "0")}`;
+    }
+
+    function getHostUid(g) {
+      if (g.hostId) return g.hostId;
+      if (Array.isArray(g.seats)) {
+        const first = g.seats.find(Boolean);
+        return first ? first.uid : "";
+      }
+      return "";
+    }
+
+    function isJoinableRoom(g) {
+      if (g.gameType === "holdem") {
+        const seats = g.seats || [];
+        return seats.filter(Boolean).length < (g.maxSeats || seats.length || 8);
+      }
+      return g.status === "lobby";
+    }
+
+    async function refreshPlayersMeta(games) {
+      for (const g of games) {
+        if (Array.isArray(g.seats)) {
+          const filled = g.seats.filter(Boolean);
+          const hostObj = filled.find((s) => s.uid === g.hostId) || filled[0];
+          roomMetaCache[g.id] = {
+            hostName: hostObj?.name || "Host",
+            playerCount: filled.length
+          };
+          continue;
+        }
+        const code = g.code || g.id;
+        try {
+          const snap = await getDocs(query(collection(db, "players"), where("gameCode", "==", code)));
+          const plist = snap.docs.map((d) => d.data());
+          const hostObj = plist.find((p) => p.uid === g.hostId) || plist[0];
+          roomMetaCache[g.id] = {
+            hostName: hostObj?.name || "Host",
+            playerCount: plist.length
+          };
+        } catch {
+          if (!roomMetaCache[g.id]) roomMetaCache[g.id] = { hostName: "Host", playerCount: 1 };
+        }
+      }
+      renderRooms();
+    }
+
+    function renderRooms() {
+      const now = Date.now();
+      const filtered = rawGames.filter((g) => {
+        if (activeFilter === "open") return isJoinableRoom(g);
+        if (activeFilter === "playing") return !isJoinableRoom(g);
+        return true;
+      });
+
+      $("rooms-count").textContent = filtered.length;
+      const list = $("active-rooms-list");
+
+      if (!filtered.length) {
+        list.innerHTML = `
+          <div style="text-align:center; padding:26px 12px;">
+            <p class="sub" style="margin-bottom:14px;">No active games matching this view right now.</p>
+            <a href="./index.html" class="btn btn-primary btn-sm">🎮 Pick a Game to Host</a>
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = filtered.map((g) => {
+        const info = resolveGameInfo(g);
+        const meta = roomMetaCache[g.id] || { hostName: "Host", playerCount: "…" };
+        const hostUid = getHostUid(g);
+        const isMyRoom = currentUser && hostUid === currentUser.uid;
+        const joinable = isJoinableRoom(g);
+        const isHoldem = g.gameType === "holdem";
+        const req = myRequests[g.id];
+
+        const isPending = req && req.status === "pending";
+        const isDeniedActive = req && req.status === "denied" && (req.deniedUntil || 0) > now;
+        const isApproved = req && req.status === "approved";
+
+        let statusBadge = `<span class="status-pill playing">🎮 In Progress</span>`;
+        if (isHoldem && joinable) statusBadge = `<span class="status-pill open">♠️ Drop-In Open</span>`;
+        else if (joinable) statusBadge = `<span class="status-pill open">🟢 Open Lobby</span>`;
+
+        const subtitle = g.tableName ? ` — ${escapeHtml(g.tableName)}` : (g.quizTitle ? ` — ${escapeHtml(g.quizTitle)}` : "");  let actionHtml = ""; if (isMyRoom) { const href = isHoldem ? `./${info.file}` : `./${info.file}?code=${encodeURIComponent(g.code || g.id)}`;
+          actionHtml = `<a class="btn btn-gold btn-sm" href="${href}">👑 Resume Hosting</a>`;
+        } else if (!joinable) {
+          actionHtml = `<button type="button" class="btn btn-ghost btn-sm" disabled>🎮 Game Started</button>`;
+        } else if (isApproved) {
+          const href = isHoldem ? `./${info.file}` : `./${info.file}?code=${encodeURIComponent(g.code || g.id)}`;
+          actionHtml = `<a class="btn btn-green btn-sm" href="${href}">✅ Approved — Enter Now</a>`;
+        } else if (isPending) {
+          actionHtml = `
+            <div class="row">
+              <button type="button" class="btn btn-gold btn-sm" disabled>⏳ Waiting for Host...</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-cancel-req="${g.id}">Cancel</button>
+            </div>
+          `;
+        } else if (isDeniedActive) {
+          const left = fmtCountdown(req.deniedUntil - now);
+          actionHtml = `<button type="button" class="btn btn-red btn-sm" disabled>🚫 Declined (${left})</button>`;
+        } else {
+          actionHtml = `<button type="button" class="btn btn-green btn-sm" data-req-join="${g.id}">🙋 Request to Join</button>`;
+        }
+
+        return `
+          <div class="room-card ${joinable ? "open-lobby" : ""} ${isPending ? "pending-req" : ""}">
+            <div class="rc-left">
+              <div class="rc-icon">${info.icon}</div>
+              <div>
+                <div class="rc-title">
+                  <span>${escapeHtml(info.name)}${subtitle}</span>${statusBadge}
+                </div>
+                <div class="rc-meta">
+                  <span>👑 Host: <strong>${escapeHtml(meta.hostName)}</strong></span>
+                  <span>👥 Players: <strong>${meta.playerCount}${isHoldem ? ` / ${g.maxSeats || 8}` : ""}</strong></span>
+                  <span>🕒 ${fmtAgo(getCreatedMs(g))}</span>
+                </div>
+              </div>
+            </div>
+            <div>${actionHtml}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // Filter tabs
+    document.querySelectorAll("[data-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeFilter = btn.dataset.filter;
+        document.querySelectorAll("[data-filter]").forEach((b) => b.classList.toggle("active", b === btn));
+        renderRooms();
+      });
+    });
+
+    // Request to Join / Cancel click handler
+    $("active-rooms-list").addEventListener("click", async (e) => {
+      const reqBtn = e.target.closest("[data-req-join]");
+      const cancelBtn = e.target.closest("[data-cancel-req]");
+
+      if (cancelBtn && currentUser) {
+        const gId = cancelBtn.dataset.cancelReq;
+        try {
+          await deleteDoc(doc(db, "joinRequests", `${gId}_${currentUser.uid}`));
+          showToast("Request canceled.");
+        } catch {}
+        return;
+      }
+
+      if (reqBtn) {
+        const name = $("guest-name-input").value.trim();
+        if (!name) {
+          showToast("Enter your screen name first!");
+          $("guest-name-input").focus();
+          return;
+        }
+        const gId = reqBtn.dataset.reqJoin;
+        const g = rawGames.find((x) => x.id === gId);
+        if (!g || !currentUser) return;
+
+        // Enforce 2-minute cooldown check
+        const existing = myRequests[gId];
+        if (existing && existing.status === "denied" && (existing.deniedUntil || 0) > Date.now()) {
+          showToast(`Please wait ${fmtCountdown(existing.deniedUntil - Date.now())} before requesting again.`);
+          return;
+        }
+
+        const info = resolveGameInfo(g);
+        const hostUid = getHostUid(g);
+        reqBtn.disabled = true;
+        try {
+          await setDoc(doc(db, "joinRequests", `${gId}_${currentUser.uid}`), {
+            gameId: gId,
+            code: g.code || gId,
+            gameName: info.name,
+            gameFile: info.file,
+            hostId: hostUid,
+            requesterUid: currentUser.uid,
+            requesterName: name,
+            status: "pending",
+            deniedUntil: 0,
+            createdAt: Date.now()
+          });
+          showToast(`Request sent to ${roomMetaCache[gId]?.hostName || "the host"}!`);
+        } catch (err) {
+          $("error-banner").textContent = `Could not send request: ${err.message}`;
+          $("error-banner").classList.remove("hidden");
+          reqBtn.disabled = false;
+        }
+      }
+    });
+
+    function startListeners(user) {
+      // 1. Listen to all active games
+      onSnapshot(collection(db, "games"), (snap) => {
+        const now = Date.now();
+        rawGames = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .filter((g) => {
+            if (g.status === "finished") return false;
+            if (g.gameType === "holdem" && Array.isArray(g.seats) && g.seats.filter(Boolean).length === 0) return false;
+            const ts = getCreatedMs(g);
+            return ts === 0 || (now - ts) < FRESH_MS;
+          })
+          .sort((a, b) => {
+            const ja = isJoinableRoom(a) ? 1 : 0;
+            const jb = isJoinableRoom(b) ? 1 : 0;
+            return jb - ja || getCreatedMs(b) - getCreatedMs(a);
+          });
+
+        renderRooms();
+        refreshPlayersMeta(rawGames);
+      }, (err) => {
+        $("error-banner").textContent = `Sync error: ${err.message}`;
+        $("error-banner").classList.remove("hidden");
+      });
+
+      // 2. Listen to my own outgoing join requests
+      const reqQ = query(collection(db, "joinRequests"), where("requesterUid", "==", user.uid));
+      onSnapshot(reqQ, (snap) => {
+        myRequests = {};
+        snap.docs.forEach((d) => {
+          const data = d.data();
+          myRequests[data.gameId] = data;
+
+          // Auto-redirect the instant the host clicks Allow!
+          if (data.status === "approved" && !redirectedIds.has(data.gameId) && (Date.now() - (data.resolvedAt || data.createdAt || 0)) < 60000) {
+            redirectedIds.add(data.gameId);
+            showToast(`✅ Approved! Joining ${data.gameName}...`); const targetUrl = data.gameFile === "holdem.html" ? `./${data.gameFile}`
+              : `./${data.gameFile}?code=${encodeURIComponent(data.code)}`;
+            setTimeout(() => { window.location.href = targetUrl; }, 700);
+          }
+        });
+        renderRooms();
+      });
+
+      // 3. Tick every second to update 2-minute deny countdowns smoothly
+      setInterval(() => {
+        const hasActiveDeny = Object.values(myRequests).some(
+          (r) => r.status === "denied" && (r.deniedUntil || 0) > Date.now()
+        );
+        if (hasActiveDeny) renderRooms();
+      }, 1000);
+    }
+
+    onAuthStateChanged(auth, (u) => {
+      if (u && !currentUser) {
+        currentUser = u;
+        startListeners(u);
+      }
+    });
+    signInAnonymously(auth).catch((err) => {
+      $("error-banner").textContent = `Auth error: ${err.message}`;
+      $("error-banner").classList.remove("hidden");
+    });
+  </script>
+</body>
+</html>
