@@ -41,6 +41,12 @@ window.PARTY_GAMES = [
     file: "overunder.html",
     icon: "📊",
     desc: "Guess the % on 110 surprising facts while everyone bets Higher or Lower."
+  },
+  {
+    name: "DropFour",
+    file: "dropfour.html",
+    icon: "🔴",
+    desc: "Connect 4 for 2–8 players with unique colors and an auto-expanding board."
   }
 ];
 
