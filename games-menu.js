@@ -47,6 +47,12 @@ window.PARTY_GAMES = [
     file: "dropfour.html",
     icon: "🔴",
     desc: "Connect 4 for 2–8 players with unique colors and an auto-expanding board."
+  },
+  {
+    name: "AppleClash",
+    file: "appleclash.html",
+    icon: "🍏",
+    desc: "Match hilarious Red Cards to the Judge's Green Prompt — 350 built-in cards."
   }
 ];
 
