@@ -1,0 +1,1874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpinWord — Spin, Guess &amp; Solve</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1c2842;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --gold: #facc15;
+      --amber: #f59e0b;
+      --green: #22c55e;
+      --red: #ef4444;
+      --cyan: #38bdf8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #1e1b4b 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px;
+      padding-bottom: 90px;
+    }
+
+    .hidden { display: none !important; }
+    .container { width: 100%; max-width: 860px; margin: 0 auto; }
+
+    /* Topbar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      background: rgba(19, 28, 49, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      backdrop-filter: blur(10px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      font-size: 1.2rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--gold), var(--amber));
+      color: #1c1917;
+      padding: 3px 9px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .room-pill {
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Cards & Controls */
+    .card {
+      background: rgba(19, 28, 49, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+      margin-bottom: 16px;
+    }
+
+    h1 { font-size: 2rem; font-weight: 900; margin-bottom: 8px; }
+    h2 { font-size: 1.3rem; font-weight: 800; margin-bottom: 10px; }
+    h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 8px; }
+    p.sub { color: var(--muted); font-size: 0.94rem; line-height: 1.45; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 20px;
+      border-radius: 14px;
+      border: none;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+      user-select: none;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; transform: none; }
+
+    .btn-primary { background: linear-gradient(135deg, var(--primary), #8b5cf6); }
+    .btn-gold { background: linear-gradient(135deg, #eab308, #d97706); color: #1c1917; font-weight: 900; }
+    .btn-green { background: linear-gradient(135deg, #16a34a, var(--green)); }
+    .btn-cyan { background: linear-gradient(135deg, #0284c7, var(--cyan)); }
+    .btn-red { background: linear-gradient(135deg, #dc2626, var(--red)); }
+    .btn-ghost { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 8px 13px; font-size: 0.86rem; border-radius: 10px; }
+    .btn-block { width: 100%; }
+
+    input, select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 600;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--gold); }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .mt-12 { margin-top: 12px; }
+    .mt-16 { margin-top: 16px; }
+    .mt-20 { margin-top: 20px; }
+
+    /* Error, Toast, Confetti */
+    #error-banner {
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid var(--red);
+      color: #fecaca;
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.92rem;
+    }
+
+    #toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      border: 1px solid var(--gold);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      z-index: 10000;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9990;
+    }
+
+    /* Lobby */
+    .join-code-big {
+      font-size: 2.6rem;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      color: var(--gold);
+      text-align: center;
+      margin: 6px 0;
+    }
+
+    .qr-wrap {
+      display: flex;
+      background: #fff;
+      padding: 12px;
+      border-radius: 16px;
+      width: fit-content;
+      margin: 12px auto;
+    }
+    .qr-wrap img { width: 170px; height: 170px; display: block; }
+
+    .player-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .chip.host { border-color: var(--gold); color: #fde68a; }
+
+    /* Scoreboard Strip */
+    .score-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .score-tile {
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 9px 11px;
+      transition: border-color 0.18s, transform 0.18s;
+    }
+    .score-tile.active-turn {
+      border-color: var(--gold);
+      background: rgba(250, 204, 21, 0.14);
+      transform: translateY(-2px);
+      box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.25);
+    }
+    .st-name {
+      font-size: 0.85rem;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .st-round {
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: #4ade80;
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+    }
+    .st-total {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    /* Timer */
+    .timer-wrap { margin-bottom: 12px; }
+    .timer-meta { display: flex; justify-content: space-between; font-size: 0.88rem; font-weight: 700; margin-bottom: 5px; }
+    .timer-track { width: 100%; height: 9px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+    .timer-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--green), var(--gold)); transition: width 0.18s linear; }
+    .timer-fill.danger { background: linear-gradient(90deg, #f97316, var(--red)); }
+
+    /* Puzzle Board */
+    .puzzle-frame {
+      background: linear-gradient(180deg, #064e3b 0%, #022c22 100%);
+      border: 4px solid #10b981;
+      border-radius: 18px;
+      padding: 16px 12px 18px;
+      margin-bottom: 14px;
+      text-align: center;
+      box-shadow: inset 0 4px 16px rgba(0, 0, 0, 0.5), 0 10px 26px rgba(0, 0, 0, 0.45);
+    }
+
+    .category-pill {
+      display: inline-block;
+      background: linear-gradient(135deg, var(--gold), var(--amber));
+      color: #1c1917;
+      font-size: 0.78rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 4px 14px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    .puzzle-words {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px 18px;
+    }
+
+    .puzzle-word {
+      display: inline-flex;
+      gap: 4px;
+    }
+
+    .letter-tile {
+      width: clamp(26px, 6.2vw, 40px);
+      height: clamp(34px, 7.8vw, 50px);
+      border-radius: 7px;
+      background: #f8fafc;
+      border: 2px solid #cbd5e1;
+      color: #0f172a;
+      font-size: clamp(1.05rem, 3.6vw, 1.55rem);
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 -2px 4px rgba(0, 0, 0, 0.18), 0 3px 6px rgba(0, 0, 0, 0.35);
+      transition: transform 0.25s ease, background-color 0.25s ease;
+    }
+    .letter-tile.hidden-tile {
+      background: #e2e8f0;
+      color: transparent;
+    }
+    .letter-tile.just-revealed {
+      background: #fef08a;
+      border-color: var(--amber);
+      animation: tileFlip 0.4s ease;
+    }
+    .letter-tile.punct-tile {
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      color: #f8fafc;
+      width: auto;
+      padding: 0 2px;
+    }
+    @keyframes tileFlip {
+      0% { transform: scaleY(0.1); }
+      65% { transform: scaleY(1.12); }
+      100% { transform: scaleY(1); }
+    }
+
+    /* Announcer / Status Banner */
+    .status-banner {
+      text-align: center;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      font-weight: 800;
+      font-size: 0.96rem;
+      margin-bottom: 14px;
+    }
+    .status-banner.my-turn { border-color: var(--green); background: rgba(34, 197, 94, 0.14); color: #bbf7d0; }
+    .status-banner.bust { border-color: var(--red); background: rgba(239, 68, 68, 0.18); color: #fecaca; }
+
+    /* Wheel Arena */
+    .wheel-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 6px 0 14px;
+    }
+
+    .wheel-wrap {
+      position: relative;
+      width: 248px;
+      height: 248px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .wheel-pointer {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 13px solid transparent;
+      border-right: 13px solid transparent;
+      border-top: 24px solid #facc15;
+      filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.7));
+      z-index: 5;
+    }
+
+    #wheel-canvas {
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      border: 5px solid #f8fafc;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+      transition: transform 3.1s cubic-bezier(0.12, 0.88, 0.22, 1);
+    }
+
+    .wheel-hub {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fef08a, #d97706);
+      border: 3px solid #fff;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .wedge-readout {
+      margin-top: 10px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-weight: 900;
+      font-size: 0.95rem;
+      color: var(--gold);
+    }
+
+    /* Keyboard Grid */
+    .kb-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .key-btn {
+      width: 42px;
+      height: 44px;
+      border-radius: 10px;
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      background: var(--surface-2);
+      color: #fff;
+      font-size: 1.05rem;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform 0.1s, border-color 0.15s, background 0.15s;
+    }
+    .key-btn:hover:not(:disabled) {
+      border-color: var(--gold);
+      background: rgba(250, 204, 21, 0.18);
+      transform: translateY(-2px);
+    }
+    .key-btn.vowel-key {
+      border-color: rgba(56, 189, 248, 0.55);
+      background: rgba(56, 189, 248, 0.16);
+      color: #bae6fd;
+    }
+    .key-btn:disabled {
+      opacity: 0.22;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Standings */
+    .standings-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .standing-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface-2);
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-weight: 700;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .standing-row.champ { border-color: var(--gold); background: rgba(250, 204, 21, 0.18); }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas" class="hidden"></canvas>
+  <div id="toast" class="hidden"></div>
+
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <span>🎡 SpinWord</span>
+        <span class="badge">Wheel Game</span>
+      </div>
+      <div id="header-room" class="room-pill hidden">
+        <span>ROOM: <strong id="header-code">------</strong></span>
+        <button id="btn-leave-top" class="btn btn-ghost btn-sm" style="padding:4px 10px;">Leave</button>
+      </div>
+    </header>
+
+    <div id="error-banner" class="hidden">
+      <span id="error-text"></span>
+      <button id="btn-close-error" class="btn btn-ghost btn-sm">Dismiss</button>
+    </div>
+
+    <!-- ==================== VIEW: HOME ==================== -->
+    <section id="view-home">
+      <div class="card" style="text-align:center; padding: 30px 24px;">
+        <div style="font-size: 3rem; margin-bottom: 6px;">🎡🔤💰</div>
+        <h1>SpinWord</h1>
+        <p class="sub" style="max-width: 550px; margin: 0 auto;">
+          Spin the wheel for big cash, guess consonants, buy vowels, and solve the puzzle before your friends—just dodge <strong>BANKRUPT</strong>!
+        </p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>🎤 Host a Game</h2>
+          <p class="sub">Create a room for 2–8 players, choose how many rounds, and share the QR code.</p>
+          <div class="mt-16">
+            <label for="host-name-input">Your Screen Name</label>
+            <input id="host-name-input" type="text" maxlength="18" placeholder="e.g. Bryan" />
+          </div>
+          <button id="btn-host-game" class="btn btn-gold btn-block mt-16">Create Game Room</button>
+        </div>
+
+        <div class="card">
+          <h2>🎟️ Join a Game</h2>
+          <p class="sub">Enter the 6-letter room code or scan the host's QR code.</p>
+          <div class="mt-16">
+            <label for="join-code-input">Room Code</label>
+            <input id="join-code-input" type="text" maxlength="6" placeholder="ABCDEF" style="text-transform:uppercase; letter-spacing:0.15em;" />
+          </div>
+          <div class="mt-12">
+            <label for="join-name-input">Your Screen Name</label>
+            <input id="join-name-input" type="text" maxlength="18" placeholder="Your name" />
+          </div>
+          <button id="btn-join-game" class="btn btn-primary btn-block mt-16">Join Room</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: LOBBY ==================== -->
+    <section id="view-lobby" class="hidden">
+      <div class="card" style="text-align:center;">
+        <p class="sub" style="text-transform:uppercase; font-weight:800; letter-spacing:0.08em;">Join Code</p>
+        <div id="lobby-code" class="join-code-big">------</div>
+        <div class="qr-wrap"><img id="lobby-qr" alt="Scan to join SpinWord" /></div>
+        <div class="row" style="justify-content:center; margin-top:8px;">
+          <button id="btn-copy-link" class="btn btn-ghost btn-sm">📋 Copy Join Link</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <h2>Contestants (<span id="lobby-player-count">0</span> / 8 max)</h2>
+          <span class="sub" id="lobby-rules-summary" style="font-weight:700; color:#fde68a;">4 Rounds • 30s Turn</span>
+        </div>
+        <div id="lobby-players" class="player-chips"></div>
+      </div>
+
+      <div id="host-lobby-controls" class="card hidden">
+        <h2>⚙️ Game Settings</h2>
+        <div class="grid-2 mt-12">
+          <div>
+            <label for="setting-rounds">Number of Puzzles</label>
+            <select id="setting-rounds">
+              <option value="3">3 Puzzles (Quick)</option>
+              <option value="4" selected>4 Puzzles (Standard)</option>
+              <option value="5">5 Puzzles (Full Show)</option>
+            </select>
+          </div>
+          <div>
+            <label for="setting-turn-sec">Turn Timer</label>
+            <select id="setting-turn-sec">
+              <option value="25">25 Seconds (Fast)</option>
+              <option value="35" selected>35 Seconds (Standard)</option>
+              <option value="50">50 Seconds (Relaxed)</option>
+              <option value="0">No Timer</option>
+            </select>
+          </div>
+        </div>
+        <button id="btn-start-game" class="btn btn-green btn-block mt-20">🎡 Start SpinWord</button>
+      </div>
+
+      <div id="guest-lobby-wait" class="card hidden" style="text-align:center;">
+        <h3>Waiting for the host to start the show...</h3>
+        <p class="sub" id="guest-lobby-summary">4 Puzzles • $250 Vowels • $1,000 Solve Minimum</p>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: PLAYING ==================== -->
+    <section id="view-play" class="hidden">
+      <div class="card" style="padding:18px;">
+        <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+          <span class="chip" id="play-round-badge">🎡 Puzzle 1 of 4</span>
+          <span class="sub" id="play-last-action" style="font-weight:700; color:#e2e8f0;">Let's spin!</span>
+        </div>
+
+        <!-- Scoreboard Strip -->
+        <div id="score-strip" class="score-strip"></div>
+
+        <!-- Turn Timer -->
+        <div id="turn-timer-wrap" class="timer-wrap hidden">
+          <div class="timer-meta">
+            <span id="turn-timer-label">Turn timer</span>
+            <span id="turn-timer-secs">35s</span>
+          </div>
+          <div class="timer-track"><div id="turn-timer-fill" class="timer-fill"></div></div>
+        </div>
+
+        <!-- Puzzle Board -->
+        <div class="puzzle-frame">
+          <div id="puzzle-category" class="category-pill">CATEGORY</div>
+          <div id="puzzle-words" class="puzzle-words"></div>
+        </div>
+
+        <!-- Status Banner -->
+        <div id="status-banner" class="status-banner">Loading...</div>
+
+        <!-- Spinning Wheel -->
+        <div class="wheel-stage">
+          <div class="wheel-wrap">
+            <div class="wheel-pointer"></div>
+            <canvas id="wheel-canvas" width="240" height="240"></canvas>
+            <div class="wheel-hub"></div>
+          </div>
+          <div id="wedge-readout" class="wedge-readout">🎡 Ready to Spin</div>
+        </div>
+
+        <!-- Active Player Controls: Main Actions -->
+        <div id="panel-actions" class="hidden">
+          <div class="row">
+            <button id="btn-spin" class="btn btn-gold" style="flex:1.2;" type="button">🎡 SPIN WHEEL</button>
+            <button id="btn-buy-vowel" class="btn btn-cyan" style="flex:1;" type="button">🔤 Buy Vowel ($250)</button>
+            <button id="btn-open-solve" class="btn btn-green" style="flex:1;" type="button">💡 Solve</button>
+          </div>
+        </div>
+
+        <!-- Active Player Controls: Pick Consonant -->
+        <div id="panel-consonants" class="hidden" style="text-align:center;">
+          <p id="consonant-prompt" class="sub" style="color:#fde68a; font-weight:800; margin-bottom:4px;">Pick a Consonant!</p>
+          <div id="consonant-kb" class="kb-grid"></div>
+        </div>
+
+        <!-- Active Player Controls: Pick Vowel -->
+        <div id="panel-vowels" class="hidden" style="text-align:center;">
+          <p class="sub" style="color:#bae6fd; font-weight:800; margin-bottom:4px;">Pick a Vowel ($250):</p>
+          <div id="vowel-kb" class="kb-grid"></div>
+          <button id="btn-cancel-vowel" class="btn btn-ghost btn-sm mt-12" type="button">Cancel</button>
+        </div>
+
+        <!-- Active Player Controls: Solve Box -->
+        <div id="panel-solve" class="hidden">
+          <label for="solve-input">Type the Full Puzzle Answer</label>
+          <div class="row">
+            <input id="solve-input" type="text" maxlength="60" placeholder="Type your solve..." style="flex:1; text-transform:uppercase;" />
+            <button id="btn-submit-solve" class="btn btn-green" type="button">Solve!</button>
+            <button id="btn-cancel-solve" class="btn btn-ghost btn-sm" type="button">Cancel</button>
+          </div>
+        </div>
+
+        <!-- Host Skip Idle -->
+        <div id="host-skip-wrap" class="row hidden mt-12" style="justify-content:center;">
+          <button id="btn-host-skip" class="btn btn-ghost btn-sm" type="button">⏭️ Skip Idle Player</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: ROUND REVEAL ==================== -->
+    <section id="view-reveal" class="hidden">
+      <div class="card" style="text-align:center;">
+        <div style="font-size:3rem; margin-bottom:6px;">🎉💰</div>
+        <h2 id="reveal-headline">Puzzle Solved!</h2>
+        <p id="reveal-sub" class="sub"></p>
+
+        <div class="puzzle-frame mt-16">
+          <div id="reveal-category" class="category-pill">CATEGORY</div>
+          <div id="reveal-answer" style="font-size:1.5rem; font-weight:900; color:#fef08a; letter-spacing:0.06em;"></div>
+        </div>
+
+        <div id="reveal-standings" class="standings-list"></div>
+
+        <!-- Auto-advance Countdown Bar -->
+        <div class="timer-wrap mt-20">
+          <div class="timer-meta">
+            <span id="reveal-timer-label">Next puzzle in...</span>
+            <span id="reveal-timer-secs">15s</span>
+          </div>
+          <div class="timer-track"><div id="reveal-timer-fill" class="timer-fill"></div></div>
+        </div>
+
+        <div id="host-reveal-controls" class="row mt-12 hidden">
+          <button id="btn-pause-reveal" class="btn btn-ghost" type="button">⏸️ Pause</button>
+          <button id="btn-next-round" class="btn btn-primary" style="flex:1;" type="button">➡️ Next Puzzle Now</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: FINISHED ==================== -->
+    <section id="view-finished" class="hidden">
+      <div class="card" style="text-align:center;">
+        <div style="font-size:4rem;">🏆🎡</div>
+        <h1 id="champ-headline">SpinWord Champion!</h1>
+        <p id="champ-sub" class="sub"></p>
+
+        <div id="final-standings" class="standings-list mt-20"></div>
+
+        <div class="row mt-20" style="justify-content:center;">
+          <button id="btn-instant-rematch" class="btn btn-green hidden">⚡ Instant Rematch</button>
+          <button id="btn-play-again" class="btn btn-primary hidden">🔄 Play Again (Back to Lobby)</button>
+          <button id="btn-back-home" class="btn btn-ghost">🏠 Back to SpinWord Home</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot,
+      collection, query, where, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAdZ5auDDA3El1UReu52GcMv88L7MVjyM4",
+      authDomain: "bwtrivia.firebaseapp.com",
+      projectId: "bwtrivia",
+      storageBucket: "bwtrivia.firebasestorage.app",
+      messagingSenderId: "905208729759",
+      appId: "1:905208729759:web:07633ff00736c3a387d2aa",
+      measurementId: "G-QKW9L9WHMZ"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const MAX_PLAYERS = 8;
+    const VOWEL_COST = 250;
+    const HOUSE_MIN = 1000;
+    const SPIN_MS = 3200;
+    const REVEAL_AUTO_MS = 15000;
+    const VOWELS = ["A", "E", "I", "O", "U"];
+    const CONSONANTS = "BCDFGHJKLMNPQRSTVWXYZ".split("");
+
+    // 16-Wedge Wheel
+    const WEDGES = [
+      { label: "$500",     val: 500,  type: "cash",     color: "#ef4444", text: "#fff" },
+      { label: "$800",     val: 800,  type: "cash",     color: "#3b82f6", text: "#fff" },
+      { label: "BANKRUPT", val: 0,    type: "bankrupt", color: "#0f172a", text: "#f87171" },
+      { label: "$600",     val: 600,  type: "cash",     color: "#22c55e", text: "#fff" },
+      { label: "$1000",    val: 1000, type: "cash",     color: "#f59e0b", text: "#1c1917" },
+      { label: "$350",     val: 350,  type: "cash",     color: "#ec4899", text: "#fff" },
+      { label: "$700",     val: 700,  type: "cash",     color: "#a855f7", text: "#fff" },
+      { label: "LOSE TURN",val: 0,    type: "lose",     color: "#e2e8f0", text: "#0f172a" },
+      { label: "$2500",    val: 2500, type: "cash",     color: "#facc15", text: "#1c1917" },
+      { label: "$400",     val: 400,  type: "cash",     color: "#06b6d4", text: "#082f49" },
+      { label: "$650",     val: 650,  type: "cash",     color: "#f97316", text: "#fff" },
+      { label: "$500",     val: 500,  type: "cash",     color: "#6366f1", text: "#fff" },
+      { label: "BANKRUPT", val: 0,    type: "bankrupt", color: "#0f172a", text: "#f87171" },
+      { label: "$900",     val: 900,  type: "cash",     color: "#16a34a", text: "#fff" },
+      { label: "$450",     val: 450,  type: "cash",     color: "#db2777", text: "#fff" },
+      { label: "$750",     val: 750,  type: "cash",     color: "#0284c7", text: "#fff" }
+    ];
+
+    // 80 Family-Friendly Puzzles
+    const PUZZLES = [
+      // Phrase
+      { cat: "Phrase", text: "PIECE OF CAKE" },
+      { cat: "Phrase", text: "BETTER LATE THAN NEVER" },
+      { cat: "Phrase", text: "BREAK A LEG" },
+      { cat: "Phrase", text: "HOLD YOUR HORSES" },
+      { cat: "Phrase", text: "SPILL THE BEANS" },
+      { cat: "Phrase", text: "UNDER THE WEATHER" },
+      { cat: "Phrase", text: "OUT OF THE BLUE" },
+      { cat: "Phrase", text: "BEST OF BOTH WORLDS" },
+      { cat: "Phrase", text: "EARLY BIRD GETS THE WORM" },
+      { cat: "Phrase", text: "EVERY CLOUD HAS A SILVER LINING" },
+      { cat: "Phrase", text: "HIT THE NAIL ON THE HEAD" },
+      { cat: "Phrase", text: "ONCE IN A BLUE MOON" },
+      { cat: "Phrase", text: "TIME FLIES WHEN YOU HAVE FUN" },
+      { cat: "Phrase", text: "LET THE CAT OUT OF THE BAG" },
+      { cat: "Phrase", text: "NO PAIN NO GAIN" },
+      // Food & Drink
+      { cat: "Food & Drink", text: "PEPPERONI PIZZA" },
+      { cat: "Food & Drink", text: "CHOCOLATE CHIP COOKIES" },
+      { cat: "Food & Drink", text: "BUFFALO CHICKEN WINGS" },
+      { cat: "Food & Drink", text: "PEANUT BUTTER AND JELLY" },
+      { cat: "Food & Drink", text: "MACARONI AND CHEESE" },
+      { cat: "Food & Drink", text: "STRAWBERRY MILKSHAKE" },
+      { cat: "Food & Drink", text: "GARLIC BREADSTICKS" },
+      { cat: "Food & Drink", text: "LOADED BAKED POTATO" },
+      { cat: "Food & Drink", text: "HOT FUDGE SUNDAE" },
+      { cat: "Food & Drink", text: "GRILLED CHEESE SANDWICH" },
+      { cat: "Food & Drink", text: "CINNAMON ROLLS" },
+      { cat: "Food & Drink", text: "ROOT BEER FLOAT" },
+      { cat: "Food & Drink", text: "BACON CHEESEBURGER" },
+      { cat: "Food & Drink", text: "FRENCH TOAST STICKS" },
+      // Movies & TV
+      { cat: "Movies & TV", text: "THE LION KING" },
+      { cat: "Movies & TV", text: "JURASSIC PARK" },
+      { cat: "Movies & TV", text: "FINDING NEMO" },
+      { cat: "Movies & TV", text: "TOY STORY" },
+      { cat: "Movies & TV", text: "BACK TO THE FUTURE" },
+      { cat: "Movies & TV", text: "THE SUPER MARIO BROS MOVIE" },
+      { cat: "Movies & TV", text: "HOME ALONE" },
+      { cat: "Movies & TV", text: "SPIDER MAN" },
+      { cat: "Movies & TV", text: "THE INCREDIBLES" },
+      { cat: "Movies & TV", text: "STRANGER THINGS" },
+      { cat: "Movies & TV", text: "MONSTERS INC" },
+      { cat: "Movies & TV", text: "PIRATES OF THE CARIBBEAN" },
+      { cat: "Movies & TV", text: "STAR WARS" },
+      // Around the House
+      { cat: "Around the House", text: "REFRIGERATOR MAGNETS" },
+      { cat: "Around the House", text: "LAUNDRY BASKET" },
+      { cat: "Around the House", text: "TELEVISION REMOTE" },
+      { cat: "Around the House", text: "COFFEE MAKER" },
+      { cat: "Around the House", text: "CEILING FAN" },
+      { cat: "Around the House", text: "VACUUM CLEANER" },
+      { cat: "Around the House", text: "ALARM CLOCK" },
+      { cat: "Around the House", text: "KITCHEN TABLE" },
+      { cat: "Around the House", text: "GARAGE DOOR OPENER" },
+      { cat: "Around the House", text: "BUNK BEDS" },
+      { cat: "Around the House", text: "MICROWAVE OVEN" },
+      { cat: "Around the House", text: "PORCH SWING" },
+      // Fun & Games
+      { cat: "Fun & Games", text: "HIDE AND SEEK" },
+      { cat: "Fun & Games", text: "ROLLER COASTER" },
+      { cat: "Fun & Games", text: "MINIATURE GOLF" },
+      { cat: "Fun & Games", text: "WATER BALLOON FIGHT" },
+      { cat: "Fun & Games", text: "CAMPFIRE STORIES" },
+      { cat: "Fun & Games", text: "BOARD GAME NIGHT" },
+      { cat: "Fun & Games", text: "BOWLING ALLEY" },
+      { cat: "Fun & Games", text: "TREASURE HUNT" },
+      { cat: "Fun & Games", text: "TRAMPOLINE PARK" },
+      { cat: "Fun & Games", text: "LASER TAG ARENA" },
+      { cat: "Fun & Games", text: "FISHING TRIP" },
+      { cat: "Fun & Games", text: "FAMILY ROAD TRIP" },
+      // Animals & Nature
+      { cat: "Animals & Nature", text: "GOLDEN RETRIEVER" },
+      { cat: "Animals & Nature", text: "GREAT WHITE SHARK" },
+      { cat: "Animals & Nature", text: "BALD EAGLE" },
+      { cat: "Animals & Nature", text: "POLAR BEAR" },
+      { cat: "Animals & Nature", text: "BOTTLENOSE DOLPHIN" },
+      { cat: "Animals & Nature", text: "FLYING SQUIRREL" },
+      { cat: "Animals & Nature", text: "GRAND CANYON" },
+      { cat: "Animals & Nature", text: "NIAGARA FALLS" },
+      { cat: "Animals & Nature", text: "NORTHERN LIGHTS" },
+      { cat: "Animals & Nature", text: "REDWOOD FOREST" },
+      { cat: "Animals & Nature", text: "MOUNTAIN LION" },
+      { cat: "Animals & Nature", text: "SEA TURTLE" },
+      { cat: "Animals & Nature", text: "EMPEROR PENGUIN" },
+      { cat: "Animals & Nature", text: "THUNDERSTORM" }
+    ];
+
+    let currentUser = null;
+    let currentGameCode = null;
+    let currentGame = null;
+    let playersList = [];
+    let unsubGame = null;
+    let unsubPlayers = null;
+    let tickInterval = null;
+
+    let localMode = "none"; // "none" | "vowel" | "solve"
+    let wheelAngle = 0;
+    let lastSpinNonce = -1;
+    let lastRevealedLetter = "";
+    let autoLocks = new Set();
+    let isSubmitting = false;
+    let confettiActive = false;
+
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(t._tid);
+      t._tid = setTimeout(() => t.classList.add("hidden"), 2500);
+    }
+
+    function showError(msg) {
+      $("error-text").textContent = msg;
+      $("error-banner").classList.remove("hidden");
+    }
+    $("btn-close-error").addEventListener("click", () => $("error-banner").classList.add("hidden"));
+
+    function showView(id) {
+      ["view-home", "view-lobby", "view-play", "view-reveal", "view-finished"].forEach((v) => {
+        $(v).classList.toggle("hidden", v !== id);
+      });
+      $("header-room").classList.toggle("hidden", id === "view-home");
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function genCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let c = "";
+      for (let i = 0; i < 6; i++) c += chars[Math.floor(Math.random() * chars.length)];
+      return c;
+    }
+
+    function normalizePhrase(s) {
+      return String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    }
+
+    async function ensureAuth() {
+      if (auth.currentUser) { currentUser = auth.currentUser; return currentUser; }
+      try {
+        const cred = await signInAnonymously(auth);
+        currentUser = cred.user;
+        return currentUser;
+      } catch (err) {
+        showError(`Firebase Auth error (${err.code || err.message}). Ensure Anonymous Sign-In is enabled.`);
+        throw err;
+      }
+    }
+    onAuthStateChanged(auth, (u) => { if (u) currentUser = u; });
+
+    const urlCode = new URLSearchParams(window.location.search).get("code");
+    if (urlCode) {
+      $("join-code-input").value = urlCode.toUpperCase().slice(0, 6);
+      setTimeout(() => $("join-name-input").focus(), 100);
+    }
+
+    // ==================== DRAW STATIC WHEEL CANVAS ====================
+    function drawWheelCanvas() {
+      const canvas = $("wheel-canvas");
+      const ctx = canvas.getContext("2d");
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const r = cx - 2;
+      const slice = (Math.PI * 2) / WEDGES.length;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      WEDGES.forEach((w, i) => {
+        // Center wedge 0 at 12 o'clock (-PI/2)
+        const start = -Math.PI / 2 - slice / 2 + i * slice;
+        const end = start + slice;
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, r, start, end);
+        ctx.closePath();
+        ctx.fillStyle = w.color;
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.45)";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Label text
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(start + slice / 2);
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = w.text;
+        ctx.font = w.type === "cash" ? "900 13px system-ui, sans-serif" : "900 10px system-ui, sans-serif";
+        ctx.fillText(w.label, r - 10, 0);
+        ctx.restore();
+      });
+    }
+    drawWheelCanvas();
+
+    function spinWheelToWedge(targetIdx) {
+      const degPerWedge = 360 / WEDGES.length;
+      const targetMod = ((360 - targetIdx * degPerWedge) % 360 + 360) % 360;
+      const currentMod = ((wheelAngle % 360) + 360) % 360;
+      let delta = targetMod - currentMod;
+      if (delta <= 0) delta += 360;
+      wheelAngle += 4 * 360 + delta;
+      $("wheel-canvas").style.transform = `rotate(${wheelAngle}deg)`;
+    }
+
+    // ==================== CREATE / JOIN ROOM ====================
+    $("btn-host-game").addEventListener("click", async () => {
+      const name = $("host-name-input").value.trim();
+      if (!name) { showToast("Enter your screen name first."); return; }
+      $("btn-host-game").disabled = true;
+      try {
+        const user = await ensureAuth();
+        const code = genCode();
+        await setDoc(doc(db, "games", code), {
+          gameType: "spin_word",
+          code,
+          hostId: user.uid,
+          status: "lobby",
+          totalRounds: 4,
+          turnSeconds: 35,
+          matchNum: 0,
+          roundNumber: 0,
+          turnOrder: [],
+          turnIndex: 0,
+          turnPhase: "action",
+          usedPuzzleIdxs: [],
+          puzzleCat: "",
+          puzzleText: "",
+          guessedLetters: [],
+          lastGuessedLetter: "",
+          roundBanks: {},
+          currentWedgeIdx: 0,
+          spinNonce: 0,
+          spinLandedAt: 0,
+          bustAdvanceAt: 0,
+          lastAction: "",
+          roundWinnerUid: "",
+          roundWonAmount: 0,
+          turnEndsAt: 0,
+          revealEndsAt: 0,
+          revealPaused: false,
+          revealRemainingMs: REVEAL_AUTO_MS,
+          createdAt: serverTimestamp()
+        });
+        await setDoc(doc(db, "players", `${code}_${user.uid}`), {
+          gameCode: code,
+          uid: user.uid,
+          name,
+          totalBank: 0,
+          wins: 0,
+          joinedAt: Date.now()
+        });
+        enterRoom(code);
+      } catch (err) {
+        showError(`Could not create room: ${err.message}`);
+      } finally {
+        $("btn-host-game").disabled = false;
+      }
+    });
+
+    $("btn-join-game").addEventListener("click", async () => {
+      const code = $("join-code-input").value.trim().toUpperCase();
+      const name = $("join-name-input").value.trim();
+      if (code.length < 4) { showToast("Enter a valid room code."); return; }
+      if (!name) { showToast("Enter your screen name."); return; }
+      $("btn-join-game").disabled = true;
+      try {
+        const user = await ensureAuth();
+        const snap = await getDoc(doc(db, "games", code));
+        if (!snap.exists() || snap.data().gameType !== "spin_word") {
+          showToast("SpinWord room not found.");
+          return;
+        }
+        const pRef = doc(db, "players", `${code}_${user.uid}`);
+        const existing = await getDoc(pRef);
+        if (!existing.exists()) {
+          if (snap.data().status !== "lobby") {
+            showToast("Game in progress! Join when the room returns to the lobby.");
+            return;
+          }
+          await setDoc(pRef, {
+            gameCode: code,
+            uid: user.uid,
+            name,
+            totalBank: 0,
+            wins: 0,
+            joinedAt: Date.now()
+          });
+        } else {
+          await updateDoc(pRef, { name });
+        }
+        enterRoom(code);
+      } catch (err) {
+        showError(`Could not join room: ${err.message}`);
+      } finally {
+        $("btn-join-game").disabled = false;
+      }
+    });
+
+    function enterRoom(code) {
+      cleanup();
+      currentGameCode = code;
+      $("header-code").textContent = code;
+
+      unsubGame = onSnapshot(doc(db, "games", code), (snap) => {
+        if (!snap.exists()) { leaveRoom(); return; }
+        currentGame = snap.data();
+        renderState();
+      }, (err) => showError(`Sync error: ${err.message}`));
+
+      const pq = query(collection(db, "players"), where("gameCode", "==", code));
+      unsubPlayers = onSnapshot(pq, (snap) => {
+        playersList = snap.docs
+          .map((d) => d.data())
+          .sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0))
+          .slice(0, MAX_PLAYERS);
+        renderState();
+      });
+
+      tickInterval = setInterval(onGlobalTick, 150);
+    }
+
+    function cleanup() {
+      if (unsubGame) { unsubGame(); unsubGame = null; }
+      if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
+      clearInterval(tickInterval);
+      tickInterval = null;
+      stopConfetti();
+    }
+
+    function leaveRoom() {
+      cleanup();
+      currentGameCode = null;
+      currentGame = null;
+      playersList = [];
+      localMode = "none";
+      lastSpinNonce = -1;
+      autoLocks.clear();
+      showView("view-home");
+    }
+
+    $("btn-leave-top").addEventListener("click", leaveRoom);
+    $("btn-back-home").addEventListener("click", leaveRoom);
+
+    $("btn-copy-link").addEventListener("click", async () => {
+      const url = `${window.location.origin}${window.location.pathname}?code=${currentGameCode}`;
+      try { await navigator.clipboard.writeText(url); showToast("Join link copied!"); }
+      catch { showToast(`Room code: ${currentGameCode}`); }
+    });
+
+    ["setting-rounds", "setting-turn-sec"].forEach((id) => {
+      $(id).addEventListener("change", () => {
+        if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+        updateDoc(doc(db, "games", currentGameCode), {
+          totalRounds: Number($("setting-rounds").value),
+          turnSeconds: Number($("setting-turn-sec").value)
+        });
+      });
+    });
+
+    // ==================== GAME FLOW (HOST) ====================
+    async function dealPuzzleRound(roundNum, totalRounds, turnOrder, usedIdxs, turnSeconds, matchNum) {
+      const avail = PUZZLES.map((_, i) => i).filter((i) => !usedIdxs.includes(i));
+      const pool = avail.length > 0 ? avail : PUZZLES.map((_, i) => i);
+      const pickIdx = pool[Math.floor(Math.random() * pool.length)];
+      const puzzle = PUZZLES[pickIdx];
+
+      const roundBanks = {};
+      turnOrder.forEach((u) => { roundBanks[u] = 0; });
+      const starterIdx = (roundNum - 1) % turnOrder.length;
+      const starterName = playersList.find((p) => p.uid === turnOrder[starterIdx])?.name || "Player";
+
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "playing",
+        totalRounds,
+        turnSeconds,
+        matchNum,
+        roundNumber: roundNum,
+        turnOrder,
+        turnIndex: starterIdx,
+        turnPhase: "action",
+        usedPuzzleIdxs: [...usedIdxs, pickIdx],
+        puzzleCat: puzzle.cat,
+        puzzleText: puzzle.text,
+        guessedLetters: [],
+        lastGuessedLetter: "",
+        roundBanks,
+        currentWedgeIdx: 0,
+        spinLandedAt: 0,
+        bustAdvanceAt: 0,
+        lastAction: `🎡 Puzzle ${roundNum} (${puzzle.cat}) — ${starterName} spins first!`,
+        roundWinnerUid: "",
+        roundWonAmount: 0,
+        revealEndsAt: 0,
+        revealPaused: false,
+        turnEndsAt: turnSeconds > 0 ? Date.now() + turnSeconds * 1000 : 0
+      });
+    }
+
+    async function launchMatch(fromLobby) {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      if (playersList.length < 1) return;
+
+      const totalRounds = fromLobby ? (Number($("setting-rounds").value) || 4) : (currentGame.totalRounds || 4);
+      const turnSeconds = fromLobby ? Number($("setting-turn-sec").value) : (currentGame.turnSeconds ?? 35);
+      const nextMatch = (currentGame.matchNum || 0) + 1;
+
+      for (const p of playersList) {
+        await updateDoc(doc(db, "players", `${currentGameCode}_${p.uid}`), { totalBank: 0 });
+      }
+
+      const turnOrder = shuffle(playersList.map((p) => p.uid));
+      autoLocks.clear();
+      await dealPuzzleRound(1, totalRounds, turnOrder, [], turnSeconds, nextMatch);
+    }
+
+    $("btn-start-game").addEventListener("click", async () => {
+      $("btn-start-game").disabled = true;
+      try { await launchMatch(true); }
+      catch (err) { showError(`Could not start: ${err.message}`); }
+      finally { $("btn-start-game").disabled = false; }
+    });
+
+    $("btn-instant-rematch").addEventListener("click", async () => {
+      $("btn-instant-rematch").disabled = true;
+      try { await launchMatch(false); }
+      catch (err) { showError(`Rematch failed: ${err.message}`); }
+      finally { $("btn-instant-rematch").disabled = false; }
+    });
+
+    $("btn-play-again").addEventListener("click", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "lobby",
+        roundNumber: 0,
+        guessedLetters: []
+      });
+    });
+
+    // ==================== PLAYER ACTIONS ====================
+    function isAllLettersRevealed(text, guessed) {
+      const set = new Set(guessed);
+      for (const ch of text) {
+        if (/[A-Z]/.test(ch) && !set.has(ch)) return false;
+      }
+      return true;
+    }
+
+    async function completeRoundWin(winnerUid, rawBank, actionMsg) {
+      const payout = Math.max(HOUSE_MIN, rawBank || 0);
+      const wp = playersList.find((p) => p.uid === winnerUid);
+      if (wp) {
+        await updateDoc(doc(db, "players", `${currentGameCode}_${winnerUid}`), {
+          totalBank: (wp.totalBank || 0) + payout
+        });
+      }
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "reveal",
+        roundWinnerUid: winnerUid,
+        roundWonAmount: payout,
+        lastAction: actionMsg,
+        turnEndsAt: 0,
+        revealEndsAt: Date.now() + REVEAL_AUTO_MS,
+        revealPaused: false,
+        revealRemainingMs: REVEAL_AUTO_MS
+      });
+    }
+
+    // 1. SPIN WHEEL
+    $("btn-spin").addEventListener("click", async () => {
+      if (!currentGame || currentGame.status !== "playing" || currentGame.turnPhase !== "action" || isSubmitting) return;
+      const activeUid = currentGame.turnOrder[currentGame.turnIndex];
+      if (activeUid !== currentUser?.uid) return;
+
+      isSubmitting = true;
+      localMode = "none";
+      try {
+        const wedgeIdx = Math.floor(Math.random() * WEDGES.length);
+        const w = WEDGES[wedgeIdx];
+        const pName = playersList.find((p) => p.uid === activeUid)?.name || "Player";
+        const landedAt = Date.now() + SPIN_MS;
+        const turnSec = currentGame.turnSeconds || 0;
+
+        if (w.type === "cash") {
+          await updateDoc(doc(db, "games", currentGameCode), {
+            turnPhase: "pick_consonant",
+            currentWedgeIdx: wedgeIdx,
+            spinNonce: (currentGame.spinNonce || 0) + 1,
+            spinLandedAt: landedAt,
+            bustAdvanceAt: 0,
+            lastAction: `🎡 ${pName} is spinning the wheel...`,
+            turnEndsAt: turnSec > 0 ? landedAt + turnSec * 1000 : 0
+          });
+        } else {
+          await updateDoc(doc(db, "games", currentGameCode), {
+            turnPhase: "spin_bust",
+            currentWedgeIdx: wedgeIdx,
+            spinNonce: (currentGame.spinNonce || 0) + 1,
+            spinLandedAt: landedAt,
+            bustAdvanceAt: landedAt + 1800,
+            lastAction: `🎡 ${pName} is spinning the wheel...`,
+            turnEndsAt: 0
+          });
+        }
+      } catch (err) {
+        showError(`Spin failed: ${err.message}`);
+      } finally {
+        isSubmitting = false;
+      }
+    });
+
+    // Advance after Bankrupt / Lose a Turn (Host)
+    async function resolveSpinBust() {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.turnPhase !== "spin_bust") return;
+      const activeUid = currentGame.turnOrder[currentGame.turnIndex];
+      const pName = playersList.find((p) => p.uid === activeUid)?.name || "Player";
+      const w = WEDGES[currentGame.currentWedgeIdx || 0];
+      const banks = { ...(currentGame.roundBanks || {}) };
+
+      let msg = `😬 ${pName} hit LOSE A TURN!`;
+      if (w.type === "bankrupt") {
+        banks[activeUid] = 0;
+        msg = `💥 ${pName} hit BANKRUPT and lost their round bank!`;
+      }
+
+      const nextIdx = ((currentGame.turnIndex || 0) + 1) % currentGame.turnOrder.length;
+      const turnSec = currentGame.turnSeconds || 0;
+
+      await updateDoc(doc(db, "games", currentGameCode), {
+        roundBanks: banks,
+        turnIndex: nextIdx,
+        turnPhase: "action",
+        bustAdvanceAt: 0,
+        lastAction: msg,
+        turnEndsAt: turnSec > 0 ? Date.now() + turnSec * 1000 : 0
+      });
+    }
+
+    // 2. GUESS CONSONANT OR VOWEL
+    async function submitLetterGuess(letter, isVowel) {
+      if (!currentGame || currentGame.status !== "playing" || isSubmitting) return;
+      const activeUid = currentGame.turnOrder[currentGame.turnIndex];
+      if (activeUid !== currentUser?.uid) return;
+      const guessed = [...(currentGame.guessedLetters || [])];
+      if (guessed.includes(letter)) return;
+
+      isSubmitting = true;
+      localMode = "none";
+      try {
+        const text = currentGame.puzzleText || "";
+        const count = text.split("").filter((ch) => ch === letter).length;
+        const banks = { ...(currentGame.roundBanks || {}) };
+        const pName = playersList.find((p) => p.uid === activeUid)?.name || "Player";
+        const turnSec = currentGame.turnSeconds || 0;
+
+        guessed.push(letter);
+
+        if (isVowel) {
+          banks[activeUid] = Math.max(0, (banks[activeUid] || 0) - VOWEL_COST);
+        }
+
+        if (count > 0) {
+          if (!isVowel) {
+            const w = WEDGES[currentGame.currentWedgeIdx || 0];
+            const earned = count * (w.val || 0);
+            banks[activeUid] = (banks[activeUid] || 0) + earned;
+          }
+
+          if (isAllLettersRevealed(text, guessed)) {
+            await updateDoc(doc(db, "games", currentGameCode), {
+              guessedLetters: guessed,
+              lastGuessedLetter: letter,
+              roundBanks: banks
+            });
+            await completeRoundWin(activeUid, banks[activeUid], `🎉 ${pName} revealed the final letter (${letter}) and won the puzzle!`);
+            return;
+          }
+
+          const msg = isVowel
+            ? `🔤 ${pName} bought ${letter} — found ${count}!`
+            : `✅ ${pName} guessed ${letter} — found ${count}! (+$${(count * (WEDGES[currentGame.currentWedgeIdx || 0].val || 0)).toLocaleString()})`;
+
+          await updateDoc(doc(db, "games", currentGameCode), {
+            guessedLetters: guessed,
+            lastGuessedLetter: letter,
+            roundBanks: banks,
+            turnPhase: "action",
+            lastAction: msg,
+            turnEndsAt: turnSec > 0 ? Date.now() + turnSec * 1000 : 0
+          });
+        } else {
+          const nextIdx = ((currentGame.turnIndex || 0) + 1) % currentGame.turnOrder.length;
+          await updateDoc(doc(db, "games", currentGameCode), {
+            guessedLetters: guessed,
+            lastGuessedLetter: "",
+            roundBanks: banks,
+            turnIndex: nextIdx,
+            turnPhase: "action",
+            lastAction: `❌ No ${letter}'s! Next player up.`,
+            turnEndsAt: turnSec > 0 ? Date.now() + turnSec * 1000 : 0
+          });
+        }
+      } catch (err) {
+        showError(`Guess failed: ${err.message}`);
+      } finally {
+        isSubmitting = false;
+      }
+    }
+
+    $("consonant-kb").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-letter]");
+      if (!btn || btn.disabled) return;
+      submitLetterGuess(btn.dataset.letter, false);
+    });
+
+    $("vowel-kb").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-letter]");
+      if (!btn || btn.disabled) return;
+      submitLetterGuess(btn.dataset.letter, true);
+    });
+
+    $("btn-buy-vowel").addEventListener("click", () => {
+      localMode = "vowel";
+      renderState();
+    });
+    $("btn-cancel-vowel").addEventListener("click", () => {
+      localMode = "none";
+      renderState();
+    });
+
+    // 3. SOLVE PUZZLE
+    $("btn-open-solve").addEventListener("click", () => {
+      localMode = "solve";
+      renderState();
+      setTimeout(() => $("solve-input").focus(), 60);
+    });
+    $("btn-cancel-solve").addEventListener("click", () => {
+      localMode = "none";
+      $("solve-input").value = "";
+      renderState();
+    });
+
+    $("btn-submit-solve").addEventListener("click", async () => {
+      const raw = $("solve-input").value.trim();
+      if (!raw || !currentGame || currentGame.status !== "playing" || isSubmitting) return;
+      const activeUid = currentGame.turnOrder[currentGame.turnIndex];
+      if (activeUid !== currentUser?.uid) return;
+
+      isSubmitting = true;
+      localMode = "none";
+      $("solve-input").value = "";
+      try {
+        const pName = playersList.find((p) => p.uid === activeUid)?.name || "Player";
+        if (normalizePhrase(raw) === normalizePhrase(currentGame.puzzleText)) {
+          const bank = (currentGame.roundBanks || {})[activeUid] || 0;
+          await completeRoundWin(activeUid, bank, `🎉 ${pName} SOLVED THE PUZZLE!`);
+        } else {
+          const nextIdx = ((currentGame.turnIndex || 0) + 1) % currentGame.turnOrder.length;
+          const turnSec = currentGame.turnSeconds || 0;
+          await updateDoc(doc(db, "games", currentGameCode), {
+            turnIndex: nextIdx,
+            turnPhase: "action",
+            lastAction: `❌ ${pName} guessed "${raw.toUpperCase()}" — wrong! Next player up.`,
+            turnEndsAt: turnSec > 0 ? Date.now() + turnSec * 1000 : 0
+          });
+        }
+      } catch (err) {
+        showError(`Solve failed: ${err.message}`);
+      } finally {
+        isSubmitting = false;
+      }
+    });
+
+    $("solve-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") $("btn-submit-solve").click();
+    });
+
+    // Skip Idle Turn (Host)
+    async function skipIdleTurn() {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "playing") return;
+      const activeUid = currentGame.turnOrder[currentGame.turnIndex];
+      const pName = playersList.find((p) => p.uid === activeUid)?.name || "Player";
+      const nextIdx = ((currentGame.turnIndex || 0) + 1) % currentGame.turnOrder.length;
+      const turnSec = currentGame.turnSeconds || 0;
+
+      await updateDoc(doc(db, "games", currentGameCode), {
+        turnIndex: nextIdx,
+        turnPhase: "action",
+        lastAction: `⏭️ ${pName}'s turn timed out!`,
+        turnEndsAt: turnSec > 0 ? Date.now() + turnSec * 1000 : 0
+      });
+    }
+
+    $("btn-host-skip").addEventListener("click", skipIdleTurn);
+
+    // Reveal -> Next Puzzle or Finished (Host)
+    async function advanceFromReveal() {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "reveal") return;
+      if (currentGame.roundNumber >= currentGame.totalRounds) {
+        const sorted = [...playersList].sort((a, b) => (b.totalBank || 0) - (a.totalBank || 0));
+        const champ = sorted[0];
+        if (champ) {
+          await updateDoc(doc(db, "players", `${currentGameCode}_${champ.uid}`), {
+            wins: (champ.wins || 0) + 1
+          });
+        }
+        await updateDoc(doc(db, "games", currentGameCode), {
+          status: "finished",
+          revealEndsAt: 0
+        });
+      } else {
+        await dealPuzzleRound(
+          currentGame.roundNumber + 1,
+          currentGame.totalRounds,
+          currentGame.turnOrder,
+          currentGame.usedPuzzleIdxs || [],
+          currentGame.turnSeconds ?? 35,
+          currentGame.matchNum || 1
+        );
+      }
+    }
+
+    $("btn-next-round").addEventListener("click", advanceFromReveal);
+
+    $("btn-pause-reveal").addEventListener("click", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "reveal") return;
+      if (currentGame.revealPaused) {
+        const rem = Math.max(1000, currentGame.revealRemainingMs || REVEAL_AUTO_MS);
+        await updateDoc(doc(db, "games", currentGameCode), {
+          revealPaused: false,
+          revealEndsAt: Date.now() + rem
+        });
+      } else {
+        const rem = Math.max(1000, (currentGame.revealEndsAt || Date.now()) - Date.now());
+        await updateDoc(doc(db, "games", currentGameCode), {
+          revealPaused: true,
+          revealRemainingMs: rem
+        });
+      }
+    });
+
+    // ==================== GLOBAL TICK ====================
+    function onGlobalTick() {
+      if (!currentGame) return;
+      const isHost = currentGame.hostId === currentUser?.uid;
+      const now = Date.now();
+
+      if (currentGame.status === "playing") {
+        const isSpinning = (currentGame.spinLandedAt || 0) > now;
+
+        // Refresh UI right when the wheel finishes landing
+        if (!isSpinning && (currentGame.turnPhase === "pick_consonant" || currentGame.turnPhase === "spin_bust")) {
+          const landKey = `land_${currentGame.spinNonce}`;
+          if (!autoLocks.has(landKey)) {
+            autoLocks.add(landKey);
+            renderState();
+          }
+        }
+
+        // Host auto-advances after Bankrupt / Lose a Turn pause
+        if (currentGame.turnPhase === "spin_bust" && currentGame.bustAdvanceAt > 0 && now >= currentGame.bustAdvanceAt) {
+          const bustKey = `bust_${currentGame.spinNonce}`;
+          if (isHost && !autoLocks.has(bustKey)) {
+            autoLocks.add(bustKey);
+            resolveSpinBust();
+          }
+        }
+
+        // Turn Timer Bar
+        const turnSec = currentGame.turnSeconds || 0;
+        if (turnSec > 0 && currentGame.turnEndsAt > 0 && !isSpinning && currentGame.turnPhase !== "spin_bust") {
+          const totalMs = turnSec * 1000;
+          const left = Math.max(0, currentGame.turnEndsAt - now);
+          const secs = Math.ceil(left / 1000);
+          const pct = Math.max(0, Math.min(100, (left / totalMs) * 100));
+          $("turn-timer-secs").textContent = `${secs}s`;
+          $("turn-timer-fill").style.width = `${pct}%`;
+          $("turn-timer-fill").classList.toggle("danger", secs <= 6);
+
+          const toKey = `to_${currentGame.matchNum}_${currentGame.roundNumber}_${currentGame.turnEndsAt}`;
+          if (left <= 0 && isHost && !autoLocks.has(toKey)) {
+            autoLocks.add(toKey);
+            skipIdleTurn();
+          }
+        }
+        return;
+      }
+
+      if (currentGame.status === "reveal") {
+        const isLast = currentGame.roundNumber >= currentGame.totalRounds;
+        const nextLabel = isLast ? "Final Scoreboard" : `Puzzle ${currentGame.roundNumber + 1}`;
+        if (currentGame.revealPaused) {
+          const rem = currentGame.revealRemainingMs || REVEAL_AUTO_MS;
+          $("reveal-timer-label").textContent = "⏸️ Paused by host";
+          $("reveal-timer-secs").textContent = `${Math.ceil(rem / 1000)}s`;
+          $("reveal-timer-fill").style.width = `${Math.max(0, Math.min(100, (rem / REVEAL_AUTO_MS) * 100))}%`;
+          $("reveal-timer-fill").classList.remove("danger");
+        } else {
+          const left = Math.max(0, (currentGame.revealEndsAt || 0) - now);
+          const secs = Math.ceil(left / 1000);
+          const pct = Math.max(0, Math.min(100, (left / REVEAL_AUTO_MS) * 100));
+          $("reveal-timer-label").textContent = `⏭️ ${nextLabel} in...`;
+          $("reveal-timer-secs").textContent = `${secs}s`;
+          $("reveal-timer-fill").style.width = `${pct}%`;
+          $("reveal-timer-fill").classList.toggle("danger", secs <= 4);
+
+          const revKey = `rev_${currentGame.matchNum}_${currentGame.roundNumber}`;
+          if (left <= 0 && isHost && !autoLocks.has(revKey)) {
+            autoLocks.add(revKey);
+            advanceFromReveal();
+          }
+        }
+      }
+    }
+
+    // ==================== RENDER MAIN STATE ====================
+    function renderState() {
+      if (!currentGame) return;
+      const isHost = currentGame.hostId === currentUser?.uid;
+      const playerMap = Object.fromEntries(playersList.map((p) => [p.uid, p]));
+
+      // ---- LOBBY ----
+      if (currentGame.status === "lobby") {
+        stopConfetti();
+        localMode = "none";
+        showView("view-lobby");
+        $("lobby-code").textContent = currentGame.code;
+        const joinUrl = `${window.location.origin}${window.location.pathname}?code=${currentGame.code}`;
+        const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(joinUrl)}`;
+        if ($("lobby-qr").src !== qrSrc) $("lobby-qr").src = qrSrc;
+
+        $("lobby-player-count").textContent = playersList.length;
+        const rCount = currentGame.totalRounds || 4;
+        const tSec = currentGame.turnSeconds ?? 35;
+        const summary = `${rCount} Puzzles • ${tSec > 0 ? `${tSec}s Turn` : "No Timer"}`;
+        $("lobby-rules-summary").textContent = summary;
+        $("guest-lobby-summary").textContent = `${summary} • $250 Vowels • $1,000 Solve Min`;
+
+        $("lobby-players").innerHTML = playersList.map((p) => `
+          <span class="chip ${p.uid === currentGame.hostId ? "host" : ""}">
+            ${p.uid === currentGame.hostId ? "👑" : "🎡"} ${escapeHtml(p.name)}
+            ${p.wins ? `<span style="color:#fde047;">(${p.wins}🏆)</span>` : ""}
+          </span>
+        `).join("");
+
+        $("host-lobby-controls").classList.toggle("hidden", !isHost);
+        $("guest-lobby-wait").classList.toggle("hidden", isHost);
+        if (isHost) {
+          $("setting-rounds").value = String(rCount);
+          $("setting-turn-sec").value = String(tSec);
+          $("btn-start-game").disabled = playersList.length < 1;
+        }
+        return;
+      }
+
+      // ---- PLAYING ----
+      if (currentGame.status === "playing") {
+        stopConfetti();
+        showView("view-play");
+
+        const turnOrder = currentGame.turnOrder || [];
+        const activeUid = turnOrder[currentGame.turnIndex || 0];
+        const activePlayer = playerMap[activeUid] || { name: "Player" };
+        const isMyTurn = activeUid === currentUser?.uid;
+        const phase = currentGame.turnPhase || "action";
+        const guessed = currentGame.guessedLetters || [];
+        const guessedSet = new Set(guessed);
+        const banks = currentGame.roundBanks || {};
+        const now = Date.now();
+        const isSpinning = (currentGame.spinLandedAt || 0) > now;
+
+        if (!isMyTurn) localMode = "none";
+
+        // Trigger wheel rotation when spinNonce increments
+        if ((currentGame.spinNonce || 0) !== lastSpinNonce) {
+          lastSpinNonce = currentGame.spinNonce || 0;
+          if (lastSpinNonce > 0) {
+            spinWheelToWedge(currentGame.currentWedgeIdx || 0);
+          }
+        }
+
+        $("play-round-badge").textContent = `🎡 Puzzle ${currentGame.roundNumber} of ${currentGame.totalRounds}`;
+        $("play-last-action").textContent = currentGame.lastAction || "";
+
+        // Scoreboard Strip
+        $("score-strip").innerHTML = turnOrder.map((uid) => {
+          const p = playerMap[uid] || { name: "Player", totalBank: 0 };
+          const rBank = banks[uid] || 0;
+          const isAct = uid === activeUid;
+          return `
+            <div class="score-tile ${isAct ? "active-turn" : ""}">
+              <div class="st-name">${isAct ? "🎡 " : ""}${escapeHtml(p.name)}</div>
+              <div class="st-round">$${rBank.toLocaleString()}</div>
+              <div class="st-total">Total: $${(p.totalBank || 0).toLocaleString()}</div>
+            </div>
+          `;
+        }).join("");
+
+        // Puzzle Board
+        $("puzzle-category").textContent = currentGame.puzzleCat || "PUZZLE";
+        const words = (currentGame.puzzleText || "").split(" ");
+        const justLit = currentGame.lastGuessedLetter || "";
+        $("puzzle-words").innerHTML = words.map((w) => {
+          const tiles = w.split("").map((ch) => {
+            if (!/[A-Z]/.test(ch)) {
+              return `<div class="letter-tile punct-tile">${escapeHtml(ch)}</div>`;
+            }
+            const shown = guessedSet.has(ch);
+            const flipCls = shown && ch === justLit && justLit !== lastRevealedLetter ? "just-revealed" : "";
+            return `<div class="letter-tile ${shown ? flipCls : "hidden-tile"}">${shown ? ch : ""}</div>`;
+          }).join("");
+          return `<div class="puzzle-word">${tiles}</div>`;
+        }).join("");
+        lastRevealedLetter = justLit;
+
+        // Wheel Readout & Status Banner
+        const w = WEDGES[currentGame.currentWedgeIdx || 0];
+        const banner = $("status-banner");
+        banner.className = "status-banner";
+
+        if (isSpinning) {
+          $("wedge-readout").textContent = "🎡 Spinning...";
+          banner.textContent = `🎡 ${activePlayer.name} spun the wheel!`;
+        } else if (phase === "spin_bust") {
+          $("wedge-readout").textContent = w.type === "bankrupt" ? "💥 BANKRUPT!" : "😬 LOSE A TURN!";
+          banner.classList.add("bust");
+          banner.textContent = w.type === "bankrupt"
+            ? `💥 ${activePlayer.name} landed on BANKRUPT!`
+            : `😬 ${activePlayer.name} landed on LOSE A TURN!`;
+        } else if (phase === "pick_consonant") {
+          $("wedge-readout").textContent = `💰 Landed on ${w.label}!`;
+          if (isMyTurn) {
+            banner.classList.add("my-turn");
+            banner.textContent = `🎯 Landed on ${w.label}! Pick a consonant below!`;
+          } else {
+            banner.textContent = `⏳ ${activePlayer.name} landed on ${w.label} — picking a consonant...`;
+          }
+        } else {
+          $("wedge-readout").textContent = "🎡 Spin, Buy a Vowel, or Solve";
+          if (isMyTurn) {
+            banner.classList.add("my-turn");
+            banner.textContent = "🎯 YOUR TURN! Spin the wheel, buy a vowel, or solve!";
+          } else {
+            banner.textContent = `⏳ Waiting for ${activePlayer.name}...`;
+          }
+        }
+
+        // Timer Visibility
+        const showTimer = (currentGame.turnSeconds || 0) > 0 && !isSpinning && phase !== "spin_bust";
+        $("turn-timer-wrap").classList.toggle("hidden", !showTimer);
+        if (showTimer) {
+          $("turn-timer-label").textContent = isMyTurn ? "🎯 Your Turn" : `⏳ ${activePlayer.name}'s Turn`;
+        }
+
+        // Active Player Panels
+        const showMainActions = isMyTurn && !isSpinning && phase === "action" && localMode === "none";
+        const showConsonants = isMyTurn && !isSpinning && phase === "pick_consonant";
+        const showVowels = isMyTurn && !isSpinning && phase === "action" && localMode === "vowel";
+        const showSolve = isMyTurn && !isSpinning && phase === "action" && localMode === "solve";
+
+        $("panel-actions").classList.toggle("hidden", !showMainActions);
+        $("panel-consonants").classList.toggle("hidden", !showConsonants);
+        $("panel-vowels").classList.toggle("hidden", !showVowels);
+        $("panel-solve").classList.toggle("hidden", !showSolve);
+        $("host-skip-wrap").classList.toggle("hidden", !(isHost && !isMyTurn && !isSpinning && phase !== "spin_bust"));
+
+        if (showMainActions) {
+          const myBank = banks[currentUser?.uid] || 0;
+          const vowelsLeft = VOWELS.some((v) => !guessedSet.has(v));
+          const consonantsLeft = CONSONANTS.some((c) => !guessedSet.has(c));
+          $("btn-spin").disabled = !consonantsLeft;
+          $("btn-spin").textContent = consonantsLeft ? "🎡 SPIN WHEEL" : "No Consonants Left";
+          $("btn-buy-vowel").disabled = myBank < VOWEL_COST || !vowelsLeft;
+          $("btn-buy-vowel").textContent = !vowelsLeft ? "No Vowels Left" : `🔤 Buy Vowel ($${VOWEL_COST})`;
+        }
+
+        if (showConsonants) {
+          $("consonant-prompt").textContent = `Playing for ${w.label} per letter — Pick a Consonant:`;
+          $("consonant-kb").innerHTML = CONSONANTS.map((c) => `
+            <button type="button" class="key-btn" data-letter="${c}" ${guessedSet.has(c) ? "disabled" : ""}>${c}</button>
+          `).join("");
+        }
+
+        if (showVowels) {
+          $("vowel-kb").innerHTML = VOWELS.map((v) => `
+            <button type="button" class="key-btn vowel-key" data-letter="${v}" ${guessedSet.has(v) ? "disabled" : ""}>${v}</button>
+          `).join("");
+        }
+        return;
+      }
+
+      // ---- ROUND REVEAL ----
+      if (currentGame.status === "reveal") {
+        showView("view-reveal");
+        const winner = playerMap[currentGame.roundWinnerUid] || { name: "Player" };
+        $("reveal-headline").textContent = `🎉 ${winner.name} Wins Puzzle ${currentGame.roundNumber}!`;
+        $("reveal-sub").textContent = `Banked $${(currentGame.roundWonAmount || 0).toLocaleString()} into their Total Bank!`;
+        $("reveal-category").textContent = currentGame.puzzleCat || "PUZZLE";
+        $("reveal-answer").textContent = currentGame.puzzleText || "";
+
+        const sorted = [...playersList].sort((a, b) => (b.totalBank || 0) - (a.totalBank || 0));
+        $("reveal-standings").innerHTML = sorted.map((p, i) => `
+          <div class="standing-row ${p.uid === currentGame.roundWinnerUid ? "champ" : ""}">
+            <span>#${i + 1} ${escapeHtml(p.name)}</span>
+            <span>💰 $${(p.totalBank || 0).toLocaleString()}</span>
+          </div>
+        `).join("");
+
+        const isLast = currentGame.roundNumber >= currentGame.totalRounds;
+        $("host-reveal-controls").classList.toggle("hidden", !isHost);
+        if (isHost) {
+          $("btn-pause-reveal").textContent = currentGame.revealPaused ? "▶️ Resume" : "⏸️ Pause";
+          $("btn-next-round").textContent = isLast ? "🏆 Final Scoreboard Now" : `➡️ Puzzle ${currentGame.roundNumber + 1} Now`;
+        }
+        return;
+      }
+
+      // ---- FINISHED ----
+      if (currentGame.status === "finished") {
+        showView("view-finished");
+        const sorted = [...playersList].sort((a, b) => (b.totalBank || 0) - (a.totalBank || 0));
+        const champ = sorted[0];
+        $("champ-headline").textContent = `${champ?.name || "Champion"} Wins SpinWord!`;
+        $("champ-sub").textContent = `Finished with $${(champ?.totalBank || 0).toLocaleString()} across ${currentGame.totalRounds} puzzles!`;
+
+        const medals = ["🥇", "🥈", "🥉"];
+        $("final-standings").innerHTML = sorted.map((p, i) => `
+          <div class="standing-row ${i === 0 ? "champ" : ""}">
+            <span>${medals[i] || `#${i + 1}`} ${escapeHtml(p.name)} ${p.wins ? `(${p.wins}🏆)` : ""}</span>
+            <span>💰 $${(p.totalBank || 0).toLocaleString()}</span>
+          </div>
+        `).join("");
+
+        $("btn-instant-rematch").classList.toggle("hidden", !isHost);
+        $("btn-play-again").classList.toggle("hidden", !isHost);
+        startConfetti();
+      }
+    }
+
+    // ==================== CONFETTI ====================
+    function startConfetti() {
+      if (confettiActive) return;
+      confettiActive = true;
+      const c = $("confetti-canvas");
+      c.classList.remove("hidden");
+      const cctx = c.getContext("2d");
+      c.width = window.innerWidth;
+      c.height = window.innerHeight;
+
+      const palette = ["#facc15", "#22c55e", "#38bdf8", "#ec4899", "#f97316", "#ffffff"];
+      const pieces = Array.from({ length: 120 }, () => ({
+        x: Math.random() * c.width,
+        y: Math.random() * -c.height,
+        w: 7 + Math.random() * 6,
+        h: 10 + Math.random() * 8,
+        col: palette[Math.floor(Math.random() * palette.length)],
+        vy: 2.2 + Math.random() * 3.5,
+        vx: (Math.random() - 0.5) * 2.4,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 0.16
+      }));
+
+      function frame() {
+        if (!confettiActive) return;
+        cctx.clearRect(0, 0, c.width, c.height);
+        for (const p of pieces) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vr;
+          if (p.y > c.height + 20) {
+            p.y = -20;
+            p.x = Math.random() * c.width;
+          }
+          cctx.save();
+          cctx.translate(p.x, p.y);
+          cctx.rotate(p.rot);
+          cctx.fillStyle = p.col;
+          cctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          cctx.restore();
+        }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
+
+    function stopConfetti() {
+      confettiActive = false;
+      $("confetti-canvas").classList.add("hidden");
+    }
+
+    ensureAuth().catch(() => {});
+  </script>
+
+  <script src="games-menu.js"></script>
+</body>
+</html>
