@@ -548,7 +548,7 @@
       <div class="card">
         <div class="row" style="justify-content:space-between;">
           <h2>Contestants (<span id="lobby-player-count">0</span> / 8 max)</h2>
-          <span class="sub" id="lobby-rules-summary" style="font-weight:700; color:#fde68a;">4 Rounds • 30s Turn</span>
+          <span class="sub" id="lobby-rules-summary" style="font-weight:700; color:#fde68a;">4 Rounds • 35s Turn</span>
         </div>
         <div id="lobby-players" class="player-chips"></div>
       </div>
@@ -860,6 +860,7 @@
     let localMode = "none"; // "none" | "vowel" | "solve"
     let wheelAngle = 0;
     let lastSpinNonce = -1;
+    let localSpinEndAt = 0;
     let lastRevealedLetter = "";
     let autoLocks = new Set();
     let isSubmitting = false;
@@ -1113,6 +1114,7 @@
       playersList = [];
       localMode = "none";
       lastSpinNonce = -1;
+      localSpinEndAt = 0;
       autoLocks.clear();
       showView("view-home");
     }
@@ -1211,7 +1213,8 @@
       await updateDoc(doc(db, "games", currentGameCode), {
         status: "lobby",
         roundNumber: 0,
-        guessedLetters: []
+        guessedLetters: [],
+        spinLandedAt: 0
       });
     });
 
@@ -1236,6 +1239,7 @@
         status: "reveal",
         roundWinnerUid: winnerUid,
         roundWonAmount: payout,
+        spinLandedAt: 0,
         lastAction: actionMsg,
         turnEndsAt: 0,
         revealEndsAt: Date.now() + REVEAL_AUTO_MS,
@@ -1308,6 +1312,7 @@
         roundBanks: banks,
         turnIndex: nextIdx,
         turnPhase: "action",
+        spinLandedAt: 0,
         bustAdvanceAt: 0,
         lastAction: msg,
         turnEndsAt: turnSec > 0 ? Date.now() + turnSec * 1000 : 0
@@ -1363,6 +1368,7 @@
             lastGuessedLetter: letter,
             roundBanks: banks,
             turnPhase: "action",
+            spinLandedAt: 0,
             lastAction: msg,
             turnEndsAt: turnSec > 0 ? Date.now() + turnSec * 1000 : 0
           });
@@ -1374,6 +1380,7 @@
             roundBanks: banks,
             turnIndex: nextIdx,
             turnPhase: "action",
+            spinLandedAt: 0,
             lastAction: `❌ No ${letter}'s! Next player up.`,
             turnEndsAt: turnSec > 0 ? Date.now() + turnSec * 1000 : 0
           });
@@ -1438,6 +1445,7 @@
           await updateDoc(doc(db, "games", currentGameCode), {
             turnIndex: nextIdx,
             turnPhase: "action",
+            spinLandedAt: 0,
             lastAction: `❌ ${pName} guessed "${raw.toUpperCase()}" — wrong! Next player up.`,
             turnEndsAt: turnSec > 0 ? Date.now() + turnSec * 1000 : 0
           });
@@ -1464,6 +1472,7 @@
       await updateDoc(doc(db, "games", currentGameCode), {
         turnIndex: nextIdx,
         turnPhase: "action",
+        spinLandedAt: 0,
         lastAction: `⏭️ ${pName}'s turn timed out!`,
         turnEndsAt: turnSec > 0 ? Date.now() + turnSec * 1000 : 0
       });
@@ -1524,10 +1533,11 @@
       const now = Date.now();
 
       if (currentGame.status === "playing") {
-        const isSpinning = (currentGame.spinLandedAt || 0) > now;
+        const isSpinPhase = currentGame.turnPhase === "pick_consonant" || currentGame.turnPhase === "spin_bust";
+        const isSpinning = isSpinPhase && localSpinEndAt > now;
 
         // Refresh UI right when the wheel finishes landing
-        if (!isSpinning && (currentGame.turnPhase === "pick_consonant" || currentGame.turnPhase === "spin_bust")) {
+        if (!isSpinning && isSpinPhase) {
           const landKey = `land_${currentGame.spinNonce}`;
           if (!autoLocks.has(landKey)) {
             autoLocks.add(landKey);
@@ -1601,6 +1611,7 @@
       if (currentGame.status === "lobby") {
         stopConfetti();
         localMode = "none";
+        localSpinEndAt = 0;
         showView("view-lobby");
         $("lobby-code").textContent = currentGame.code;
         const joinUrl = `${window.location.origin}${window.location.pathname}?code=${currentGame.code}`;
@@ -1645,17 +1656,21 @@
         const guessedSet = new Set(guessed);
         const banks = currentGame.roundBanks || {};
         const now = Date.now();
-        const isSpinning = (currentGame.spinLandedAt || 0) > now;
 
         if (!isMyTurn) localMode = "none";
 
         // Trigger wheel rotation when spinNonce increments
         if ((currentGame.spinNonce || 0) !== lastSpinNonce) {
+          const prevNonce = lastSpinNonce;
           lastSpinNonce = currentGame.spinNonce || 0;
-          if (lastSpinNonce > 0) {
+          if (lastSpinNonce > 0 && prevNonce !== -1) {
+            localSpinEndAt = now + SPIN_MS;
             spinWheelToWedge(currentGame.currentWedgeIdx || 0);
           }
         }
+
+        const isSpinPhase = phase === "pick_consonant" || phase === "spin_bust";
+        const isSpinning = isSpinPhase && localSpinEndAt > now;
 
         $("play-round-badge").textContent = `🎡 Puzzle ${currentGame.roundNumber} of ${currentGame.totalRounds}`;
         $("play-last-action").textContent = currentGame.lastAction || "";
