@@ -1,0 +1,1776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DoodleChain — Draw, Guess &amp; Watch It Go Off the Rails</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1c2842;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --violet: #a855f7;
+      --pink: #ec4899;
+      --accent: #f59e0b;
+      --green: #22c55e;
+      --red: #ef4444;
+      --cyan: #38bdf8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #3b0764 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      padding-bottom: 90px;
+    }
+
+    .hidden { display: none !important; }
+    .container { width: 100%; max-width: 780px; margin: 0 auto; }
+
+    /* Topbar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      background: rgba(19, 28, 49, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      backdrop-filter: blur(10px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      font-size: 1.2rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--violet), var(--pink));
+      color: #fff;
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .room-pill {
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Cards & Controls */
+    .card {
+      background: rgba(19, 28, 49, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+      margin-bottom: 16px;
+    }
+
+    h1 { font-size: 2rem; font-weight: 900; margin-bottom: 8px; }
+    h2 { font-size: 1.35rem; font-weight: 800; margin-bottom: 12px; }
+    h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 8px; }
+    p.sub { color: var(--muted); font-size: 0.95rem; line-height: 1.45; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 20px;
+      border-radius: 14px;
+      border: none;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+      user-select: none;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; transform: none; }
+
+    .btn-primary { background: linear-gradient(135deg, var(--primary), #8b5cf6); }
+    .btn-violet { background: linear-gradient(135deg, var(--violet), var(--pink)); }
+    .btn-green { background: linear-gradient(135deg, #16a34a, var(--green)); }
+    .btn-amber { background: linear-gradient(135deg, var(--accent), #ea580c); }
+    .btn-ghost { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 8px 13px; font-size: 0.86rem; border-radius: 10px; }
+    .btn-block { width: 100%; }
+
+    input, select {
+      width: 100%;
+      padding: 13px 15px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 600;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--violet); }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .mt-12 { margin-top: 12px; }
+    .mt-16 { margin-top: 16px; }
+    .mt-20 { margin-top: 20px; }
+
+    /* Error & Toast */
+    #error-banner {
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid var(--red);
+      color: #fecaca;
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.92rem;
+    }
+
+    #toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      border: 1px solid var(--violet);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      z-index: 10000;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Lobby */
+    .join-code-big {
+      font-size: 2.6rem;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      color: var(--accent);
+      text-align: center;
+      margin: 6px 0;
+    }
+
+    .qr-wrap {
+      display: flex;
+      background: #fff;
+      padding: 12px;
+      border-radius: 16px;
+      width: fit-content;
+      margin: 12px auto;
+    }
+    .qr-wrap img { width: 170px; height: 170px; display: block; }
+
+    .player-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .chip.host { border-color: var(--accent); color: #fde68a; }
+    .chip.done { border-color: var(--green); color: #86efac; }
+
+    /* Timer */
+    .timer-wrap { margin-bottom: 14px; }
+    .timer-meta { display: flex; justify-content: space-between; font-size: 0.9rem; font-weight: 700; margin-bottom: 6px; }
+    .timer-track { width: 100%; height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+    .timer-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--violet), var(--pink)); transition: width 0.2s linear; }
+    .timer-fill.danger { background: linear-gradient(90deg, #f97316, var(--red)); }
+
+    /* Prompt Hero & Idea Helper Chips */
+    .prompt-banner {
+      text-align: center;
+      padding: 16px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.22), rgba(236, 72, 153, 0.18));
+      border: 1px solid rgba(168, 85, 247, 0.5);
+      margin-bottom: 14px;
+    }
+    .prompt-banner .lbl { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.08em; color: #f5d0fe; font-weight: 800; }
+    .prompt-banner .txt { font-size: 1.45rem; font-weight: 900; margin-top: 4px; line-height: 1.25; }
+
+    .idea-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-top: 14px;
+    }
+    .idea-chips {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .idea-btn {
+      width: 100%;
+      text-align: left;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      color: var(--text);
+      font-size: 0.94rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      transition: border-color 0.14s, background 0.14s, transform 0.1s;
+    }
+    .idea-btn:hover {
+      border-color: var(--pink);
+      background: rgba(168, 85, 247, 0.18);
+      transform: translateX(2px);
+    }
+
+    /* Drawing Canvas & Contrasting Palette */
+    .canvas-wrap {
+      display: flex;
+      justify-content: center;
+      margin: 10px 0;
+    }
+
+    #draw-canvas {
+      background: #ffffff;
+      border-radius: 16px;
+      border: 3px solid rgba(255, 255, 255, 0.22);
+      width: 100%;
+      max-width: 360px;
+      aspect-ratio: 1 / 1;
+      touch-action: none;
+      cursor: crosshair;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .palette {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 14px auto;
+      padding: 10px 14px;
+      width: fit-content;
+      max-width: 100%;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 18px;
+    }
+
+    .color-dot {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.65);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+      transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s;
+    }
+    .color-dot:hover {
+      border-color: #fff;
+      transform: scale(1.08);
+    }
+    .color-dot.active {
+      border: 3px solid #fff;
+      transform: scale(1.2);
+      box-shadow: 0 0 0 3px var(--pink), 0 4px 10px rgba(0, 0, 0, 0.6);
+    }
+
+    .art-display {
+      display: block;
+      width: 100%;
+      max-width: 340px;
+      aspect-ratio: 1 / 1;
+      margin: 10px auto 14px;
+      background: #fff;
+      border-radius: 16px;
+      border: 3px solid rgba(255, 255, 255, 0.2);
+      object-fit: contain;
+    }
+
+    /* Chain Reveal Timeline */
+    .chain-feed {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    .chain-entry {
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      animation: popIn 0.28s ease;
+    }
+    .chain-entry.entry-start {
+      border-color: var(--accent);
+      background: rgba(245, 158, 11, 0.12);
+    }
+    .chain-entry.entry-guess {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.1);
+    }
+    .chain-entry.entry-draw {
+      border-color: var(--pink);
+      background: rgba(236, 72, 153, 0.08);
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .entry-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--muted);
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .entry-head strong { color: var(--text); text-transform: none; font-size: 0.94rem; }
+
+    .entry-quote {
+      font-size: 1.3rem;
+      font-weight: 900;
+      color: #fff;
+      line-height: 1.3;
+    }
+    .entry-img {
+      display: block;
+      width: 100%;
+      max-width: 280px;
+      aspect-ratio: 1 / 1;
+      margin: 6px auto 0;
+      background: #fff;
+      border-radius: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      object-fit: contain;
+    }
+
+    /* Gallery Book Tabs */
+    .book-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin: 14px 0;
+    }
+    .book-tab {
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .book-tab.active {
+      border-color: var(--pink);
+      background: rgba(236, 72, 153, 0.2);
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="hidden"></div>
+
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <span>🔗 DoodleChain</span>
+        <span class="badge">Draw Phone</span>
+      </div>
+      <div id="header-room" class="room-pill hidden">
+        <span>ROOM: <strong id="header-code">------</strong></span>
+        <button id="btn-leave-top" class="btn btn-ghost btn-sm" style="padding:4px 10px;">Leave</button>
+      </div>
+    </header>
+
+    <div id="error-banner" class="hidden">
+      <span id="error-text"></span>
+      <button id="btn-close-error" class="btn btn-ghost btn-sm">Dismiss</button>
+    </div>
+
+    <!-- ==================== VIEW: HOME ==================== -->
+    <section id="view-home">
+      <div class="card" style="text-align:center; padding: 30px 24px;">
+        <div style="font-size: 3rem; margin-bottom: 6px;">✍️🎨😂</div>
+        <h1>DoodleChain</h1>
+        <p class="sub" style="max-width: 550px; margin: 0 auto;">
+          The broken telephone drawing game! Start with a weird prompt (or grab one from our 120+ idea bank &amp; Weird Combo generator), draw what you get, guess what you see, and laugh at how completely unrecognizable it becomes.
+        </p>
+        <p class="sub mt-12" style="color:#f5d0fe; font-weight:700;">Requires 3+ players (best with 4–8)</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>🎤 Host a Chain</h2>
+          <p class="sub">Start a room, customize timers, and share the QR code.</p>
+          <div class="mt-16">
+            <label for="host-name-input">Your Screen Name</label>
+            <input id="host-name-input" type="text" maxlength="18" placeholder="e.g. Bryan" />
+          </div>
+          <button id="btn-host-game" class="btn btn-violet btn-block mt-16">Create Game Room</button>
+        </div>
+
+        <div class="card">
+          <h2>🎟️ Join a Chain</h2>
+          <p class="sub">Enter the 6-letter room code or scan the host's QR code.</p>
+          <div class="mt-16">
+            <label for="join-code-input">Room Code</label>
+            <input id="join-code-input" type="text" maxlength="6" placeholder="ABCDEF" style="text-transform:uppercase; letter-spacing:0.15em;" />
+          </div>
+          <div class="mt-12">
+            <label for="join-name-input">Your Screen Name</label>
+            <input id="join-name-input" type="text" maxlength="18" placeholder="Your name" />
+          </div>
+          <button id="btn-join-game" class="btn btn-primary btn-block mt-16">Join Room</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: LOBBY ==================== -->
+    <section id="view-lobby" class="hidden">
+      <div class="card" style="text-align:center;">
+        <p class="sub" style="text-transform:uppercase; font-weight:800; letter-spacing:0.08em;">Join Code</p>
+        <div id="lobby-code" class="join-code-big">------</div>
+        <div class="qr-wrap"><img id="lobby-qr" alt="Scan to join DoodleChain" /></div>
+        <div class="row" style="justify-content:center; margin-top:8px;">
+          <button id="btn-copy-link" class="btn btn-ghost btn-sm">📋 Copy Join Link</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <h2>Players (<span id="lobby-player-count">0</span> / 8 max)</h2>
+          <span class="sub" id="lobby-min-badge" style="font-weight:700; color:#fca5a5;">Need 3+ players</span>
+        </div>
+        <div id="lobby-players" class="player-chips"></div>
+      </div>
+
+      <div id="host-lobby-controls" class="card hidden">
+        <h2>⚙️ Chain Settings</h2>
+        <div class="grid-3 mt-12">
+          <div>
+            <label for="setting-start-mode">Round 1 Prompts</label>
+            <select id="setting-start-mode">
+              <option value="write" selected>✍️ Write Your Own (+ Idea Helper)</option>
+              <option value="auto">🎲 Auto-Deal Weird Prompts (Fast!)</option>
+            </select>
+          </div>
+          <div>
+            <label for="setting-draw-sec">Draw Time</label>
+            <select id="setting-draw-sec">
+              <option value="60">60 Seconds (Chaos)</option>
+              <option value="90" selected>90 Seconds (Standard)</option>
+              <option value="120">120 Seconds (Relaxed)</option>
+            </select>
+          </div>
+          <div>
+            <label for="setting-write-sec">Write / Guess Time</label>
+            <select id="setting-write-sec">
+              <option value="35">35 Seconds (Fast)</option>
+              <option value="50" selected>50 Seconds (Standard)</option>
+              <option value="70">70 Seconds (Relaxed)</option>
+            </select>
+          </div>
+        </div>
+        <button id="btn-start-game" class="btn btn-green btn-block mt-20" disabled>🚀 Start DoodleChain</button>
+      </div>
+
+      <div id="guest-lobby-wait" class="card hidden" style="text-align:center;">
+        <h3>Waiting for the host to start...</h3>
+        <p class="sub" id="guest-lobby-summary">Write → Draw → Guess → Reveal!</p>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: ACTIVE TURN (WRITE / DRAW / GUESS) ==================== -->
+    <section id="view-step" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+          <span class="chip" id="step-badge">Step 1 of 4</span>
+          <span class="sub" id="step-progress-text" style="font-weight:700;">0 / 0 ready</span>
+        </div>
+
+        <div class="timer-wrap">
+          <div class="timer-meta">
+            <span id="step-timer-label">✍️ Write a Weird Prompt</span>
+            <span id="step-timer-secs">50s</span>
+          </div>
+          <div class="timer-track"><div id="step-timer-fill" class="timer-fill"></div></div>
+        </div>
+
+        <!-- MODE A: STEP 0 WRITE STARTER PROMPT -->
+        <div id="panel-write-prompt" class="hidden">
+          <div class="prompt-banner">
+            <div class="lbl">Start Your Chain</div>
+            <div class="txt">Write a weird sentence or funny item for someone to draw!</div>
+          </div>
+
+          <label for="prompt-input">Your Starting Prompt</label>
+          <input id="prompt-input" type="text" maxlength="75" placeholder="e.g. A squirrel robbing a drive-thru..." />
+          <button id="btn-submit-prompt" class="btn btn-green btn-block mt-12">✅ Lock In Starting Prompt</button>
+
+          <div class="idea-box">
+            <div class="row" style="justify-content:space-between;">
+              <strong style="font-size:0.9rem;">💡 Need an Idea? Tap one to use it:</strong>
+              <div class="row" style="gap:6px;">
+                <button id="btn-shuffle-ideas" class="btn btn-ghost btn-sm" type="button">🎲 New Ideas</button>
+                <button id="btn-madlib-idea" class="btn btn-amber btn-sm" type="button">🎰 Weird Combo</button>
+              </div>
+            </div>
+            <div id="idea-chips" class="idea-chips"></div>
+          </div>
+        </div>
+
+        <!-- MODE B: DRAW THE PROMPT -->
+        <div id="panel-draw" class="hidden">
+          <div class="prompt-banner">
+            <div class="lbl" id="draw-from-lbl">Draw This Prompt</div>
+            <div id="draw-prompt-text" class="txt">Loading...</div>
+          </div>
+
+          <div class="canvas-wrap">
+            <canvas id="draw-canvas" width="320" height="320"></canvas>
+          </div>
+
+          <div class="palette" id="color-palette"></div>
+
+          <div class="row" style="justify-content:center; margin-bottom:14px;">
+            <button class="btn btn-ghost btn-sm" data-size="4">Small</button>
+            <button class="btn btn-primary btn-sm" data-size="9">Medium</button>
+            <button class="btn btn-ghost btn-sm" data-size="18">Thick</button>
+            <button id="btn-eraser" class="btn btn-ghost btn-sm" type="button">🧽 Eraser</button>
+            <button id="btn-undo" class="btn btn-ghost btn-sm" type="button">↩️ Undo</button>
+            <button id="btn-clear" class="btn btn-ghost btn-sm" type="button">🗑️ Clear</button>
+          </div>
+
+          <button id="btn-submit-draw" class="btn btn-green btn-block">✅ Send Drawing</button>
+        </div>
+
+        <!-- MODE C: GUESS THE DRAWING -->
+        <div id="panel-guess" class="hidden">
+          <div class="prompt-banner" style="padding:12px;">
+            <div class="lbl">Describe What You See</div>
+            <div class="txt" style="font-size:1.2rem;">What on earth did they draw?!</div>
+          </div>
+
+          <img id="guess-art-img" class="art-display" alt="Mystery drawing to describe" />
+
+          <label for="guess-input">Your Guess / Caption</label>
+          <input id="guess-input" type="text" maxlength="75" placeholder="Describe this masterpiece..." />
+          <button id="btn-submit-guess" class="btn btn-violet btn-block mt-12">✅ Lock In Guess</button>
+        </div>
+
+        <!-- WAITING FOR OTHER PLAYERS -->
+        <div id="panel-waiting" class="hidden" style="text-align:center; padding: 24px 10px;">
+          <div style="font-size:2.6rem; margin-bottom:6px;">✅</div>
+          <h3>Submitted!</h3>
+          <p class="sub">Waiting for everyone else to finish passing their books...</p>
+          <div id="step-status-chips" class="player-chips" style="justify-content:center; margin-top:14px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: CHAIN REVEAL SLIDESHOW ==================== -->
+    <section id="view-reveal" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+          <span class="chip" id="reveal-book-badge">📖 Book 1 of 4</span>
+          <span class="sub" id="reveal-step-badge" style="font-weight:700; color:#f5d0fe;">Step 1 of 4</span>
+        </div>
+
+        <h2 id="reveal-book-title" style="text-align:center; margin-bottom:4px;">Player's Chain</h2>
+        <p id="reveal-book-sub" class="sub" style="text-align:center;">Watch how the prompt mutated from start to finish!</p>
+
+        <div id="reveal-chain-feed" class="chain-feed"></div>
+
+        <!-- Auto-advance Countdown Bar -->
+        <div class="timer-wrap mt-20">
+          <div class="timer-meta">
+            <span id="reveal-timer-label">Next card in...</span>
+            <span id="reveal-timer-secs">12s</span>
+          </div>
+          <div class="timer-track"><div id="reveal-timer-fill" class="timer-fill"></div></div>
+        </div>
+
+        <div id="host-reveal-controls" class="row mt-12 hidden">
+          <button id="btn-pause-reveal" class="btn btn-ghost" type="button">⏸️ Pause</button>
+          <button id="btn-next-reveal" class="btn btn-primary" style="flex:1;" type="button">➡️ Next Now</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: FINISHED / GALLERY ==================== -->
+    <section id="view-finished" class="hidden">
+      <div class="card" style="text-align:center;">
+        <div style="font-size:3.6rem;">🎨😂🏆</div>
+        <h1>Chain Gallery!</h1>
+        <p class="sub">Tap any player's name below to revisit their full drawing-to-guess disaster.</p>
+
+        <div class="row mt-16" style="justify-content:center;">
+          <button id="btn-play-again" class="btn btn-green hidden">🔄 Play Again (Same Room)</button>
+          <button id="btn-back-home" class="btn btn-ghost">🏠 Back to DoodleChain Home</button>
+        </div>
+
+        <div id="gallery-tabs" class="book-tabs"></div>
+      </div>
+
+      <div class="card">
+        <h2 id="gallery-book-title" style="text-align:center;">Chain</h2>
+        <div id="gallery-chain-feed" class="chain-feed"></div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot,
+      collection, query, where, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAdZ5auDDA3El1UReu52GcMv88L7MVjyM4",
+      authDomain: "bwtrivia.firebaseapp.com",
+      projectId: "bwtrivia",
+      storageBucket: "bwtrivia.firebasestorage.app",
+      messagingSenderId: "905208729759",
+      appId: "1:905208729759:web:07633ff00736c3a387d2aa",
+      measurementId: "G-QKW9L9WHMZ"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const MIN_PLAYERS = 3;
+    const MAX_PLAYERS = 8;
+    const REVEAL_AUTO_MS = 12000;
+
+    const COLORS = ["#000000", "#ef4444", "#f97316", "#eab308", "#22c55e", "#3b82f6", "#a855f7", "#ec4899", "#8b5a2b"];
+
+    // ==================== 120 HAND-CRAFTED DRAWABLE PROMPTS ====================
+    const PROMPT_BANK = [
+      "A cat trying to lift heavy weights",
+      "Bigfoot ordering at a drive-thru",
+      "A giraffe with a terrible sore throat",
+      "An octopus juggling flaming torches",
+      "A squirrel robbing a backyard bird feeder",
+      "A snowman sunbathing on a beach",
+      "A T-Rex struggling to make a bed",
+      "A pirate who is terrified of water",
+      "A golden retriever driving a riding lawnmower",
+      "A ghost getting sucked into a vacuum",
+      "A penguin doing a kickflip on a skateboard",
+      "A ninja slipping on a banana peel",
+      "A vampire brushing his fangs",
+      "A shark wearing a fancy tuxedo",
+      "A UFO abducting a plastic lawn flamingo",
+      "A bear stuck upside down in a hammock",
+      "A superhero folding laundry",
+      "A robot learning how to salsa dance",
+      "A raccoon hosting a cooking show",
+      "A frog lifting a tiny barbell",
+      "A wizard losing his wand in the couch",
+      "A chicken dodging traffic on a highway",
+      "A lobster playing a drum set",
+      "A moose trying to squeeze into a kayak",
+      "A sloth crossing the finish line first",
+      "A cowboy riding a giant rubber duck",
+      "A dragon roasting marshmallows over its nose",
+      "A kangaroo boxing a snowman",
+      "A flamingo balancing on a bowling ball",
+      "A mermaid stuck in a kiddie pool",
+      "A skeleton slurping spaghetti",
+      "A koala sipping an iced coffee",
+      "A seagull stealing an entire pizza box",
+      "A horse trying to text on a smartphone",
+      "A turtle with rocket boosters strapped on",
+      "A clown stuck in rush-hour traffic",
+      "A yeti getting a fresh haircut",
+      "A duck wearing bright yellow rain boots",
+      "A monkey confused by IKEA instructions",
+      "A hippo performing ballet on stage",
+      "A zombie trying to hail a taxi",
+      "A deer wearing cool sunglasses",
+      "A cat pushing a coffee mug off a table",
+      "A dog completely tangled in Christmas lights",
+      "A hamster driving a monster truck",
+      "A chef wrestling a giant meatball",
+      "A medieval knight jousting on a bicycle",
+      "An astronaut grilling burgers on the moon",
+      "A walrus playing a golden saxophone",
+      "A cactus desperately trying to give a hug",
+      "A pigeon giving a speech for mayor",
+      "A goat eating someone's homework",
+      "A crocodile sitting in a dentist chair",
+      "A hedgehog popping birthday balloons",
+      "A panda rolling down a steep hill",
+      "A bumblebee wearing a tiny hard hat",
+      "A crab holding a detective magnifying glass",
+      "A fox stealing a camper's cooler",
+      "A llama wearing a winter scarf and earmuffs",
+      "A seagull wearing a king's crown",
+      "A toaster launching toast into outer space",
+      "A bowling ball with a punk mohawk",
+      "A haunted refrigerator chasing someone",
+      "A taco riding a tiny unicycle",
+      "A pineapple wearing giant headphones",
+      "A melting ice cream cone running away",
+      "A literal couch potato watching TV",
+      "A flying saucer failing to parallel park",
+      "A yellow submarine inside a bathtub",
+      "A campfire telling ghost stories to tents",
+      "A giant rubber duck flying in a tornado",
+      "A garden gnome mowing the lawn",
+      "A hot dog surfing a massive wave",
+      "A beaver building a log cabin",
+      "A turkey disguised in a fake mustache",
+      "A snowman hiding inside a freezer",
+      "A shark trying to eat a giant pretzel",
+      "A dinosaur walking a tiny Chihuahua",
+      "A wizard trying to fix a Wi-Fi router",
+      "A polar bear wearing a Hawaiian shirt",
+      "A snail getting a speeding ticket",
+      "A vampire terrified of garlic bread",
+      "A pirate searching for a lost TV remote",
+      "A cat operating a giant crane",
+      "A dog winning a hot-dog eating contest",
+      "A raccoon stuck inside a vending machine",
+      "A superhero stuck in an elevator",
+      "A mermaid ordering fish sticks",
+      "A skeleton walking a skeleton dog",
+      "A flamingo working at a lemonade stand",
+      "A gorilla trying to play a tiny violin",
+      "A penguin sliding down a water slide",
+      "A frog prince kissing a confused turtle",
+      "An elephant hiding behind a tiny tree",
+      "A shark jumping over a camping tent",
+      "A spider knitting a cozy sweater",
+      "A cow jumping over a satellite",
+      "A duck driving a red Jeep through mud",
+      "A chicken flying a paper airplane",
+      "A ghost trying to eat a giant taco",
+      "A robot walking a Roomba on a leash",
+      "A bear fishing for giant donuts",
+      "A Sasquatch floating down a river in a tube",
+      "A pizza slice skydiving without a parachute",
+      "A cactus riding a mechanical bull",
+      "A snowman roasting hot dogs",
+      "A pirate captain scrubbing a bathtub",
+      "A cat DJ spinning records at a party",
+      "A mouse chasing a terrified elephant",
+      "A dragon sneezing tiny fireballs",
+      "A lobster lifting weights at the gym",
+      "A horse jumping over a backyard pool",
+      "A turtle winning a NASCAR race",
+      "A ninja sneaking a midnight snack",
+      "A koala stuck on top of a streetlight",
+      "A unicorn eating a giant rainbow burger",
+      "A yeti snowboarding down a volcano",
+      "A dog wearing a chef hat flipping pancakes",
+      "A zombie mowing the front yard",
+      "A raccoon steering a pirate ship"
+    ];
+
+    // Infinite Weird Combo Generator (30 x 25 x 25 = 18,750 combos!)
+    const COMBO_WHO = [
+      "A grumpy raccoon", "A confused astronaut", "A disco-dancing dinosaur", "A tiny ninja",
+      "An angry goose", "A sleepy Sasquatch", "A fancy shark", "A skateboarding penguin",
+      "A clumsy wizard", "A cowboy frog", "A pirate cat", "A dramatic flamingo",
+      "A weightlifting turtle", "A sneaky vampire", "A robot butler", "A giant rubber duck",
+      "A terrified ghost", "A surfing taco", "A majestic moose", "A superhero squirrel",
+      "A bowling Yeti", "A karate panda", "A chef octopus", "A hippo in a tutu",
+      "A laser-eyed llama", "A millionaire pigeon", "A sleepy dragon", "A backyard gnome",
+      "A time-traveling caveman", "A dramatic skeleton"
+    ];
+    const COMBO_ACT = [
+      "stealing", "juggling", "surfing on", "grilling", "hiding inside",
+      "wrestling", "parallel parking", "singing karaoke to", "riding", "throwing",
+      "getting chased by", "marrying", "painting a portrait of", "flying over", "tripping over",
+      "fishing for", "delivering", "taking a selfie with", "running away from", "balancing on",
+      "trying to assemble", "playing guitar for", "building a fort out of", "guarding", "eating"
+    ];
+    const COMBO_WHAT = [
+      "a giant slice of pizza", "a shopping cart", "a flaming marshmallow", "a UFO",
+      "a golden toilet", "a runaway lawnmower", "a monster truck", "a 10-foot sandwich",
+      "a haunted toaster", "a pile of spaghetti", "a rainbow unicorn", "a camping tent",
+      "a bouncy castle", "a giant donut", "a pirate treasure chest", "a confused snowman",
+      "a bucket of chicken wings", "a tiny submarine", "a disco ball", "a giant cactus",
+      "a tornado", "a vending machine", "a rubber chicken", "a stack of pancakes", "a giant pretzel"
+    ];
+
+    function makeWeirdCombo() {
+      const a = COMBO_WHO[Math.floor(Math.random() * COMBO_WHO.length)];
+      const b = COMBO_ACT[Math.floor(Math.random() * COMBO_ACT.length)];
+      const c = COMBO_WHAT[Math.floor(Math.random() * COMBO_WHAT.length)];
+      return `${a} ${b} ${c}`;
+    }
+
+    let currentUser = null;
+    let currentGameCode = null;
+    let currentGame = null;
+    let playersList = [];
+    let unsubGame = null;
+    let unsubPlayers = null;
+    let timerInterval = null;
+
+    let stepRenderKey = "";
+    let revealRenderKey = "";
+    let autoStepLock = "";
+    let autoRevealLock = "";
+    let hostCollectTimer = null;
+    let isSubmitting = false;
+    let selectedGalleryIdx = 0;
+
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(t._tid);
+      t._tid = setTimeout(() => t.classList.add("hidden"), 2600);
+    }
+
+    function showError(msg) {
+      $("error-text").textContent = msg;
+      $("error-banner").classList.remove("hidden");
+    }
+    $("btn-close-error").addEventListener("click", () => $("error-banner").classList.add("hidden"));
+
+    function showView(id) {
+      ["view-home", "view-lobby", "view-step", "view-reveal", "view-finished"].forEach((v) => {
+        $(v).classList.toggle("hidden", v !== id);
+      });
+      $("header-room").classList.toggle("hidden", id === "view-home");
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function genCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let c = "";
+      for (let i = 0; i < 6; i++) c += chars[Math.floor(Math.random() * chars.length)];
+      return c;
+    }
+
+    // Book rotation math: on step `s`, player at index `myIdx` works on book owned by `(myIdx - s + N) % N`
+    function getBookOwnerForPlayer(turnOrder, playerUid, step) {
+      const n = turnOrder.length;
+      const myIdx = turnOrder.indexOf(playerUid);
+      if (myIdx === -1 || n === 0) return null;
+      const ownerIdx = (((myIdx - step) % n) + n) % n;
+      return turnOrder[ownerIdx];
+    }
+
+    async function ensureAuth() {
+      if (auth.currentUser) { currentUser = auth.currentUser; return currentUser; }
+      try {
+        const cred = await signInAnonymously(auth);
+        currentUser = cred.user;
+        return currentUser;
+      } catch (err) {
+        showError(`Firebase Auth error (${err.code || err.message}). Ensure Anonymous Sign-In is enabled.`);
+        throw err;
+      }
+    }
+    onAuthStateChanged(auth, (u) => { if (u) currentUser = u; });
+
+    const urlCode = new URLSearchParams(window.location.search).get("code");
+    if (urlCode) {
+      $("join-code-input").value = urlCode.toUpperCase().slice(0, 6);
+      setTimeout(() => $("join-name-input").focus(), 100);
+    }
+
+    // ==================== IDEA GENERATOR UI ====================
+    function dealIdeaChips() {
+      const picks = shuffle(PROMPT_BANK).slice(0, 3);
+      $("idea-chips").innerHTML = picks.map((txt) => `
+        <button type="button" class="idea-btn" data-idea="${escapeHtml(txt)}">
+          <span>${escapeHtml(txt)}</span>
+          <span style="color:#f5d0fe; font-size:0.8rem;">Use ↗</span>
+        </button>
+      `).join("");
+    }
+
+    $("btn-shuffle-ideas").addEventListener("click", dealIdeaChips);
+    $("btn-madlib-idea").addEventListener("click", () => {
+      $("prompt-input").value = makeWeirdCombo();
+      $("prompt-input").focus();
+    });
+    $("idea-chips").addEventListener("click", (e) => {
+      const btn = e.target.closest(".idea-btn");
+      if (!btn) return;
+      $("prompt-input").value = btn.dataset.idea;
+      $("prompt-input").focus();
+    });
+
+    // ==================== DRAWING CANVAS ====================
+    const canvas = $("draw-canvas");
+    const ctx = canvas.getContext("2d");
+    let drawing = false;
+    let brushColor = COLORS[0];
+    let brushSize = 9;
+    let isEraser = false;
+    let strokes = [];
+
+    function resetCanvas() {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      strokes = [canvas.toDataURL("image/png")];
+    }
+    resetCanvas();
+
+    $("color-palette").innerHTML = COLORS.map((c, idx) => `
+      <button type="button" class="color-dot ${idx === 0 ? "active" : ""}" style="background:${c};" data-color="${c}"></button>
+    `).join("");
+
+    $("color-palette").addEventListener("click", (e) => {
+      const dot = e.target.closest(".color-dot");
+      if (!dot) return;
+      isEraser = false;
+      brushColor = dot.dataset.color;
+      $("btn-eraser").classList.remove("btn-primary");
+      $("btn-eraser").classList.add("btn-ghost");
+      document.querySelectorAll(".color-dot").forEach((d) => d.classList.toggle("active", d === dot));
+    });
+
+    document.querySelectorAll("[data-size]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        brushSize = Number(btn.dataset.size);
+        document.querySelectorAll("[data-size]").forEach((b) => {
+          b.classList.toggle("btn-primary", b === btn);
+          b.classList.toggle("btn-ghost", b !== btn);
+        });
+      });
+    });
+
+    $("btn-eraser").addEventListener("click", () => {
+      isEraser = !isEraser;
+      $("btn-eraser").classList.toggle("btn-primary", isEraser);
+      $("btn-eraser").classList.toggle("btn-ghost", !isEraser);
+    });
+
+    $("btn-undo").addEventListener("click", () => {
+      if (strokes.length <= 1) return;
+      strokes.pop();
+      const img = new Image();
+      img.onload = () => { ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(img, 0, 0); };
+      img.src = strokes[strokes.length - 1];
+    });
+
+    $("btn-clear").addEventListener("click", resetCanvas);
+
+    function getPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const pt = e.touches ? e.touches[0] : e;
+      return {
+        x: (pt.clientX - rect.left) * (canvas.width / rect.width),
+        y: (pt.clientY - rect.top) * (canvas.height / rect.height)
+      };
+    }
+
+    function startStroke(e) {
+      e.preventDefault();
+      drawing = true;
+      const { x, y } = getPos(e);
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = isEraser ? "#ffffff" : brushColor;
+      ctx.lineWidth = isEraser ? brushSize * 2.2 : brushSize;
+      ctx.lineTo(x + 0.1, y + 0.1);
+      ctx.stroke();
+    }
+
+    function moveStroke(e) {
+      if (!drawing) return;
+      e.preventDefault();
+      const { x, y } = getPos(e);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+    }
+
+    function endStroke() {
+      if (!drawing) return;
+      drawing = false;
+      ctx.closePath();
+      strokes.push(canvas.toDataURL("image/png"));
+      if (strokes.length > 25) strokes.shift();
+    }
+
+    canvas.addEventListener("mousedown", startStroke);
+    canvas.addEventListener("mousemove", moveStroke);
+    window.addEventListener("mouseup", endStroke);
+    canvas.addEventListener("touchstart", startStroke, { passive: false });
+    canvas.addEventListener("touchmove", moveStroke, { passive: false });
+    window.addEventListener("touchend", endStroke);
+
+    // ==================== CREATE / JOIN ROOM ====================
+    $("btn-host-game").addEventListener("click", async () => {
+      const name = $("host-name-input").value.trim();
+      if (!name) { showToast("Enter your screen name first."); return; }
+      $("btn-host-game").disabled = true;
+      try {
+        const user = await ensureAuth();
+        const code = genCode();
+        await setDoc(doc(db, "games", code), {
+          gameType: "doodle_chain",
+          code,
+          hostId: user.uid,
+          status: "lobby",
+          startMode: "write",
+          drawSeconds: 90,
+          writeSeconds: 50,
+          roundNonce: 0,
+          turnOrder: [],
+          step: 0,
+          totalSteps: 4,
+          phaseEndsAt: 0,
+          revealBookIdx: 0,
+          revealEntryIdx: 0,
+          revealEndsAt: 0,
+          revealPaused: false,
+          revealRemainingMs: REVEAL_AUTO_MS,
+          createdAt: serverTimestamp()
+        });
+        await setDoc(doc(db, "players", `${code}_${user.uid}`), {
+          gameCode: code,
+          uid: user.uid,
+          name,
+          submittedStep: -1,
+          currentData: "",
+          book: [],
+          joinedAt: Date.now()
+        });
+        enterRoom(code);
+      } catch (err) {
+        showError(`Could not create room: ${err.message}`);
+      } finally {
+        $("btn-host-game").disabled = false;
+      }
+    });
+
+    $("btn-join-game").addEventListener("click", async () => {
+      const code = $("join-code-input").value.trim().toUpperCase();
+      const name = $("join-name-input").value.trim();
+      if (code.length < 4) { showToast("Enter a valid room code."); return; }
+      if (!name) { showToast("Enter your screen name."); return; }
+      $("btn-join-game").disabled = true;
+      try {
+        const user = await ensureAuth();
+        const snap = await getDoc(doc(db, "games", code));
+        if (!snap.exists() || snap.data().gameType !== "doodle_chain") {
+          showToast("DoodleChain room not found.");
+          return;
+        }
+        const pRef = doc(db, "players", `${code}_${user.uid}`);
+        const existing = await getDoc(pRef);
+        if (!existing.exists()) {
+          if (snap.data().status !== "lobby") {
+            showToast("Chain already in progress! Join when the room returns to the lobby.");
+            return;
+          }
+          await setDoc(pRef, {
+            gameCode: code,
+            uid: user.uid,
+            name,
+            submittedStep: -1,
+            currentData: "",
+            book: [],
+            joinedAt: Date.now()
+          });
+        } else {
+          await updateDoc(pRef, { name });
+        }
+        enterRoom(code);
+      } catch (err) {
+        showError(`Could not join room: ${err.message}`);
+      } finally {
+        $("btn-join-game").disabled = false;
+      }
+    });
+
+    function enterRoom(code) {
+      cleanup();
+      currentGameCode = code;
+      $("header-code").textContent = code;
+
+      unsubGame = onSnapshot(doc(db, "games", code), (snap) => {
+        if (!snap.exists()) { leaveRoom(); return; }
+        currentGame = snap.data();
+        renderState();
+      }, (err) => showError(`Sync error: ${err.message}`));
+
+      const pq = query(collection(db, "players"), where("gameCode", "==", code));
+      unsubPlayers = onSnapshot(pq, (snap) => {
+        playersList = snap.docs
+          .map((d) => d.data())
+          .sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0))
+          .slice(0, MAX_PLAYERS);
+        renderState();
+      });
+    }
+
+    function cleanup() {
+      if (unsubGame) { unsubGame(); unsubGame = null; }
+      if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
+      clearInterval(timerInterval);
+      clearTimeout(hostCollectTimer);
+      timerInterval = null;
+      hostCollectTimer = null;
+    }
+
+    function leaveRoom() {
+      cleanup();
+      currentGameCode = null;
+      currentGame = null;
+      playersList = [];
+      stepRenderKey = "";
+      revealRenderKey = "";
+      autoStepLock = "";
+      autoRevealLock = "";
+      showView("view-home");
+    }
+
+    $("btn-leave-top").addEventListener("click", leaveRoom);
+    $("btn-back-home").addEventListener("click", leaveRoom);
+
+    $("btn-copy-link").addEventListener("click", async () => {
+      const url = `${window.location.origin}${window.location.pathname}?code=${currentGameCode}`;
+      try { await navigator.clipboard.writeText(url); showToast("Join link copied!"); }
+      catch { showToast(`Room code: ${currentGameCode}`); }
+    });
+
+    ["setting-start-mode", "setting-draw-sec", "setting-write-sec"].forEach((id) => {
+      $(id).addEventListener("change", () => {
+        if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+        updateDoc(doc(db, "games", currentGameCode), {
+          startMode: $("setting-start-mode").value,
+          drawSeconds: Number($("setting-draw-sec").value),
+          writeSeconds: Number($("setting-write-sec").value)
+        });
+      });
+    });
+
+    // ==================== START GAME (HOST) ====================
+    $("btn-start-game").addEventListener("click", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      if (playersList.length < MIN_PLAYERS) {
+        showToast(`Need at least ${MIN_PLAYERS} players to start DoodleChain!`);
+        return;
+      }
+
+      $("btn-start-game").disabled = true;
+      try {
+        const startMode = $("setting-start-mode").value || "write";
+        const drawSeconds = Number($("setting-draw-sec").value) || 90;
+        const writeSeconds = Number($("setting-write-sec").value) || 50;
+
+        const turnOrder = shuffle(playersList.map((p) => p.uid));
+        // Cap chain length at 7 steps max so big groups stay punchy and end on a guess
+        const totalSteps = Math.min(turnOrder.length, 7);
+        const randomPicks = shuffle(PROMPT_BANK);
+
+        const initialStep = startMode === "auto" ? 1 : 0;
+        const firstDuration = initialStep === 1 ? drawSeconds : writeSeconds;
+
+        for (let i = 0; i < turnOrder.length; i++) {
+          const uid = turnOrder[i];
+          const initBook = startMode === "auto"
+            ? [{ step: 0, type: "prompt", authorUid: "HOUSE", data: randomPicks[i % randomPicks.length] }]
+            : [];
+          await updateDoc(doc(db, "players", `${currentGameCode}_${uid}`), {
+            submittedStep: -1,
+            currentData: "",
+            book: initBook
+          });
+        }
+
+        await updateDoc(doc(db, "games", currentGameCode), {
+          status: "playing",
+          startMode,
+          drawSeconds,
+          writeSeconds,
+          roundNonce: (currentGame.roundNonce || 0) + 1,
+          turnOrder,
+          step: initialStep,
+          totalSteps,
+          phaseEndsAt: Date.now() + firstDuration * 1000,
+          revealBookIdx: 0,
+          revealEntryIdx: 0,
+          revealEndsAt: 0,
+          revealPaused: false
+        });
+      } catch (err) {
+        showError(`Could not start: ${err.message}`);
+      } finally {
+        $("btn-start-game").disabled = false;
+      }
+    });
+
+    // ==================== PLAYER SUBMISSIONS ====================
+    async function submitMyStepData(dataStr) {
+      if (!currentGame || currentGame.status !== "playing" || isSubmitting) return;
+      isSubmitting = true;
+      try {
+        await updateDoc(doc(db, "players", `${currentGameCode}_${currentUser.uid}`), {
+          submittedStep: currentGame.step,
+          currentData: dataStr
+        });
+      } catch (err) {
+        showError(`Submit failed: ${err.message}`);
+      } finally {
+        isSubmitting = false;
+      }
+    }
+
+    $("btn-submit-prompt").addEventListener("click", async () => {
+      const txt = $("prompt-input").value.trim();
+      if (!txt) { showToast("Type a weird prompt or tap one of the ideas below!"); return; }
+      $("btn-submit-prompt").disabled = true;
+      await submitMyStepData(txt);
+      $("prompt-input").value = "";
+      $("btn-submit-prompt").disabled = false;
+    });
+    $("prompt-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") $("btn-submit-prompt").click();
+    });
+
+    $("btn-submit-draw").addEventListener("click", async () => {
+      $("btn-submit-draw").disabled = true;
+      const jpegUrl = canvas.toDataURL("image/jpeg", 0.62);
+      await submitMyStepData(jpegUrl);
+      $("btn-submit-draw").disabled = false;
+    });
+
+    $("btn-submit-guess").addEventListener("click", async () => {
+      const txt = $("guess-input").value.trim();
+      if (!txt) { showToast("Type your best guess of the drawing!"); return; }
+      $("btn-submit-guess").disabled = true;
+      await submitMyStepData(txt);
+      $("guess-input").value = "";
+      $("btn-submit-guess").disabled = false;
+    });
+    $("guess-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") $("btn-submit-guess").click();
+    });
+
+    // ==================== HOST COLLECTS & PASSES BOOKS ====================
+    async function collectAndAdvanceStep() {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "playing") return;
+      clearTimeout(hostCollectTimer);
+
+      const step = currentGame.step;
+      const totalSteps = currentGame.totalSteps;
+      const turnOrder = currentGame.turnOrder || [];
+      const playerMap = Object.fromEntries(playersList.map((p) => [p.uid, p]));
+      const stepType = step === 0 ? "prompt" : (step % 2 === 1 ? "draw" : "guess");
+
+      // Append each player's submission onto the book they were holding this step
+      for (const authorUid of turnOrder) {
+        const author = playerMap[authorUid];
+        const bookOwnerUid = getBookOwnerForPlayer(turnOrder, authorUid, step);
+        const owner = playerMap[bookOwnerUid];
+        if (!owner) continue;
+
+        let val = (author && author.submittedStep === step && author.currentData) ? author.currentData : "";
+        if (!val) {
+          if (stepType === "prompt") val = makeWeirdCombo();
+          else if (stepType === "guess") val = "Total mystery 🤷";
+          else {
+            // Blank white fallback JPEG
+            const tmp = document.createElement("canvas");
+            tmp.width = 320; tmp.height = 320;
+            const tctx = tmp.getContext("2d");
+            tctx.fillStyle = "#ffffff";
+            tctx.fillRect(0, 0, 320, 320);
+            tctx.fillStyle = "#94a3b8";
+            tctx.font = "bold 24px sans-serif";
+            tctx.textAlign = "center";
+            tctx.fillText("(Ran out of time!)", 160, 165);
+            val = tmp.toDataURL("image/jpeg", 0.55);
+          }
+        }
+
+        const existingBook = Array.isArray(owner.book) ? [...owner.book] : [];
+        // Guard against duplicate append
+        if (!existingBook.some((e) => e.step === step)) {
+          existingBook.push({
+            step,
+            type: stepType,
+            authorUid,
+            data: val
+          });
+          await updateDoc(doc(db, "players", `${currentGameCode}_${bookOwnerUid}`), {
+            book: existingBook
+          });
+        }
+      }
+
+      // Advance to next step or start the Reveal Slideshow
+      const nextStep = step + 1;
+      if (nextStep < totalSteps) {
+        const isNextDraw = nextStep % 2 === 1;
+        const durSec = isNextDraw ? (currentGame.drawSeconds || 90) : (currentGame.writeSeconds || 50);
+        await updateDoc(doc(db, "games", currentGameCode), {
+          step: nextStep,
+          phaseEndsAt: Date.now() + durSec * 1000
+        });
+      } else {
+        await updateDoc(doc(db, "games", currentGameCode), {
+          status: "reveal",
+          revealBookIdx: 0,
+          revealEntryIdx: 0,
+          revealEndsAt: Date.now() + REVEAL_AUTO_MS,
+          revealPaused: false,
+          revealRemainingMs: REVEAL_AUTO_MS
+        });
+      }
+    }
+
+    // ==================== REVEAL SLIDESHOW PROGRESSION (HOST) ====================
+    async function advanceReveal() {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "reveal") return;
+      const turnOrder = currentGame.turnOrder || [];
+      const bIdx = currentGame.revealBookIdx || 0;
+      const eIdx = currentGame.revealEntryIdx || 0;
+      const curOwner = playersList.find((p) => p.uid === turnOrder[bIdx]);
+      const bookLen = curOwner?.book?.length || currentGame.totalSteps || 1;
+
+      if (eIdx + 1 < bookLen) {
+        await updateDoc(doc(db, "games", currentGameCode), {
+          revealEntryIdx: eIdx + 1,
+          revealEndsAt: Date.now() + REVEAL_AUTO_MS,
+          revealPaused: false,
+          revealRemainingMs: REVEAL_AUTO_MS
+        });
+      } else if (bIdx + 1 < turnOrder.length) {
+        await updateDoc(doc(db, "games", currentGameCode), {
+          revealBookIdx: bIdx + 1,
+          revealEntryIdx: 0,
+          revealEndsAt: Date.now() + REVEAL_AUTO_MS,
+          revealPaused: false,
+          revealRemainingMs: REVEAL_AUTO_MS
+        });
+      } else {
+        await updateDoc(doc(db, "games", currentGameCode), {
+          status: "finished",
+          revealEndsAt: 0
+        });
+      }
+    }
+
+    $("btn-next-reveal").addEventListener("click", advanceReveal);
+
+    $("btn-pause-reveal").addEventListener("click", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "reveal") return;
+      if (currentGame.revealPaused) {
+        const rem = Math.max(1000, currentGame.revealRemainingMs || REVEAL_AUTO_MS);
+        await updateDoc(doc(db, "games", currentGameCode), {
+          revealPaused: false,
+          revealEndsAt: Date.now() + rem
+        });
+      } else {
+        const rem = Math.max(1000, (currentGame.revealEndsAt || Date.now()) - Date.now());
+        await updateDoc(doc(db, "games", currentGameCode), {
+          revealPaused: true,
+          revealRemainingMs: rem
+        });
+      }
+    });
+
+    // Play Again (Same Room, Host)
+    $("btn-play-again").addEventListener("click", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      for (const p of playersList) {
+        await updateDoc(doc(db, "players", `${currentGameCode}_${p.uid}`), {
+          submittedStep: -1,
+          currentData: "",
+          book: []
+        });
+      }
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "lobby",
+        step: 0,
+        revealBookIdx: 0,
+        revealEntryIdx: 0
+      });
+    });
+
+    // Gallery Tab Click
+    $("gallery-tabs").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-gal-idx]");
+      if (!btn) return;
+      selectedGalleryIdx = Number(btn.dataset.galIdx);
+      renderGallery();
+    });
+
+    // ==================== CHAIN RENDER HELPER ====================
+    function renderChainEntriesHtml(entries, playerMap) {
+      return entries.map((entry) => {
+        const authorName = entry.authorUid === "HOUSE"
+          ? "🎲 Random Prompt"
+          : (playerMap[entry.authorUid]?.name || "Player");
+
+        if (entry.type === "prompt") {
+          return `
+            <div class="chain-entry entry-start">
+              <div class="entry-head">
+                <span>✍️ Starting Prompt</span>
+                <strong>${escapeHtml(authorName)}</strong>
+              </div>
+              <div class="entry-quote">"${escapeHtml(entry.data)}"</div>
+            </div>
+          `;
+        }
+        if (entry.type === "draw") {
+          return `
+            <div class="chain-entry entry-draw">
+              <div class="entry-head">
+                <span>🎨 Drawing</span>
+                <strong>Drawn by ${escapeHtml(authorName)}</strong>
+              </div>
+              <img class="entry-img" src="${entry.data}" alt="Player drawing" />
+            </div>
+          `;
+        }
+        return `
+          <div class="chain-entry entry-guess">
+            <div class="entry-head">
+              <span>🤔 Guess</span>
+              <strong>Guessed by ${escapeHtml(authorName)}</strong>
+            </div>
+            <div class="entry-quote">"${escapeHtml(entry.data)}"</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderGallery() {
+      if (!currentGame) return;
+      const turnOrder = currentGame.turnOrder || [];
+      const playerMap = Object.fromEntries(playersList.map((p) => [p.uid, p]));
+      if (selectedGalleryIdx >= turnOrder.length) selectedGalleryIdx = 0;
+
+      $("gallery-tabs").innerHTML = turnOrder.map((uid, idx) => {
+        const name = playerMap[uid]?.name || `Book ${idx + 1}`;
+        return `<button type="button" class="book-tab ${idx === selectedGalleryIdx ? "active" : ""}" data-gal-idx="${idx}">📖 ${escapeHtml(name)}'s Chain</button>`;
+      }).join("");
+
+      const ownerUid = turnOrder[selectedGalleryIdx];
+      const owner = playerMap[ownerUid];
+      $("gallery-book-title").textContent = `📖 ${owner?.name || "Player"}'s Chain`;
+      $("gallery-chain-feed").innerHTML = renderChainEntriesHtml(owner?.book || [], playerMap);
+    }
+
+    // ==================== RENDER MAIN STATE ====================
+    function renderState() {
+      if (!currentGame) return;
+      const isHost = currentGame.hostId === currentUser?.uid;
+      const playerMap = Object.fromEntries(playersList.map((p) => [p.uid, p]));
+      const me = playerMap[currentUser?.uid];
+
+      // ---- LOBBY ----
+      if (currentGame.status === "lobby") {
+        clearInterval(timerInterval);
+        clearTimeout(hostCollectTimer);
+        stepRenderKey = "";
+        revealRenderKey = "";
+        showView("view-lobby");
+
+        $("lobby-code").textContent = currentGame.code;
+        const joinUrl = `${window.location.origin}${window.location.pathname}?code=${currentGame.code}`;
+        const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(joinUrl)}`;
+        if ($("lobby-qr").src !== qrSrc) $("lobby-qr").src = qrSrc;
+
+        $("lobby-player-count").textContent = playersList.length;
+        const ready = playersList.length >= MIN_PLAYERS;
+        $("lobby-min-badge").textContent = ready
+          ? "✅ Ready to Chain!"
+          : `Need ${MIN_PLAYERS - playersList.length} more player${MIN_PLAYERS - playersList.length > 1 ? "s" : ""}`;
+        $("lobby-min-badge").style.color = ready ? "#4ade80" : "#fca5a5";
+
+        $("lobby-players").innerHTML = playersList.map((p) => `
+          <span class="chip ${p.uid === currentGame.hostId ? "host" : ""}">
+            ${p.uid === currentGame.hostId ? "👑" : "🎨"} ${escapeHtml(p.name)}
+          </span>
+        `).join("");
+
+        $("host-lobby-controls").classList.toggle("hidden", !isHost);
+        $("guest-lobby-wait").classList.toggle("hidden", isHost);
+        if (isHost) {
+          $("setting-start-mode").value = currentGame.startMode || "write";
+          $("setting-draw-sec").value = String(currentGame.drawSeconds || 90);
+          $("setting-write-sec").value = String(currentGame.writeSeconds || 50);
+          $("btn-start-game").disabled = !ready;
+        } else {
+          const modeTxt = currentGame.startMode === "auto" ? "Auto-Dealt Weird Prompts" : "Write Your Own (+ Ideas)";
+          $("guest-lobby-summary").textContent = `${modeTxt} • ${currentGame.drawSeconds || 90}s draw • ${currentGame.writeSeconds || 50}s guess`;
+        }
+        return;
+      }
+
+      // ---- PLAYING (WRITE / DRAW / GUESS) ----
+      if (currentGame.status === "playing") {
+        showView("view-step");
+        const step = currentGame.step || 0;
+        const totalSteps = currentGame.totalSteps || 4;
+        const turnOrder = currentGame.turnOrder || [];
+        const stepType = step === 0 ? "prompt" : (step % 2 === 1 ? "draw" : "guess");
+        const activePlayers = turnOrder.map((u) => playerMap[u]).filter(Boolean);
+        const doneCount = activePlayers.filter((p) => p.submittedStep === step).length;
+        const iAmDone = me?.submittedStep === step;
+
+        $("step-badge").textContent = `Step ${step + 1} of ${totalSteps}`;
+        $("step-progress-text").textContent = `${doneCount} / ${activePlayers.length} ready`;
+
+        const key = `step_${currentGame.roundNonce}_${step}`;
+        if (stepRenderKey !== key) {
+          stepRenderKey = key;
+          $("prompt-input").value = "";
+          $("guess-input").value = "";
+          if (stepType === "prompt") dealIdeaChips();
+          if (stepType === "draw") resetCanvas();
+
+          const durMs = (stepType === "draw" ? (currentGame.drawSeconds || 90) : (currentGame.writeSeconds || 50)) * 1000;
+          startCountdown(currentGame.phaseEndsAt, durMs, "step-timer-secs", "step-timer-fill", async () => {
+            // Auto-submit on client if not submitted yet
+            const latestMe = playersList.find((p) => p.uid === currentUser?.uid);
+            if (latestMe && latestMe.submittedStep !== step) {
+              if (stepType === "prompt") {
+                const val = $("prompt-input").value.trim() || makeWeirdCombo();
+                await submitMyStepData(val);
+              } else if (stepType === "guess") {
+                const val = $("guess-input").value.trim() || "No clue 🤷";
+                await submitMyStepData(val);
+              } else {
+                await submitMyStepData(canvas.toDataURL("image/jpeg", 0.62));
+              }
+            }
+            if (isHost && autoStepLock !== key) {
+              autoStepLock = key;
+              clearTimeout(hostCollectTimer);
+              hostCollectTimer = setTimeout(() => collectAndAdvanceStep(), 1500);
+            }
+          });
+        }
+
+        // Toggle active mode panel
+        $("panel-write-prompt").classList.toggle("hidden", iAmDone || stepType !== "prompt");
+        $("panel-draw").classList.toggle("hidden", iAmDone || stepType !== "draw");
+        $("panel-guess").classList.toggle("hidden", iAmDone || stepType !== "guess");
+        $("panel-waiting").classList.toggle("hidden", !iAmDone);
+
+        if (stepType === "prompt") {
+          $("step-timer-label").textContent = "✍️ Step 1: Write Your Weird Prompt";
+        } else if (stepType === "draw") {
+          $("step-timer-label").textContent = "🎨 Draw the Prompt You Received!";
+          const bookOwnerUid = getBookOwnerForPlayer(turnOrder, currentUser?.uid, step);
+          const book = playerMap[bookOwnerUid]?.book || [];
+          const prevEntry = book[book.length - 1];
+          $("draw-from-lbl").textContent = step === 1 ? "Draw This Starting Prompt" : "Draw This Guess";
+          $("draw-prompt-text").textContent = prevEntry?.data || "A mysterious mystery";
+        } else {
+          $("step-timer-label").textContent = "🤔 Guess What This Drawing Is!";
+          const bookOwnerUid = getBookOwnerForPlayer(turnOrder, currentUser?.uid, step);
+          const book = playerMap[bookOwnerUid]?.book || [];
+          const prevEntry = book[book.length - 1];
+          $("guess-art-img").src = prevEntry?.data || "";
+        }
+
+        if (iAmDone) {
+          $("step-status-chips").innerHTML = activePlayers.map((p) => `
+            <span class="chip ${p.submittedStep === step ? "done" : ""}">
+              ${p.submittedStep === step ? "✅" : "⏳"} ${escapeHtml(p.name)}
+            </span>
+          `).join("");
+        }
+
+        // Host auto-advances immediately when everyone submits
+        if (isHost && activePlayers.length > 0 && doneCount >= activePlayers.length && autoStepLock !== key) {
+          autoStepLock = key;
+          collectAndAdvanceStep();
+        }
+        return;
+      }
+
+      // ---- REVEAL SLIDESHOW ----
+      if (currentGame.status === "reveal") {
+        showView("view-reveal");
+        const turnOrder = currentGame.turnOrder || [];
+        const bIdx = currentGame.revealBookIdx || 0;
+        const eIdx = currentGame.revealEntryIdx || 0;
+        const ownerUid = turnOrder[bIdx];
+        const owner = playerMap[ownerUid];
+        const fullBook = owner?.book || [];
+        const visibleEntries = fullBook.slice(0, eIdx + 1);
+
+        $("reveal-book-badge").textContent = `📖 Chain ${bIdx + 1} of ${turnOrder.length}`;
+        $("reveal-step-badge").textContent = `Card ${Math.min(eIdx + 1, fullBook.length)} of ${fullBook.length}`;
+        $("reveal-book-title").textContent = `📖 ${owner?.name || "Player"}'s Chain`;
+
+        const feedKey = `feed_${currentGame.roundNonce}_${bIdx}_${eIdx}`;
+        if ($("reveal-chain-feed").dataset.key !== feedKey) {
+          $("reveal-chain-feed").dataset.key = feedKey;
+          $("reveal-chain-feed").innerHTML = renderChainEntriesHtml(visibleEntries, playerMap);
+        }
+
+        let nextLabel = "Next card";
+        if (eIdx + 1 >= fullBook.length) {
+          nextLabel = bIdx + 1 < turnOrder.length ? "Next Player's Chain" : "Full Gallery";
+        }
+
+        $("host-reveal-controls").classList.toggle("hidden", !isHost);
+        if (isHost) {
+          $("btn-pause-reveal").textContent = currentGame.revealPaused ? "▶️ Resume" : "⏸️ Pause";
+          $("btn-next-reveal").textContent = `➡️ ${nextLabel} Now`;
+        }
+
+        const revKey = `rev_${currentGame.roundNonce}_${bIdx}_${eIdx}_${currentGame.revealPaused}_${currentGame.revealEndsAt}`;
+        if (revealRenderKey !== revKey) {
+          revealRenderKey = revKey;
+          startRevealTimer(isHost, `rev_${currentGame.roundNonce}_${bIdx}_${eIdx}`, nextLabel);
+        }
+        return;
+      }
+
+      // ---- FINISHED / GALLERY ----
+      if (currentGame.status === "finished") {
+        clearInterval(timerInterval);
+        showView("view-finished");
+        $("btn-play-again").classList.toggle("hidden", !isHost);
+        renderGallery();
+      }
+    }
+
+    function startCountdown(endsAt, totalMs, textId, fillId, onDone) {
+      clearInterval(timerInterval);
+      const target = endsAt || (Date.now() + totalMs);
+      function tick() {
+        const left = Math.max(0, target - Date.now());
+        const secs = Math.ceil(left / 1000);
+        const pct = Math.max(0, Math.min(100, (left / totalMs) * 100));
+        $(textId).textContent = `${secs}s`;
+        $(fillId).style.width = `${pct}%`;
+        $(fillId).classList.toggle("danger", secs <= 10);
+        if (left <= 0) {
+          clearInterval(timerInterval);
+          if (onDone) onDone();
+        }
+      }
+      tick();
+      timerInterval = setInterval(tick, 180);
+    }
+
+    function startRevealTimer(isHost, lockKey, nextLabel) {
+      clearInterval(timerInterval);
+      if (currentGame.revealPaused) {
+        const rem = currentGame.revealRemainingMs || REVEAL_AUTO_MS;
+        $("reveal-timer-label").textContent = "⏸️ Paused by host";
+        $("reveal-timer-secs").textContent = `${Math.ceil(rem / 1000)}s`;
+        $("reveal-timer-fill").style.width = `${Math.max(0, Math.min(100, (rem / REVEAL_AUTO_MS) * 100))}%`;
+        $("reveal-timer-fill").classList.remove("danger");
+        return;
+      }
+
+      const endsAt = currentGame.revealEndsAt || (Date.now() + REVEAL_AUTO_MS);
+      function tick() {
+        const left = Math.max(0, endsAt - Date.now());
+        const secs = Math.ceil(left / 1000);
+        const pct = Math.max(0, Math.min(100, (left / REVEAL_AUTO_MS) * 100));
+        $("reveal-timer-label").textContent = `⏭️ ${nextLabel} in...`;
+        $("reveal-timer-secs").textContent = `${secs}s`;
+        $("reveal-timer-fill").style.width = `${pct}%`;
+        $("reveal-timer-fill").classList.toggle("danger", secs <= 3);
+
+        if (left <= 0) {
+          clearInterval(timerInterval);
+          if (isHost && currentGame?.status === "reveal" && !currentGame.revealPaused && autoRevealLock !== lockKey) {
+            autoRevealLock = lockKey;
+            advanceReveal();
+          }
+        }
+      }
+      tick();
+      timerInterval = setInterval(tick, 150);
+    }
+
+    ensureAuth().catch(() => {});
+  </script>
+
+  <script src="games-menu.js"></script>
+</body>
+</html>
