@@ -108,6 +108,29 @@
             font-weight: 400;
         }
 
+        .active-games-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.55rem;
+            margin-top: 1.35rem;
+            padding: 0.8rem 1.55rem;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #16a34a, #10b981);
+            color: #ffffff;
+            font-weight: 800;
+            font-size: 0.98rem;
+            text-decoration: none;
+            box-shadow: 0 10px 26px -6px rgba(16, 185, 129, 0.6);
+            transition: transform 0.18s ease, filter 0.18s ease;
+        }
+
+        .active-games-btn:hover,
+        .active-games-btn:focus-visible {
+            transform: translateY(-2px);
+            filter: brightness(1.08);
+            outline: none;
+        }
+
         /* =====================================================================
         3. RESPONSIVE GAME CARDS GRID
         ===================================================================== */
@@ -360,6 +383,11 @@
             </div>
             <h1>Bryan's Family Games</h1>
             <p>Live multiplayer party games — play right from your phone.</p>
+            <div>
+                <a href="./activegames.html" class="active-games-btn">
+                    🟢 Browse Active Games &amp; Lobbies &rarr;
+                </a>
+            </div>
         </header>
 
         <!-- Dynamic Game Cards Grid -->
@@ -379,7 +407,7 @@
                 </div>
                 <div class="step-item">
                     <div class="step-num">2</div>
-                    <div class="step-text">Scan the QR Code or Enter Room Code</div>
+                    <div class="step-text">Scan the QR Code or Request to Join</div>
                 </div>
                 <div class="step-item">
                     <div class="step-num">3</div>
@@ -393,8 +421,8 @@
         Bryan Games &bull; Live Multiplayer Party Arcade
     </footer>
 
-    <!-- Shared game list (optional if not yet uploaded) -->
-    <script src="games-menu.js?v=2"></script>
+    <!-- Shared game list & live Host Approval listener -->
+    <script src="games-menu.js?v=3"></script>
 
     <!-- Dynamic Card Renderer -->
     <script>
