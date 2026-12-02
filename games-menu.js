@@ -1,11 +1,11 @@
-// games-menu.js — Shared game list + floating Home & Games bar
+// games-menu.js — Shared game list + floating Home/Active/Games bar + Host Join Approval Popup
 window.PARTY_GAMES = [
   {
     name: "TriviaPulse",
     file: "triviapulse.html",
     icon: "⚡",
     players: "2+ Players",
-    desc: "Fast-paced live multiplayer trivia with speed scoring."
+    desc: "Fast-paced live multiplayer trivia with 6 built-in packs and speed scoring."
   },
   {
     name: "SketchBluff",
@@ -110,14 +110,14 @@ window.PARTY_GAMES = [
     file: "spinword.html",
     icon: "🎡",
     players: "2–8 Players",
-    desc: "Spin the wheel, guess letters, buy vowels, and solve 80+ puzzles before you hit Bankrupt."
+    desc: "Spin the wheel, guess letters, buy vowels, and solve 80+ puzzles before Bankrupt."
   },
   {
     name: "Euchre",
     file: "euchre.html",
     icon: "♠️",
     players: "4 Players (2v2)",
-    desc: "Classic 4-player 2v2 Euchre with Right & Left Bowers, Going Alone, Stick the Dealer & optional bots."
+    desc: "Classic 4-player 2v2 Euchre with Right & Left Bowers, Going Alone & optional bots."
   },
   {
     name: "Texas Hold'em",
@@ -130,33 +130,28 @@ window.PARTY_GAMES = [
 
 (function initGamesMenu() {
   const path = window.location.pathname;
-  const currentFile = path.split("/").pop() || "index.html";
+  const currentFile = (path.split("/").pop() || "index.html").toLowerCase();
 
-  // Don't show the floating buttons on the Bryan Games hub itself
-  if (currentFile.toLowerCase() === "index.html") return;
-
-  // 1. Inject styles
+  // 1. Inject styles (both menu & host join-request popup)
   const style = document.createElement("style");
   style.textContent = `
     #gm-bar {
       position: fixed; bottom: 20px; right: 20px; z-index: 9998;
-      display: flex; align-items: center; gap: 10px;
+      display: flex; align-items: center; gap: 8px;
       font-family: system-ui, sans-serif;
     }
     .gm-btn {
-      border: none; border-radius: 999px; padding: 12px 18px;
-      font-family: inherit; font-weight: 700; font-size: 15px;
+      border: none; border-radius: 999px; padding: 11px 16px;
+      font-family: inherit; font-weight: 700; font-size: 14px;
       cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,0.35);
-      display: flex; align-items: center; gap: 7px;
+      display: flex; align-items: center; gap: 6px;
       text-decoration: none; color: #fff; transition: transform 0.15s;
     }
     .gm-btn:hover { transform: scale(1.05); }
-    #gm-home {
-      background: #1e293b; border: 1px solid rgba(255,255,255,0.18);
-    }
-    #gm-fab {
-      background: linear-gradient(135deg, #6366f1, #ec4899);
-    }
+    #gm-home { background: #1e293b; border: 1px solid rgba(255,255,255,0.18); }
+    #gm-active { background: #065f46; border: 1px solid rgba(34,197,94,0.45); }
+    #gm-fab { background: linear-gradient(135deg, #6366f1, #ec4899); }
+
     #gm-overlay {
       position: fixed; inset: 0; z-index: 9999; display: none;
       background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(6px);
@@ -170,101 +165,230 @@ window.PARTY_GAMES = [
       border-radius: 20px; padding: 24px; border: 1px solid rgba(255,255,255,0.12);
       box-shadow: 0 20px 50px rgba(0,0,0,0.5);
     }
-    .gm-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .gm-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
     .gm-header h2 { margin: 0; font-size: 20px; }
     .gm-close { background: none; border: none; color: #94a3b8; font-size: 24px; cursor: pointer; }
     .gm-list { display: flex; flex-direction: column; gap: 10px; }
     .gm-card {
-      display: flex; align-items: center; gap: 14px; padding: 14px;
+      display: flex; align-items: center; gap: 14px; padding: 13px;
       border-radius: 14px; background: rgba(255,255,255,0.06);
       text-decoration: none; color: inherit; border: 1px solid transparent;
       transition: background 0.15s, border-color 0.15s;
     }
     .gm-card:hover { background: rgba(255,255,255,0.12); border-color: #818cf8; }
     .gm-card.active { border-color: #22c55e; background: rgba(34,197,94,0.12); }
-    .gm-icon { font-size: 28px; flex-shrink: 0; }
-    .gm-title { font-weight: 700; font-size: 16px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .gm-icon { font-size: 26px; flex-shrink: 0; }
+    .gm-title { font-weight: 700; font-size: 15px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
     .gm-badge { font-size: 11px; background: #22c55e; color: #052e16; padding: 2px 7px; border-radius: 99px; }
     .gm-players { font-size: 11px; background: rgba(99, 102, 241, 0.25); color: #c7d2fe; border: 1px solid rgba(129, 140, 248, 0.4); padding: 2px 7px; border-radius: 99px; font-weight: 700; }
-    .gm-desc { font-size: 13px; color: #94a3b8; margin-top: 3px; }
+    .gm-desc { font-size: 12.5px; color: #94a3b8; margin-top: 3px; }
     .gm-hub-link {
-      display: block; text-align: center; margin-top: 14px; padding: 10px;
+      display: block; text-align: center; margin-top: 12px; padding: 10px;
       border-radius: 12px; background: rgba(255,255,255,0.08);
-      color: #e2e8f0; text-decoration: none; font-weight: 600; font-size: 14px;
+      color: #e2e8f0; text-decoration: none; font-weight: 700; font-size: 14px;
     }
     .gm-hub-link:hover { background: rgba(255,255,255,0.14); }
+    .gm-active-link {
+      display: block; text-align: center; margin-bottom: 14px; padding: 10px;
+      border-radius: 12px; background: rgba(34,197,94,0.16); border: 1px solid rgba(34,197,94,0.45);
+      color: #bbf7d0; text-decoration: none; font-weight: 800; font-size: 14px;
+    }
+
+    /* Host Join Request Popup Stack (Always visible even during gameplay) */
+    #gm-req-stack {
+      position: fixed; top: 16px; right: 16px; z-index: 10050;
+      display: flex; flex-direction: column; gap: 10px;
+      width: min(350px, calc(100vw - 32px));
+      font-family: system-ui, sans-serif;
+      pointer-events: none;
+    }
+    .gm-req-toast {
+      pointer-events: auto;
+      background: #131c31;
+      border: 2px solid #facc15;
+      border-radius: 16px;
+      padding: 14px;
+      color: #f8fafc;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.65);
+      animation: gmSlideIn 0.22s ease;
+    }
+    @keyframes gmSlideIn {
+      from { transform: translateY(-14px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .gm-req-head { font-size: 12px; font-weight: 900; color: #fde047; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 5px; }
+    .gm-req-body { font-size: 14px; line-height: 1.35; margin-bottom: 12px; }
+    .gm-req-actions { display: flex; gap: 8px; }
+    .gm-req-btn {
+      flex: 1; padding: 9px 12px; border-radius: 10px; border: none;
+      font-weight: 800; font-size: 13px; cursor: pointer; color: #fff;
+    }
+    .gm-req-allow { background: linear-gradient(135deg, #16a34a, #22c55e); }
+    .gm-req-deny { background: linear-gradient(135deg, #dc2626, #ef4444); }
   `;
   document.head.appendChild(style);
 
-  // 2. Inject floating Home + Games bar & modal
-  const bar = document.createElement("div");
-  bar.id = "gm-bar";
-  bar.innerHTML = `
-    <a id="gm-home" class="gm-btn" href="./index.html">🏠 Home</a>
-    <button id="gm-fab" class="gm-btn" type="button">🎮 Games</button>
-  `;
+  // 2. Floating Home + Active + Games bar (skip on index.html and activegames.html)
+  if (currentFile !== "index.html" && currentFile !== "activegames.html") {
+    const bar = document.createElement("div");
+    bar.id = "gm-bar";
+    bar.innerHTML = `
+      <a id="gm-home" class="gm-btn" href="./index.html">🏠 Home</a>
+      <a id="gm-active" class="gm-btn" href="./activegames.html">🟢 Active</a>
+      <button id="gm-fab" class="gm-btn" type="button">🎮 Games</button>
+    `;
 
-  const overlay = document.createElement("div");
-  overlay.id = "gm-overlay";
-  overlay.innerHTML = `
-    <div id="gm-modal">
-      <div class="gm-header">
-        <h2>🎮 Switch Game</h2>
-        <button class="gm-close" aria-label="Close">&times;</button>
-      </div>
-      <div class="gm-list">
-        ${window.PARTY_GAMES.map(g => {
-          const isCurrent = currentFile.toLowerCase() === g.file.toLowerCase();
-          return `
-            <a class="gm-card ${isCurrent ? "active" : ""}" href="./${g.file}">
-              <div class="gm-icon">${g.icon}</div>
-              <div>
-                <div class="gm-title">
-                  ${g.name}${g.players ? `<span class="gm-players">👥 ${g.players}</span>` : ""}
-                  ${isCurrent ? '<span class="gm-badge">Playing</span>' : ""}
+    const overlay = document.createElement("div");
+    overlay.id = "gm-overlay";
+    overlay.innerHTML = `
+      <div id="gm-modal">
+        <div class="gm-header">
+          <h2>🎮 Switch Game</h2>
+          <button class="gm-close" aria-label="Close">&times;</button>
+        </div>
+        <a class="gm-active-link" href="./activegames.html">🟢 Browse Active Games &amp; Lobbies</a>
+        <div class="gm-list">
+          ${window.PARTY_GAMES.map(g => {
+            const isCurrent = currentFile === g.file.toLowerCase();
+            return `
+              <a class="gm-card ${isCurrent ? "active" : ""}" href="./${g.file}">
+                <div class="gm-icon">${g.icon}</div>
+                <div>
+                  <div class="gm-title">
+                    ${g.name}
+                    ${g.players ? `<span class="gm-players">👥 ${g.players}</span>` : ""}
+                    ${isCurrent ? '<span class="gm-badge">Playing</span>' : ""}
+                  </div>
+                  <div class="gm-desc">${g.desc}</div>
                 </div>
-                <div class="gm-desc">${g.desc}</div>
-              </div>
-            </a>
-          `;
-        }).join("")}
+              </a>
+            `;
+          }).join("")}
+        </div>
+        <a class="gm-hub-link" href="./index.html">🏠 Back to Bryan Games Hub</a>
       </div>
-      <a class="gm-hub-link" href="./index.html">🏠 Back to Bryan Games Hub</a>
-    </div>
-  `;
+    `;
 
-  document.body.appendChild(bar);
-  document.body.appendChild(overlay);
+    document.body.appendChild(bar);
+    document.body.appendChild(overlay);
 
-  bar.querySelector("#gm-fab").addEventListener("click", () => overlay.classList.add("open"));
-  overlay.querySelector(".gm-close").addEventListener("click", () => overlay.classList.remove("open"));
-  overlay.addEventListener("click", (e) => {
-    if (e.target === overlay) overlay.classList.remove("open");
-  });
+    bar.querySelector("#gm-fab").addEventListener("click", () => overlay.classList.add("open"));
+    overlay.querySelector(".gm-close").addEventListener("click", () => overlay.classList.remove("open"));
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) overlay.classList.remove("open");
+    });
 
-  // 3. Auto-hide when not on the game's home screen
-  function updateMenuVisibility() {
-    const homeEl = document.querySelector("#view-home, #screen-home, #home-view, #home-screen, [data-view='home']");
-    if (!homeEl) return;
+    function updateMenuVisibility() {
+      const homeEl = document.querySelector("#view-home, #screen-home, #home-view, #home-screen, [data-view='home']");
+      if (!homeEl) return;
+      const isHomeVisible =
+        !homeEl.classList.contains("hidden") &&
+        window.getComputedStyle(homeEl).display !== "none";
+      bar.style.display = isHomeVisible ? "flex" : "none";
+      if (!isHomeVisible) overlay.classList.remove("open");
+    }
 
-    const isHomeVisible =
-      !homeEl.classList.contains("hidden") &&
-      window.getComputedStyle(homeEl).display !== "none";
+    updateMenuVisibility();
+    const observer = new MutationObserver(updateMenuVisibility);
+    observer.observe(document.body, {
+      attributes: true,
+      subtree: true,
+      attributeFilter: ["class", "style"]
+    });
 
-    bar.style.display = isHomeVisible ? "flex" : "none";
-    if (!isHomeVisible) overlay.classList.remove("open");
+    window.setGamesMenuVisible = (show) => {
+      bar.style.display = show ? "flex" : "none";
+      if (!show) overlay.classList.remove("open");
+    };
   }
 
-  updateMenuVisibility();
-  const observer = new MutationObserver(updateMenuVisibility);
-  observer.observe(document.body, {
-    attributes: true,
-    subtree: true,
-    attributeFilter: ["class", "style"]
-  });
+  // 3. Global Host Approval Listener (works on every page automatically)
+  const reqStack = document.createElement("div");
+  reqStack.id = "gm-req-stack";
+  document.body.appendChild(reqStack);
 
-  window.setGamesMenuVisible = (show) => {
-    bar.style.display = show ? "flex" : "none";
-    if (!show) overlay.classList.remove("open");
-  };
+  (async function initHostApprovalListener() {
+    try {
+      const [appMod, authMod, fsMod] = await Promise.all([
+        import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
+        import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"),
+        import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js")
+      ]);
+
+      const firebaseConfig = {
+        apiKey: "AIzaSyAdZ5auDDA3El1UReu52GcMv88L7MVjyM4",
+        authDomain: "bwtrivia.firebaseapp.com",
+        projectId: "bwtrivia",
+        storageBucket: "bwtrivia.firebasestorage.app",
+        messagingSenderId: "905208729759",
+        appId: "1:905208729759:web:07633ff00736c3a387d2aa",
+        measurementId: "G-QKW9L9WHMZ"
+      };
+
+      const app = appMod.getApps().length ? appMod.getApps()[0] : appMod.initializeApp(firebaseConfig);
+      const auth = authMod.getAuth(app);
+      const db = fsMod.getFirestore(app);
+
+      let unsubReqs = null;
+      const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+      authMod.onAuthStateChanged(auth, (user) => {
+        if (unsubReqs) { unsubReqs(); unsubReqs = null; }
+        if (!user) { reqStack.innerHTML = ""; return; }
+
+        const q = fsMod.query(
+          fsMod.collection(db, "joinRequests"),
+          fsMod.where("hostId", "==", user.uid)
+        );
+
+        unsubReqs = fsMod.onSnapshot(q, (snap) => {
+          const now = Date.now();
+          const pending = snap.docs
+            .map((d) => ({ id: d.id, ...d.data() }))
+            .filter((r) => r.status === "pending" && (now - (r.createdAt || 0)) < 10 * 60 * 1000)
+            .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+
+          reqStack.innerHTML = pending.map((r) => `
+            <div class="gm-req-toast" data-req-id="${r.id}">
+              <div class="gm-req-head">🔔 Join Request</div>
+              <div class="gm-req-body">
+                <strong>${esc(r.requesterName || "Someone")}</strong> wants to join
+                <strong>${esc(r.gameName || "your game")}</strong>
+                ${r.code ? `<span style="color:#94a3b8;">(${esc(r.code)})</span>` : ""}
+              </div>
+              <div class="gm-req-actions">
+                <button type="button" class="gm-req-btn gm-req-allow" data-act="allow" data-id="${r.id}">✅ Allow</button>
+                <button type="button" class="gm-req-btn gm-req-deny" data-act="deny" data-id="${r.id}">❌ Deny (2m)</button>
+              </div>
+            </div>
+          `).join("");
+        });
+      });
+
+      reqStack.addEventListener("click", async (e) => {
+        const btn = e.target.closest("[data-act]");
+        if (!btn) return;
+        const id = btn.dataset.id;
+        const act = btn.dataset.act;
+        btn.disabled = true;
+
+        try {
+          if (act === "allow") {
+            await fsMod.updateDoc(fsMod.doc(db, "joinRequests", id), {
+              status: "approved",
+              resolvedAt: Date.now()
+            });
+          } else {
+            await fsMod.updateDoc(fsMod.doc(db, "joinRequests", id), {
+              status: "denied",
+              deniedUntil: Date.now() + 2 * 60 * 1000,
+              resolvedAt: Date.now()
+            });
+          }
+        } catch {}
+      });
+    } catch {
+      // Silently ignore if offline or module blocked
+    }
+  })();
 })();
