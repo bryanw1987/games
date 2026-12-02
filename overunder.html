@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OverUnder — Higher or Lower % Facts</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1c2842;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --teal: #14b8a6;
+      --accent: #f59e0b;
+      --green: #22c55e;
+      --red: #ef4444;
+      --cyan: #38bdf8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #134e4a 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      padding-bottom: 90px;
+    }
+
+    .hidden { display: none !important; }
+    .container { width: 100%; max-width: 780px; margin: 0 auto; }
+
+    /* Topbar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      background: rgba(19, 28, 49, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      backdrop-filter: blur(10px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      font-size: 1.2rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--teal), var(--primary));
+      color: #fff;
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .room-pill {
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Cards & Controls */
+    .card {
+      background: rgba(19, 28, 49, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.4);
+      margin-bottom: 16px;
+    }
+
+    h1 { font-size: 2rem; font-weight: 900; margin-bottom: 8px; }
+    h2 { font-size: 1.35rem; font-weight: 800; margin-bottom: 12px; }
+    h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 8px; }
+    p.sub { color: var(--muted); font-size: 0.95rem; line-height: 1.45; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 20px;
+      border-radius: 14px;
+      border: none;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    .btn-primary { background: linear-gradient(135deg, var(--primary), #8b5cf6); }
+    .btn-teal { background: linear-gradient(135deg, var(--teal), #0284c7); }
+    .btn-green { background: linear-gradient(135deg, #16a34a, var(--green)); }
+    .btn-red { background: linear-gradient(135deg, #dc2626, var(--red)); }
+    .btn-ghost { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 8px 13px; font-size: 0.86rem; border-radius: 10px; }
+    .btn-block { width: 100%; }
+
+    input, select {
+      width: 100%;
+      padding: 13px 15px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 600;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--teal); }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .mt-12 { margin-top: 12px; }
+    .mt-16 { margin-top: 16px; }
+    .mt-20 { margin-top: 20px; }
+
+    /* Error & Toast */
+    #error-banner {
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid var(--red);
+      color: #fecaca;
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.92rem;
+    }
+
+    #toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      border: 1px solid var(--teal);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      z-index: 10000;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Lobby */
+    .join-code-big {
+      font-size: 2.6rem;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      color: var(--accent);
+      text-align: center;
+      margin: 6px 0;
+    }
+
+    .qr-wrap {
+      display: flex;
+      background: #fff;
+      padding: 12px;
+      border-radius: 16px;
+      width: fit-content;
+      margin: 12px auto;
+    }
+    .qr-wrap img { width: 170px; height: 170px; display: block; }
+
+    .player-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .chip.host { border-color: var(--accent); color: #fde68a; }
+    .chip.done { border-color: var(--green); color: #86efac; }
+
+    /* Timer */
+    .timer-wrap { margin-bottom: 14px; }
+    .timer-meta { display: flex; justify-content: space-between; font-size: 0.9rem; font-weight: 700; margin-bottom: 6px; }
+    .timer-track { width: 100%; height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+    .timer-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--teal), var(--accent)); transition: width 0.2s linear; }
+    .timer-fill.danger { background: linear-gradient(90deg, #f97316, var(--red)); }
+
+    /* Fact Hero */
+    .fact-hero {
+      text-align: center;
+      padding: 24px 18px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(20, 184, 166, 0.2), rgba(99, 102, 241, 0.2));
+      border: 1px solid rgba(20, 184, 166, 0.45);
+      margin-bottom: 18px;
+    }
+    .fact-cat {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      background: rgba(245, 158, 11, 0.2);
+      color: #fde68a;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .fact-text {
+      font-size: 1.5rem;
+      font-weight: 900;
+      line-height: 1.3;
+    }
+
+    /* Slider & Big Percent */
+    .big-pct-readout {
+      font-size: 4rem;
+      font-weight: 900;
+      text-align: center;
+      color: #fde047;
+      line-height: 1.05;
+      margin: 8px 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 14px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      padding: 0;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--teal);
+      border: 3px solid #fff;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+
+    /* Higher / Lower Bet Buttons */
+    .bet-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .bet-btn {
+      padding: 26px 14px;
+      border-radius: 18px;
+      border: 3px solid transparent;
+      font-size: 1.35rem;
+      font-weight: 900;
+      cursor: pointer;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.12s, opacity 0.15s;
+    }
+    .bet-btn:active:not(:disabled) { transform: scale(0.97); }
+    .bet-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .bet-higher { background: linear-gradient(135deg, #16a34a, #22c55e); }
+    .bet-lower { background: linear-gradient(135deg, #dc2626, #ef4444); }
+    .bet-btn.selected { border-color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,0.35); opacity: 1 !important; }
+
+    /* Visual Scale Bar on Reveal */
+    .scale-wrap {
+      margin: 22px 0 18px;
+      padding: 0 10px;
+    }
+    .scale-bar {
+      position: relative;
+      height: 16px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      margin: 34px 0 28px;
+    }
+    .scale-pin {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 3px solid #fff;
+    }
+    .pin-guess { background: var(--accent); z-index: 2; }
+    .pin-actual { background: var(--green); z-index: 3; width: 22px; height: 22px; box-shadow: 0 0 14px var(--green); }
+    .pin-label {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    .pin-guess .pin-label { bottom: 22px; background: var(--accent); color: #1c1917; }
+    .pin-actual .pin-label { top: 24px; background: var(--green); color: #052e16; }
+
+    .reveal-banner {
+      text-align: center;
+      padding: 16px;
+      border-radius: 16px;
+      background: rgba(34, 197, 94, 0.14);
+      border: 2px solid var(--green);
+      margin-bottom: 14px;
+    }
+    .reveal-big-num { font-size: 3.2rem; font-weight: 900; color: #fff; line-height: 1.1; }
+
+    .bet-result-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .bet-result-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface-2);
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-weight: 700;
+      font-size: 0.94rem;
+    }
+    .bet-result-row.won { border-color: var(--green); background: rgba(34, 197, 94, 0.12); }
+
+    /* Standings */
+    .standings-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .standing-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface-2);
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-weight: 700;
+    }
+    .standing-row.champ { border-color: var(--accent); background: rgba(245, 158, 11, 0.16); }
+  </style>
+</head>
+<body>
+  <div id="toast" class="hidden"></div>
+
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <span>📊 OverUnder</span>
+        <span class="badge">% Facts</span>
+      </div>
+      <div id="header-room" class="room-pill hidden">
+        <span>ROOM: <strong id="header-code">------</strong></span>
+        <button id="btn-leave-top" class="btn btn-ghost btn-sm" style="padding:4px 10px;">Leave</button>
+      </div>
+    </header>
+
+    <div id="error-banner" class="hidden">
+      <span id="error-text"></span>
+      <button id="btn-close-error" class="btn btn-ghost btn-sm">Dismiss</button>
+    </div>
+
+    <!-- ==================== VIEW: HOME ==================== -->
+    <section id="view-home">
+      <div class="card" style="text-align:center; padding: 30px 24px;">
+        <div style="font-size: 3rem; margin-bottom: 6px;">📊⬆️⬇️</div>
+        <h1>OverUnder</h1>
+        <p class="sub" style="max-width: 540px; margin: 0 auto;">
+          One player guesses the percentage on a surprising real-world fact. Everyone else bets whether the real number is <strong>Higher</strong> or <strong>Lower</strong>. Nail the exact % for a massive bonus!
+        </p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>🎤 Host a New Game</h2>
+          <p class="sub">Start a room, share the QR code, and test everyone's gut instinct.</p>
+          <div class="mt-16">
+            <label for="host-name-input">Your Screen Name</label>
+            <input id="host-name-input" type="text" maxlength="18" placeholder="e.g. Bryan" />
+          </div>
+          <button id="btn-host-game" class="btn btn-teal btn-block mt-16">Create Game Room</button>
+        </div>
+
+        <div class="card">
+          <h2>🎟️ Join a Game</h2>
+          <p class="sub">Enter the 6-letter room code or scan the host's QR code.</p>
+          <div class="mt-16">
+            <label for="join-code-input">Room Code</label>
+            <input id="join-code-input" type="text" maxlength="6" placeholder="ABCDEF" style="text-transform:uppercase; letter-spacing:0.15em;" />
+          </div>
+          <div class="mt-12">
+            <label for="join-name-input">Your Screen Name</label>
+            <input id="join-name-input" type="text" maxlength="18" placeholder="Your name" />
+          </div>
+          <button id="btn-join-game" class="btn btn-primary btn-block mt-16">Join Room</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: LOBBY ==================== -->
+    <section id="view-lobby" class="hidden">
+      <div class="card" style="text-align:center;">
+        <p class="sub" style="text-transform:uppercase; font-weight:800; letter-spacing:0.08em;">Join Code</p>
+        <div id="lobby-code" class="join-code-big">------</div>
+        <div class="qr-wrap"><img id="lobby-qr" alt="Scan to join OverUnder" /></div>
+        <div class="row" style="justify-content:center; margin-top:8px;">
+          <button id="btn-copy-link" class="btn btn-ghost btn-sm">📋 Copy Join Link</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <h2>Players (<span id="lobby-player-count">0</span>)</h2>
+          <span class="sub" id="lobby-turns-summary" style="font-weight:700; color:#5eead4;">Auto: 3 turns each (≤3p) / 2 turns (4+p)</span>
+        </div>
+        <div id="lobby-players" class="player-chips"></div>
+      </div>
+
+      <div id="host-lobby-controls" class="card hidden">
+        <h2>⚙️ Game Settings</h2>
+        <div class="mt-12">
+          <label for="setting-turns-mode">Turns Per Player as Guesser</label>
+          <select id="setting-turns-mode">
+            <option value="auto" selected>Auto (3 turns if ≤3 players, 2 turns if 4+)</option>
+            <option value="2">Always 2 Turns Each</option>
+            <option value="3">Always 3 Turns Each</option>
+            <option value="1">Quick — 1 Turn Each</option>
+          </select>
+        </div>
+        <button id="btn-start-game" class="btn btn-green btn-block mt-20">🚀 Start OverUnder</button>
+      </div>
+
+      <div id="guest-lobby-wait" class="card hidden" style="text-align:center;">
+        <h3>Waiting for the host to start...</h3>
+        <p class="sub">110 percentage facts loaded and ready!</p>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: GUESSING ==================== -->
+    <section id="view-guessing" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+          <span class="chip" id="guess-round-badge">Round 1 of 8</span>
+          <span class="chip" id="guess-spotlight-badge" style="border-color:var(--accent); color:#fde68a;">🎯 Guesser: —</span>
+        </div>
+
+        <div class="timer-wrap">
+          <div class="timer-meta">
+            <span id="guess-timer-label">Locking in percentage...</span>
+            <span id="guess-timer-secs">30s</span>
+          </div>
+          <div class="timer-track"><div id="guess-timer-fill" class="timer-fill"></div></div>
+        </div>
+
+        <div class="fact-hero">
+          <div class="fact-cat" id="guess-fact-cat">Habits</div>
+          <div class="fact-text" id="guess-fact-text">Loading fact...</div>
+        </div>
+
+        <!-- Active Guesser Controls -->
+        <div id="my-guess-controls" class="hidden">
+          <div id="slider-readout" class="big-pct-readout">50%</div>
+          <input id="pct-slider" type="range" min="0" max="100" step="1" value="50" />
+          <div class="row mt-12" style="justify-content:space-between; font-size:0.82rem; color:var(--muted); font-weight:700;">
+            <span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span>
+          </div>
+          <button id="btn-lock-guess" class="btn btn-green btn-block mt-16">🔒 Lock In My Guess</button>
+        </div>
+
+        <!-- Waiting for Guesser -->
+        <div id="wait-guess-panel" class="hidden" style="text-align:center; padding:18px 8px;">
+          <div style="font-size:2.4rem; margin-bottom:6px;">🤔</div>
+          <h3 id="wait-guess-msg">Waiting for Guesser to pick a %...</h3>
+          <p class="sub">Get ready to bet whether the real answer is Higher or Lower!</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: BETTING ==================== -->
+    <section id="view-betting" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+          <span class="chip" id="bet-round-badge">Round 1 of 8</span>
+          <span class="sub" id="bet-progress-text" style="font-weight:700;">0 / 0 bets in</span>
+        </div>
+
+        <div class="timer-wrap">
+          <div class="timer-meta">
+            <span>⬆️ Higher or ⬇️ Lower?</span>
+            <span id="bet-timer-secs">20s</span>
+          </div>
+          <div class="timer-track"><div id="bet-timer-fill" class="timer-fill"></div></div>
+        </div>
+
+        <div class="fact-hero" style="padding:18px;">
+          <div class="fact-cat" id="bet-fact-cat">Habits</div>
+          <div class="fact-text" id="bet-fact-text" style="font-size:1.3rem;"></div>
+          <div style="margin-top:14px; font-size:1.1rem; font-weight:800; color:#fde047;">
+            <span id="bet-guesser-name">Player</span> guessed: <span id="bet-guesser-val" style="font-size:1.7rem;">50%</span>
+          </div>
+        </div>
+
+        <div id="bet-guesser-wait" class="hidden" style="text-align:center; padding:14px;">
+          <h3>🔒 You locked in <span id="bet-my-locked-val">50%</span>!</h3>
+          <p class="sub">Waiting for everyone else to bet Higher or Lower...</p>
+        </div>
+
+        <div id="bet-buttons-area" class="hidden">
+          <p class="sub" style="text-align:center;">Is the <strong>actual</strong> percentage Higher or Lower?</p>
+          <div class="bet-grid">
+            <button type="button" id="btn-bet-higher" class="bet-btn bet-higher">
+              <span style="font-size:2rem;">⬆️</span>
+              <span>HIGHER</span>
+            </button>
+            <button type="button" id="btn-bet-lower" class="bet-btn bet-lower">
+              <span style="font-size:2rem;">⬇️</span>
+              <span>LOWER</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: REVEAL ==================== -->
+    <section id="view-reveal" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+          <span class="chip" id="reveal-round-badge">Round 1 Results</span>
+          <span class="sub" style="font-weight:700;">Exact = +1,500 • Correct Bet = +400</span>
+        </div>
+
+        <div class="reveal-banner">
+          <div style="font-size:0.8rem; font-weight:800; text-transform:uppercase; color:#86efac; letter-spacing:0.08em;">Actual Percentage</div>
+          <div id="reveal-actual-num" class="reveal-big-num">0%</div>
+          <div id="reveal-fact-text" class="sub" style="color:#e2e8f0; font-weight:700; margin-top:4px;"></div>
+        </div>
+
+        <!-- Visual 0-100% Scale -->
+        <div class="scale-wrap">
+          <div class="scale-bar">
+            <div id="pin-guess" class="scale-pin pin-guess" style="left:50%;">
+              <span id="pin-guess-label" class="pin-label">Guess: 50%</span>
+            </div>
+            <div id="pin-actual" class="scale-pin pin-actual" style="left:50%;">
+              <span id="pin-actual-label" class="pin-label">Actual: 50%</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="reveal-guesser-summary" style="text-align:center; font-size:1.1rem; font-weight:900; margin-bottom:10px;"></div>
+        <div id="reveal-bets-list" class="bet-result-list"></div>
+
+        <!-- Auto-advance Countdown Bar -->
+        <div class="timer-wrap mt-20">
+          <div class="timer-meta">
+            <span id="reveal-timer-label">Next round in...</span>
+            <span id="reveal-timer-secs">15s</span>
+          </div>
+          <div class="timer-track"><div id="reveal-timer-fill" class="timer-fill"></div></div>
+        </div>
+
+        <div id="host-reveal-next" class="row mt-12 hidden">
+          <button id="btn-pause-reveal" class="btn btn-ghost" type="button">⏸️ Pause</button>
+          <button id="btn-next-round" class="btn btn-primary" style="flex:1;" type="button">➡️ Next Now</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: FINISHED ==================== -->
+    <section id="view-finished" class="hidden">
+      <div class="card" style="text-align:center;">
+        <div style="font-size:4rem;">🏆</div>
+        <h1 id="champ-headline">Champion!</h1>
+        <p id="champ-sub" class="sub"></p>
+
+        <div id="final-standings" class="standings-list mt-20"></div>
+
+        <div class="row mt-20" style="justify-content:center;">
+          <button id="btn-play-again" class="btn btn-green hidden">🔄 Play Again (Same Room)</button>
+          <button id="btn-back-home" class="btn btn-ghost">🏠 Back to OverUnder Home</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot,
+      collection, query, where, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAdZ5auDDA3El1UReu52GcMv88L7MVjyM4",
+      authDomain: "bwtrivia.firebaseapp.com",
+      projectId: "bwtrivia",
+      storageBucket: "bwtrivia.firebasestorage.app",
+      messagingSenderId: "905208729759",
+      appId: "1:905208729759:web:07633ff00736c3a387d2aa",
+      measurementId: "G-QKW9L9WHMZ"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const GUESS_MS = 30000;
+    const BET_MS = 20000;
+    const REVEAL_AUTO_MS = 15000;
+
+    // 110 Surprising Real-World Percentage Facts [Category, Prompt, Actual %]
+    const PERCENT_FACTS = [
+      // Everyday Habits & Quirks
+      ["Habits", "What % of U.S. adults admit to using their phone on the toilet?", 75],
+      ["Habits", "What % of people say they sing in the shower?", 64],
+      ["Habits", "What % of people hang their toilet paper 'over' instead of 'under'?", 70],
+      ["Habits", "What % of adults admit they still sleep with a stuffed animal?", 34],
+      ["Habits", "What % of people say they talk to themselves out loud?", 77],
+      ["Habits", "What % of people hit the snooze button at least once every morning?", 57],
+      ["Habits", "What % of people admit to peeing in the shower?", 61],
+      ["Habits", "What % of adults say they make their bed every single morning?", 59],
+      ["Habits", "What % of people admit to pretending to be on their phone to avoid talking to someone?", 67],
+      ["Habits", "What % of people say they leave their shopping cart in the parking lot instead of the corral?", 18],
+      ["Habits", "What % of adults admit to eating food off the floor using the '5-second rule'?", 78],
+      ["Habits", "What % of people say they prefer showering in the morning over at night?", 54],
+      ["Habits", "What % of people admit to re-gifting a present they received?", 45],
+      ["Habits", "What % of adults say they have lied about their age at least once?", 29],
+      ["Habits", "What % of people say they read the terms and conditions before clicking 'Agree'?", 9],
+      ["Habits", "What % of people admit to secretly checking their partner's phone?", 34],
+      ["Habits", "What % of adults say they still remember their childhood home phone number?", 81],
+      ["Habits", "What % of people say they have laughed at a joke they didn't actually understand?", 91],
+      ["Habits", "What % of people admit to waving back at someone who wasn't actually waving at them?", 86],
+      ["Habits", "What % of adults say they floss their teeth every single day?", 32],
+
+      // Food & Drink
+      ["Food", "What % of Americans drink coffee every single day?", 66],
+      ["Food", "What % of Americans say pineapple belongs on pizza?", 42],
+      ["Food", "What % of people say they eat the pizza crust instead of leaving it?", 82],
+      ["Food", "What % of Americans say they like cilantro (while others think it tastes like soap)?", 76],
+      ["Food", "What % of U.S. adults say they eat fast food at least once a week?", 65],
+      ["Food", "What % of people say they prefer crunchy peanut butter over creamy?", 36],
+      ["Food", "What % of people eat their Oreos by twisting them apart first?", 50],
+      ["Food", "What % of Americans say chocolate is their favorite ice cream flavor over vanilla?", 39],
+      ["Food", "What % of people say they dip their french fries in a milkshake or Frosty?", 47],
+      ["Food", "What % of people say they prefer boneless wings over bone-in wings?", 46],
+      ["Food", "What % of people say they eat breakfast every single day?", 58],
+      ["Food", "What % of Americans say they cook dinner at home at least 5 nights a week?", 51],
+      ["Food", "What % of people say they put ketchup on their scrambled eggs?", 24],
+      ["Food", "What % of people say they have eaten an entire pint of ice cream in one sitting?", 62],
+      ["Food", "What % of Americans say they prefer Pepsi over Coca-Cola in blind taste tests?", 51],
+      ["Food", "What % of people say a hot dog is NOT a sandwich?", 61],
+      ["Food", "What % of people say they keep their ketchup in the fridge instead of the pantry?", 79],
+      ["Food", "What % of people say they prefer spicy food over mild food?", 53],
+      ["Food", "What % of Americans say they have tried sushi at least once?", 64],
+      ["Food", "What % of people say they eat cold leftover pizza straight from the fridge?", 68],
+
+      // Sleep & Dreams
+      ["Sleep", "What % of adults sleep primarily on their side?", 60],
+      ["Sleep", "What % of people say they dream in full color (instead of black and white)?", 88],
+      ["Sleep", "What % of adults say they sleep with a fan on year-round?", 44],
+      ["Sleep", "What % of people say they have experienced sleepwalking at least once in their life?", 29],
+      ["Sleep", "What % of adults say they regularly get at least 7 hours of sleep a night?", 65],
+      ["Sleep", "What % of people say they have had a lucid dream (knowing they were dreaming)?", 55],
+      ["Sleep", "What % of people say they sleep with their bedroom door closed?", 63],
+      ["Sleep", "What % of adults admit to snoring at least occasionally?", 45],
+      ["Sleep", "What % of people say they check their phone within 10 minutes of waking up?", 80],
+      ["Sleep", "What % of people say they sleep with socks ON?", 31],
+
+      // Tech & Internet
+      ["Tech", "What % of the world's population currently uses the internet?", 67],
+      ["Tech", "What % of U.S. adults own a smartphone?", 90],
+      ["Tech", "What % of people use the same password across multiple websites?", 62],
+      ["Tech", "What % of global web traffic comes from mobile phones (vs. desktop)?", 59],
+      ["Tech", "What % of people say they watch TV with subtitles or closed captions turned on?", 50],
+      ["Tech", "What % of people admit to Googling their own name?", 68],
+      ["Tech", "What % of U.S. households have at least one streaming video subscription?", 83],
+      ["Tech", "What % of people say they keep their phone on silent or vibrate all the time?", 56],
+      ["Tech", "What % of Americans say they have sent a text to the wrong person?", 74],
+      ["Tech", "What % of people say they have over 100 unread emails in their inbox right now?", 48],
+
+      // Driving & Travel
+      ["Travel", "What % of U.S. drivers believe they are 'above average' behind the wheel?", 73],
+      ["Travel", "What % of Americans own a valid U.S. passport?", 48],
+      ["Travel", "What % of people say they prefer the window seat over the aisle seat on a plane?", 55],
+      ["Travel", "What % of U.S. drivers admit to singing loudly in the car when alone?", 79],
+      ["Travel", "What % of Americans have never left the United States?", 27],
+      ["Travel", "What % of drivers admit to letting their gas tank hit 'Empty' before filling up?", 41],
+      ["Travel", "What % of people say they arrive at the airport at least 2 hours before a flight?", 64],
+      ["Travel", "What % of people say they clap when an airplane lands?", 16],
+      ["Travel", "What % of U.S. drivers know how to drive a manual (stick shift) transmission?", 18],
+      ["Travel", "What % of travelers admit to taking the mini shampoos or soaps from hotel rooms?", 63],
+
+      // Pets & Animals
+      ["Pets", "What % of U.S. households own at least one pet?", 66],
+      ["Pets", "What % of pet owners say they buy holiday or birthday gifts for their pet?", 72],
+      ["Pets", "What % of dog owners let their dog sleep in their bed?", 56],
+      ["Pets", "What % of pet owners admit they talk to their pet in a 'baby voice'?", 79],
+      ["Pets", "What % of people say they are 'dog people' (rather than cat people)?", 62],
+      ["Pets", "What % of pet owners have more photos of their pet on their phone than their partner?", 52],
+      ["Pets", "What % of all animal species on Earth are insects?", 80],
+      ["Pets", "What % of cats are lactose intolerant as adults?", 85],
+
+      // Human Body & Science
+      ["Science", "What % of the human population is left-handed?", 10],
+      ["Science", "What % of the world's population has brown eyes?", 79],
+      ["Science", "What % of the world's population has natural red hair?", 2],
+      ["Science", "What % of the Earth's surface is covered by water?", 71],
+      ["Science", "What % of the Earth's water is fresh (non-salt) water?", 3],
+      ["Science", "What % of the Earth's oceans have been explored and mapped in detail by humans?", 26],
+      ["Science", "What % of the adult human body is made of water?", 60],
+      ["Science", "What % of human DNA is shared with a banana?", 60],
+      ["Science", "What % of human DNA is shared with a chimpanzee?", 98],
+      ["Science", "What % of the air we breathe is Nitrogen?", 78],
+      ["Science", "What % of the air we breathe is Oxygen?", 21],
+      ["Science", "What % of people can roll their tongue into a U-shape?", 70],
+      ["Science", "What % of people sneeze when they look directly at bright sunlight?", 25],
+      ["Science", "What % of the world's population lives in the Northern Hemisphere?", 90],
+
+      // Money, Work & Pop Culture
+      ["Life", "What % of Americans say they play the lottery at least once a year?", 50],
+      ["Life", "What % of U.S. adults say they believe aliens or UFOs exist?", 65],
+      ["Life", "What % of Americans say they believe ghosts are real?", 41],
+      ["Life", "What % of people say they are afraid of public speaking?", 73],
+      ["Life", "What % of people say they have called in 'sick' to work when they weren't actually sick?", 62],
+      ["Life", "What % of New Year's resolutions are abandoned by the end of January?", 43],
+      ["Life", "What % of Americans say they prefer summer over winter?", 64],
+      ["Life", "What % of people say they still prefer physical paper books over e-books?", 65],
+      ["Life", "What % of adults say they have broken at least one bone in their lifetime?", 52],
+      ["Life", "What % of people say they can whistle a tune?", 74],
+      ["Life", "What % of people say they tip at least 20% at a sit-down restaurant?", 57],
+      ["Life", "What % of U.S. adults say they know how to swim?", 83],
+      ["Life", "What % of people say they have cried during a movie?", 84],
+      ["Life", "What % of Americans say they decorate for Christmas before Thanksgiving?", 24],
+      ["Life", "What % of people say they have returned an online purchase in the past year?", 68],
+      ["Life", "What % of U.S. adults say they believe in luck or superstitions?", 38],
+      ["Life", "What % of people say they are more of a 'night owl' than an 'early bird'?", 47],
+      ["Life", "What % of people say they have regrown or kept a houseplant alive for over a year?", 58]
+    ].map(([cat, text, pct]) => ({ cat, text, pct }));
+
+    let currentUser = null;
+    let currentGameCode = null;
+    let currentGame = null;
+    let playersList = [];
+    let unsubGame = null;
+    let unsubPlayers = null;
+    let timerInterval = null;
+    let phaseKey = "";
+    let autoAdvanceLock = "";
+
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(t._tid);
+      t._tid = setTimeout(() => t.classList.add("hidden"), 2600);
+    }
+
+    function showError(msg) {
+      $("error-text").textContent = msg;
+      $("error-banner").classList.remove("hidden");
+    }
+    $("btn-close-error").addEventListener("click", () => $("error-banner").classList.add("hidden"));
+
+    function showView(id) {
+      ["view-home", "view-lobby", "view-guessing", "view-betting", "view-reveal", "view-finished"].forEach((v) => {
+        $(v).classList.toggle("hidden", v !== id);
+      });
+      $("header-room").classList.toggle("hidden", id === "view-home");
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function genCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let c = "";
+      for (let i = 0; i < 6; i++) c += chars[Math.floor(Math.random() * chars.length)];
+      return c;
+    }
+
+    async function ensureAuth() {
+      if (auth.currentUser) { currentUser = auth.currentUser; return currentUser; }
+      try {
+        const cred = await signInAnonymously(auth);
+        currentUser = cred.user;
+        return currentUser;
+      } catch (err) {
+        showError(`Firebase Auth error (${err.code || err.message}). Ensure Anonymous Sign-In is enabled.`);
+        throw err;
+      }
+    }
+    onAuthStateChanged(auth, (u) => { if (u) currentUser = u; });
+
+    const urlCode = new URLSearchParams(window.location.search).get("code");
+    if (urlCode) {
+      $("join-code-input").value = urlCode.toUpperCase().slice(0, 6);
+      setTimeout(() => $("join-name-input").focus(), 100);
+    }
+
+    // Slider UI
+    $("pct-slider").addEventListener("input", () => {
+      $("slider-readout").textContent = `${$("pct-slider").value}%`;
+    });
+
+    // ==================== CREATE / JOIN ROOM ====================
+    $("btn-host-game").addEventListener("click", async () => {
+      const name = $("host-name-input").value.trim();
+      if (!name) { showToast("Enter your screen name first."); return; }
+      $("btn-host-game").disabled = true;
+      try {
+        const user = await ensureAuth();
+        const code = genCode();
+        await setDoc(doc(db, "games", code), {
+          gameType: "over_under",
+          code,
+          hostId: user.uid,
+          status: "lobby",
+          turnsMode: "auto",
+          totalRounds: 6,
+          roundNumber: 0,
+          guesserOrder: [],
+          deckIndices: [],
+          currentFact: null,
+          guesserUid: "",
+          guesserPick: null,
+          bets: {},
+          lastRoundSummary: null,
+          phaseEndsAt: 0,
+          revealEndsAt: 0,
+          revealPaused: false,
+          revealRemainingMs: REVEAL_AUTO_MS,
+          createdAt: serverTimestamp()
+        });
+        await setDoc(doc(db, "players", `${code}_${user.uid}`), {
+          gameCode: code,
+          uid: user.uid,
+          name,
+          score: 0,
+          exactHits: 0,
+          joinedAt: Date.now()
+        });
+        enterRoom(code);
+      } catch (err) {
+        showError(`Could not create room: ${err.message}`);
+      } finally {
+        $("btn-host-game").disabled = false;
+      }
+    });
+
+    $("btn-join-game").addEventListener("click", async () => {
+      const code = $("join-code-input").value.trim().toUpperCase();
+      const name = $("join-name-input").value.trim();
+      if (code.length < 4) { showToast("Enter a valid room code."); return; }
+      if (!name) { showToast("Enter your screen name."); return; }
+      $("btn-join-game").disabled = true;
+      try {
+        const user = await ensureAuth();
+        const snap = await getDoc(doc(db, "games", code));
+        if (!snap.exists() || snap.data().gameType !== "over_under") {
+          showToast("OverUnder room not found.");
+          return;
+        }
+        const pRef = doc(db, "players", `${code}_${user.uid}`);
+        const existing = await getDoc(pRef);
+        if (!existing.exists()) {
+          await setDoc(pRef, {
+            gameCode: code,
+            uid: user.uid,
+            name,
+            score: 0,
+            exactHits: 0,
+            joinedAt: Date.now()
+          });
+        } else {
+          await updateDoc(pRef, { name });
+        }
+        enterRoom(code);
+      } catch (err) {
+        showError(`Could not join room: ${err.message}`);
+      } finally {
+        $("btn-join-game").disabled = false;
+      }
+    });
+
+    function enterRoom(code) {
+      cleanup();
+      currentGameCode = code;
+      $("header-code").textContent = code;
+
+      unsubGame = onSnapshot(doc(db, "games", code), (snap) => {
+        if (!snap.exists()) { leaveRoom(); return; }
+        currentGame = snap.data();
+        renderState();
+      }, (err) => showError(`Sync error: ${err.message}`));
+
+      const pq = query(collection(db, "players"), where("gameCode", "==", code));
+      unsubPlayers = onSnapshot(pq, (snap) => {
+        playersList = snap.docs.map((d) => d.data()).sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
+        renderState();
+      });
+    }
+
+    function cleanup() {
+      if (unsubGame) { unsubGame(); unsubGame = null; }
+      if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+
+    function leaveRoom() {
+      cleanup();
+      currentGameCode = null;
+      currentGame = null;
+      playersList = [];
+      phaseKey = "";
+      autoAdvanceLock = "";
+      showView("view-home");
+    }
+
+    $("btn-leave-top").addEventListener("click", leaveRoom);
+    $("btn-back-home").addEventListener("click", leaveRoom);
+
+    $("btn-copy-link").addEventListener("click", async () => {
+      const url = `${window.location.origin}${window.location.pathname}?code=${currentGameCode}`;
+      try { await navigator.clipboard.writeText(url); showToast("Join link copied!"); }
+      catch { showToast(`Room code: ${currentGameCode}`); }
+    });
+
+    $("setting-turns-mode").addEventListener("change", () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      updateDoc(doc(db, "games", currentGameCode), { turnsMode: $("setting-turns-mode").value });
+    });
+
+    // ==================== GAME FLOW (HOST) ====================
+    function getTurnsPerPlayer(mode, count) {
+      if (mode === "auto") return count <= 3 ? 3 : 2;
+      return Number(mode) || 2;
+    }
+
+    async function startRound(roundNum, guesserOrder, deckIndices, totalRounds) {
+      const guesserUid = guesserOrder[(roundNum - 1) % guesserOrder.length];
+      const factIdx = deckIndices[(roundNum - 1) % deckIndices.length];
+      const fact = PERCENT_FACTS[factIdx];
+
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "guessing",
+        roundNumber: roundNum,
+        totalRounds,
+        guesserOrder,
+        deckIndices,
+        guesserUid,
+        currentFact: fact,
+        guesserPick: null,
+        bets: {},
+        lastRoundSummary: null,
+        revealEndsAt: 0,
+        revealPaused: false,
+        phaseEndsAt: Date.now() + GUESS_MS
+      });
+    }
+
+    $("btn-start-game").addEventListener("click", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      if (playersList.length < 2) {
+        showToast("Need at least 2 players to start OverUnder!");
+        return;
+      }
+      $("btn-start-game").disabled = true;
+      try {
+        const mode = $("setting-turns-mode").value || "auto";
+        const turnsEach = getTurnsPerPlayer(mode, playersList.length);
+        const totalRounds = playersList.length * turnsEach;
+        const guesserOrder = shuffle(playersList.map((p) => p.uid));
+        const deckIndices = shuffle(PERCENT_FACTS.map((_, i) => i));
+
+        await updateDoc(doc(db, "games", currentGameCode), { turnsMode: mode });
+        await startRound(1, guesserOrder, deckIndices, totalRounds);
+      } catch (err) {
+        showError(`Could not start: ${err.message}`);
+      } finally {
+        $("btn-start-game").disabled = false;
+      }
+    });
+
+    // Lock In Guesser's %
+    async function lockInGuess(val) {
+      if (!currentGame || currentGame.status !== "guessing") return;
+      const pct = Math.max(0, Math.min(100, Math.round(Number(val))));
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "betting",
+        guesserPick: pct,
+        bets: {},
+        phaseEndsAt: Date.now() + BET_MS
+      });
+    }
+
+    $("btn-lock-guess").addEventListener("click", async () => {
+      if (currentGame?.guesserUid !== currentUser?.uid) return;
+      $("btn-lock-guess").disabled = true;
+      try {
+        await lockInGuess($("pct-slider").value);
+      } catch (err) {
+        showError(`Could not lock guess: ${err.message}`);
+      } finally {
+        $("btn-lock-guess").disabled = false;
+      }
+    });
+
+    // Submit Higher / Lower Bet
+    async function submitBet(choice) {
+      if (!currentGame || currentGame.status !== "betting") return;
+      if (currentGame.guesserUid === currentUser?.uid) return;
+      if (currentGame.bets?.[currentUser?.uid]) return;
+      try {
+        await updateDoc(doc(db, "games", currentGameCode), {
+          [`bets.${currentUser.uid}`]: choice
+        });
+      } catch (err) {
+        showError(`Bet failed: ${err.message}`);
+      }
+    }
+
+    $("btn-bet-higher").addEventListener("click", () => submitBet("HIGHER"));
+    $("btn-bet-lower").addEventListener("click", () => submitBet("LOWER"));
+
+    // Evaluate Round & Reveal (Host)
+    async function moveToReveal() {
+      const actual = currentGame.currentFact?.pct ?? 50;
+      const guess = currentGame.guesserPick ?? 50;
+      const diff = Math.abs(actual - guess);
+      const guesserUid = currentGame.guesserUid;
+
+      let guesserPts = 0;
+      let guesserTier = "miss";
+      if (diff === 0) { guesserPts = 1500; guesserTier = "exact"; }
+      else if (diff <= 5) { guesserPts = 600; guesserTier = "close5"; }
+      else if (diff <= 10) { guesserPts = 300; guesserTier = "close10"; }
+      else if (diff <= 15) { guesserPts = 150; guesserTier = "close15"; }
+
+      const winningSide = actual > guess ? "HIGHER" : (actual < guess ? "LOWER" : "EXACT");
+      const bets = currentGame.bets || {};
+      const deltas = {};
+
+      if (guesserPts > 0) deltas[guesserUid] = guesserPts;
+
+      Object.entries(bets).forEach(([uid, side]) => {
+        if (side === winningSide) {
+          deltas[uid] = (deltas[uid] || 0) + 400;
+        }
+      });
+
+      for (const [uid, addPts] of Object.entries(deltas)) {
+        const p = playersList.find((pl) => pl.uid === uid);
+        if (p) {
+          await updateDoc(doc(db, "players", `${currentGameCode}_${uid}`), {
+            score: (p.score || 0) + addPts,
+            exactHits: (p.exactHits || 0) + (uid === guesserUid && diff === 0 ? 1 : 0)
+          });
+        }
+      }
+
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "reveal",
+        revealEndsAt: Date.now() + REVEAL_AUTO_MS,
+        revealPaused: false,
+        revealRemainingMs: REVEAL_AUTO_MS,
+        lastRoundSummary: {
+          actual,
+          guess,
+          diff,
+          guesserPts,
+          guesserTier,
+          winningSide
+        }
+      });
+    }
+
+    // Advance from Reveal -> Next Round or Finish (Host)
+    async function advanceFromReveal() {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "reveal") return;
+      if (currentGame.roundNumber >= currentGame.totalRounds) {
+        await updateDoc(doc(db, "games", currentGameCode), { status: "finished" });
+      } else {
+        await startRound(
+          currentGame.roundNumber + 1,
+          currentGame.guesserOrder,
+          currentGame.deckIndices,
+          currentGame.totalRounds
+        );
+      }
+    }
+
+    $("btn-next-round").addEventListener("click", advanceFromReveal);
+
+    // Host Pause / Resume Reveal Timer
+    $("btn-pause-reveal").addEventListener("click", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "reveal") return;
+      if (currentGame.revealPaused) {
+        const rem = Math.max(1000, currentGame.revealRemainingMs || REVEAL_AUTO_MS);
+        await updateDoc(doc(db, "games", currentGameCode), {
+          revealPaused: false,
+          revealEndsAt: Date.now() + rem
+        });
+      } else {
+        const rem = Math.max(1000, (currentGame.revealEndsAt || Date.now()) - Date.now());
+        await updateDoc(doc(db, "games", currentGameCode), {
+          revealPaused: true,
+          revealRemainingMs: rem
+        });
+      }
+    });
+
+    // Play Again (Same Room, Host)
+    $("btn-play-again").addEventListener("click", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      for (const p of playersList) {
+        await updateDoc(doc(db, "players", `${currentGameCode}_${p.uid}`), {
+          score: 0,
+          exactHits: 0
+        });
+      }
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "lobby",
+        roundNumber: 0,
+        bets: {},
+        lastRoundSummary: null
+      });
+    });
+
+    // ==================== RENDER STATE ====================
+    function renderState() {
+      if (!currentGame) return;
+      const isHost = currentGame.hostId === currentUser?.uid;
+      const playerMap = Object.fromEntries(playersList.map((p) => [p.uid, p]));
+
+      // ---- LOBBY ----
+      if (currentGame.status === "lobby") {
+        clearInterval(timerInterval);
+        showView("view-lobby");
+        $("lobby-code").textContent = currentGame.code;
+        const joinUrl = `${window.location.origin}${window.location.pathname}?code=${currentGame.code}`;
+        const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(joinUrl)}`;
+        if ($("lobby-qr").src !== qrSrc) $("lobby-qr").src = qrSrc;
+
+        $("lobby-player-count").textContent = playersList.length;
+        const turnsEach = getTurnsPerPlayer(currentGame.turnsMode || "auto", Math.max(2, playersList.length));
+        const plannedRounds = Math.max(2, playersList.length) * turnsEach;
+        $("lobby-turns-summary").textContent = `${turnsEach} turn${turnsEach > 1 ? "s" : ""} each (${plannedRounds} rounds)`;
+
+        $("lobby-players").innerHTML = playersList.map((p) => `
+          <span class="chip ${p.uid === currentGame.hostId ? "host" : ""}">
+            ${p.uid === currentGame.hostId ? "👑" : "📊"} ${escapeHtml(p.name)}
+          </span>
+        `).join("");
+
+        $("host-lobby-controls").classList.toggle("hidden", !isHost);
+        $("guest-lobby-wait").classList.toggle("hidden", isHost);
+        if (isHost) {
+          $("setting-turns-mode").value = currentGame.turnsMode || "auto";
+        }
+        return;
+      }
+
+      const fact = currentGame.currentFact || { cat: "Fact", text: "", pct: 50 };
+      const guesser = playerMap[currentGame.guesserUid] || { name: "Player" };
+      const isGuesser = currentGame.guesserUid === currentUser?.uid;
+
+      // ---- GUESSING ----
+      if (currentGame.status === "guessing") {
+        showView("view-guessing");
+        $("guess-round-badge").textContent = `Round ${currentGame.roundNumber} of ${currentGame.totalRounds}`;
+        $("guess-spotlight-badge").textContent = `🎯 Guesser: ${guesser.name}`;
+        $("guess-fact-cat").textContent = fact.cat;
+        $("guess-fact-text").textContent = fact.text;
+
+        $("my-guess-controls").classList.toggle("hidden", !isGuesser);
+        $("wait-guess-panel").classList.toggle("hidden", isGuesser);
+        $("guess-timer-label").textContent = isGuesser ? "🎯 Slide to pick your %!" : `⏳ ${guesser.name} is guessing...`;
+        $("wait-guess-msg").textContent = `${guesser.name} is picking a percentage...`;
+
+        const key = `guess_${currentGame.roundNumber}`;
+        if (phaseKey !== key) {
+          phaseKey = key;
+          $("pct-slider").value = 50;
+          $("slider-readout").textContent = "50%";
+          startCountdown(currentGame.phaseEndsAt, GUESS_MS, "guess-timer-secs", "guess-timer-fill", () => {
+            if (isHost && autoAdvanceLock !== key) {
+              autoAdvanceLock = key;
+              lockInGuess(50);
+            }
+          });
+        }
+        return;
+      }
+
+      // ---- BETTING ----
+      if (currentGame.status === "betting") {
+        showView("view-betting");
+        const bets = currentGame.bets || {};
+        const bettors = playersList.filter((p) => p.uid !== currentGame.guesserUid);
+        const betCount = bettors.filter((p) => Boolean(bets[p.uid])).length;
+        const myBet = bets[currentUser?.uid];
+
+        $("bet-round-badge").textContent = `Round ${currentGame.roundNumber} of ${currentGame.totalRounds}`;
+        $("bet-progress-text").textContent = `${betCount} / ${bettors.length} bets in`;
+        $("bet-fact-cat").textContent = fact.cat;
+        $("bet-fact-text").textContent = fact.text;
+        $("bet-guesser-name").textContent = guesser.name;
+        $("bet-guesser-val").textContent = `${currentGame.guesserPick}%`;
+        $("bet-my-locked-val").textContent = `${currentGame.guesserPick}%`;
+
+        $("bet-guesser-wait").classList.toggle("hidden", !isGuesser);
+        $("bet-buttons-area").classList.toggle("hidden", isGuesser);
+
+        if (!isGuesser) {
+          $("btn-bet-higher").disabled = Boolean(myBet);
+          $("btn-bet-lower").disabled = Boolean(myBet);
+          $("btn-bet-higher").classList.toggle("selected", myBet === "HIGHER");
+          $("btn-bet-lower").classList.toggle("selected", myBet === "LOWER");
+        }
+
+        const key = `bet_${currentGame.roundNumber}`;
+        if (phaseKey !== key) {
+          phaseKey = key;
+          startCountdown(currentGame.phaseEndsAt, BET_MS, "bet-timer-secs", "bet-timer-fill", () => {
+            if (isHost && autoAdvanceLock !== key) {
+              autoAdvanceLock = key;
+              moveToReveal();
+            }
+          });
+        }
+
+        if (isHost && bettors.length > 0 && betCount >= bettors.length && autoAdvanceLock !== key) {
+          autoAdvanceLock = key;
+          moveToReveal();
+        }
+        return;
+      }
+
+      // ---- REVEAL ----
+      if (currentGame.status === "reveal") {
+        showView("view-reveal");
+        const sum = currentGame.lastRoundSummary || { actual: fact.pct, guess: currentGame.guesserPick ?? 50, diff: 0, guesserPts: 0, winningSide: "EXACT" };
+        const bets = currentGame.bets || {};
+
+        $("reveal-round-badge").textContent = `Round ${currentGame.roundNumber} of ${currentGame.totalRounds} Results`;
+        $("reveal-actual-num").textContent = `${sum.actual}%`;
+        $("reveal-fact-text").textContent = fact.text;
+
+        $("pin-guess").style.left = `${sum.guess}%`;
+        $("pin-guess-label").textContent = `${guesser.name}: ${sum.guess}%`;
+        $("pin-actual").style.left = `${sum.actual}%`;
+        $("pin-actual-label").textContent = `Actual: ${sum.actual}%`;
+
+        if (sum.guesserTier === "exact") {
+          $("reveal-guesser-summary").innerHTML = `🎯 <span style="color:#38bdf8;">EXACT BULLSEYE!</span> ${escapeHtml(guesser.name)} nailed ${sum.actual}% (+1,500 pts)!`;
+        } else if (sum.guesserPts > 0) {
+          $("reveal-guesser-summary").innerHTML = `🔥 ${escapeHtml(guesser.name)} was only ${sum.diff}% away (+${sum.guesserPts} pts)!`;
+        } else {
+          $("reveal-guesser-summary").innerHTML = `${escapeHtml(guesser.name)} was ${sum.diff}% away (0 pts).`;
+        }
+
+        const bettors = playersList.filter((p) => p.uid !== currentGame.guesserUid);
+        $("reveal-bets-list").innerHTML = bettors.map((p) => {
+          const pick = bets[p.uid];
+          const won = pick && pick === sum.winningSide;
+          const pickTxt = pick === "HIGHER" ? "⬆️ Higher" : (pick === "LOWER" ? "⬇️ Lower" : "No bet");
+          return `
+            <div class="bet-result-row ${won ? "won" : ""}">
+              <span>${escapeHtml(p.name)} — ${pickTxt}</span>
+              <span>${won ? "✅ +400 pts" : "❌ 0 pts"}</span>
+            </div>
+          `;
+        }).join("");
+
+        const isLast = currentGame.roundNumber >= currentGame.totalRounds;
+        const nextLabel = isLast ? "Final Scoreboard" : `Round ${currentGame.roundNumber + 1}`;
+
+        $("host-reveal-next").classList.toggle("hidden", !isHost);
+        if (isHost) {
+          $("btn-pause-reveal").textContent = currentGame.revealPaused ? "▶️ Resume" : "⏸️ Pause";
+          $("btn-next-round").textContent = `➡️ ${nextLabel} Now`;
+        }
+
+        const revKey = `rev_${currentGame.roundNumber}_${currentGame.revealPaused}_${currentGame.revealEndsAt}`;
+        if (phaseKey !== revKey) {
+          phaseKey = revKey;
+          startRevealTimer(isHost, `rev_${currentGame.roundNumber}`, nextLabel);
+        }
+        return;
+      }
+
+      // ---- FINISHED ----
+      if (currentGame.status === "finished") {
+        clearInterval(timerInterval);
+        showView("view-finished");
+        const sorted = [...playersList].sort((a, b) => (b.score || 0) - (a.score || 0));
+        const champ = sorted[0];
+        $("champ-headline").textContent = `${champ?.name || "Champion"} Wins!`;
+        $("champ-sub").textContent = `Finished with ${(champ?.score || 0).toLocaleString()} points across ${currentGame.totalRounds} rounds.`;
+
+        const medals = ["🥇", "🥈", "🥉"];
+        $("final-standings").innerHTML = sorted.map((p, i) => `
+          <div class="standing-row ${i === 0 ? "champ" : ""}">
+            <span>${medals[i] || `#${i + 1}`} ${escapeHtml(p.name)}</span>
+            <span>${(p.score || 0).toLocaleString()} pts${p.exactHits ? ` • 🎯 ${p.exactHits} exact` : ""}</span>
+          </div>
+        `).join("");
+
+        $("btn-play-again").classList.toggle("hidden", !isHost);
+      }
+    }
+
+    function startCountdown(endsAt, totalMs, textId, fillId, onDone) {
+      clearInterval(timerInterval);
+      const target = endsAt || (Date.now() + totalMs);
+      function tick() {
+        const left = Math.max(0, target - Date.now());
+        const secs = Math.ceil(left / 1000);
+        const pct = Math.max(0, Math.min(100, (left / totalMs) * 100));
+        $(textId).textContent = `${secs}s`;
+        $(fillId).style.width = `${pct}%`;
+        $(fillId).classList.toggle("danger", secs <= 5);
+        if (left <= 0) {
+          clearInterval(timerInterval);
+          if (onDone) onDone();
+        }
+      }
+      tick();
+      timerInterval = setInterval(tick, 150);
+    }
+
+    function startRevealTimer(isHost, lockKey, nextLabel) {
+      clearInterval(timerInterval);
+      if (currentGame.revealPaused) {
+        const rem = currentGame.revealRemainingMs || REVEAL_AUTO_MS;
+        $("reveal-timer-label").textContent = "⏸️ Paused by host";
+        $("reveal-timer-secs").textContent = `${Math.ceil(rem / 1000)}s`;
+        $("reveal-timer-fill").style.width = `${Math.max(0, Math.min(100, (rem / REVEAL_AUTO_MS) * 100))}%`;
+        $("reveal-timer-fill").classList.remove("danger");
+        return;
+      }
+
+      const endsAt = currentGame.revealEndsAt || (Date.now() + REVEAL_AUTO_MS);
+      function tick() {
+        const left = Math.max(0, endsAt - Date.now());
+        const secs = Math.ceil(left / 1000);
+        const pct = Math.max(0, Math.min(100, (left / REVEAL_AUTO_MS) * 100));
+        $("reveal-timer-label").textContent = `⏭️ ${nextLabel} in...`;
+        $("reveal-timer-secs").textContent = `${secs}s`;
+        $("reveal-timer-fill").style.width = `${pct}%`;
+        $("reveal-timer-fill").classList.toggle("danger", secs <= 4);
+
+        if (left <= 0) {
+          clearInterval(timerInterval);
+          if (isHost && currentGame?.status === "reveal" && !currentGame.revealPaused && autoAdvanceLock !== lockKey) {
+            autoAdvanceLock = lockKey;
+            advanceFromReveal();
+          }
+        }
+      }
+      tick();
+      timerInterval = setInterval(tick, 150);
+    }
+
+    ensureAuth().catch(() => {});
+  </script>
+
+  <script src="games-menu.js"></script>
+</body>
+</html>
