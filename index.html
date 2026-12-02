@@ -6,7 +6,7 @@
     <title>Bryan's Family Games — Live Multiplayer Party Arcade</title>
     <style>
         /* =====================================================================
-           1. BASE & AMBIENT BACKGROUND
+        1. BASE & AMBIENT BACKGROUND
         ===================================================================== */
         :root {
             --bg-base: #0f172a;
@@ -47,7 +47,7 @@
         }
 
         /* =====================================================================
-           2. LAYOUT CONTAINER & HERO HEADER
+        2. LAYOUT CONTAINER & HERO HEADER
         ===================================================================== */
         .container {
             width: 100%;
@@ -109,7 +109,7 @@
         }
 
         /* =====================================================================
-           3. RESPONSIVE GAME CARDS GRID
+        3. RESPONSIVE GAME CARDS GRID
         ===================================================================== */
         .games-grid {
             display: grid;
@@ -170,7 +170,7 @@
             display: flex;
             align-items: flex-start;
             justify-content: space-between;
-            gap: 1rem;
+            gap: 0.75rem;
             position: relative;
             z-index: 1;
         }
@@ -178,6 +178,7 @@
         .card-icon {
             width: 60px;
             height: 60px;
+            flex-shrink: 0;
             border-radius: 18px;
             display: flex;
             align-items: center;
@@ -188,16 +189,26 @@
             box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--accent) 40%, transparent);
         }
 
+        .card-badges {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 0.4rem;
+        }
+
         .card-badge {
-            font-size: 0.72rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-size: 0.74rem;
             font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.07em;
-            padding: 0.3rem 0.7rem;
+            letter-spacing: 0.03em;
+            padding: 0.32rem 0.75rem;
             border-radius: 999px;
             color: #f8fafc;
-            background: color-mix(in srgb, var(--accent) 24%, rgba(15, 23, 42, 0.8));
-            border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+            background: color-mix(in srgb, var(--accent) 24%, rgba(15, 23, 42, 0.85));
+            border: 1px solid color-mix(in srgb, var(--accent) 48%, transparent);
+            white-space: nowrap;
         }
 
         .card-body {
@@ -247,7 +258,7 @@
         }
 
         /* =====================================================================
-           4. COMPACT 3-STEP "HOW IT WORKS" STRIP
+        4. COMPACT 3-STEP "HOW IT WORKS" STRIP
         ===================================================================== */
         .how-it-works {
             background: rgba(15, 23, 42, 0.55);
@@ -305,7 +316,7 @@
         }
 
         /* =====================================================================
-           5. MINIMAL FOOTER & RESPONSIVE BREAKPOINTS
+        5. MINIMAL FOOTER & RESPONSIVE BREAKPOINTS
         ===================================================================== */
         footer {
             text-align: center;
@@ -396,14 +407,16 @@
                     name: "TriviaPulse",
                     file: "triviapulse.html",
                     icon: "⚡",
+                    players: "2+ Players",
                     desc: "Fast-paced live multiplayer trivia with speed scoring & podium sharing.",
                     badge: "Trivia",
                     accent: "#6366f1"
                 },
                 {
-                    name: "Draw & Bluff",
+                    name: "SketchBluff",
                     file: "draw_and_bluff.html",
                     icon: "🎨",
+                    players: "2+ Players",
                     desc: "Draw weird prompts, write fake answers, and fool your friends.",
                     badge: "Drawing",
                     accent: "#ec4899"
@@ -412,6 +425,7 @@
                     name: "ClosestBid",
                     file: "bidblitz.html",
                     icon: "🏷️",
+                    players: "2+ Players",
                     desc: "Guess the price — closest without going over wins! First to 3.",
                     badge: "Bidding",
                     accent: "#10b981"
@@ -433,6 +447,9 @@
 
             grid.innerHTML = games.map((game, index) => {
                 const accent = game.accent || DEFAULT_ACCENTS[index % DEFAULT_ACCENTS.length];
+                const playersHtml = game.players
+                    ? `<span class="card-badge">👥 ${escapeHtml(game.players)}</span>`
+                    : "";
                 const badgeHtml = game.badge
                     ? `<span class="card-badge">${escapeHtml(game.badge)}</span>`
                     : "";
@@ -441,7 +458,10 @@
                     <a class="game-card" href="./${encodeURI(game.file)}" style="--accent: ${accent};">
                         <div class="card-top">
                             <div class="card-icon" aria-hidden="true">${escapeHtml(game.icon || "🎮")}</div>
-                            ${badgeHtml}
+                            <div class="card-badges">
+                                ${playersHtml}
+                                ${badgeHtml}
+                            </div>
                         </div>
                         <div class="card-body">
                             <h3 class="card-title">${escapeHtml(game.name)}</h3>
