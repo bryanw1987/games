@@ -183,6 +183,16 @@
     }
 
     /* Quiz Library & Builder */
+    .lib-section-label {
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #a5b4fc;
+      margin-top: 18px;
+      margin-bottom: 6px;
+    }
+
     .quiz-item {
       display: flex;
       justify-content: space-between;
@@ -194,6 +204,22 @@
       padding: 14px 16px;
       border-radius: 14px;
       margin-top: 10px;
+    }
+    .quiz-item.builtin {
+      border-color: rgba(99, 102, 241, 0.35);
+      background: rgba(99, 102, 241, 0.1);
+    }
+    .pack-pill {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(99, 102, 241, 0.25);
+      color: #c7d2fe;
+      margin-left: 6px;
+      vertical-align: middle;
     }
 
     .q-editor-card {
@@ -385,15 +411,15 @@
       <div class="card" style="text-align:center; padding: 30px 24px;">
         <div style="font-size: 3rem; margin-bottom: 6px;">⚡🏆</div>
         <h1>TriviaPulse</h1>
-        <p class="sub" style="max-width: 520px; margin: 0 auto;">
-          Host custom live trivia games with QR-code joining, animated 10-second countdowns, speed-based scoring, and shareable podium results.
+        <p class="sub" style="max-width: 540px; margin: 0 auto;">
+          Host live trivia right away with <strong>6 built-in quiz packs (60 questions)</strong> or build your own custom quizzes—complete with QR-code joining, 10-second speed scoring, and shareable podiums.
         </p>
       </div>
 
       <div class="grid-2">
         <div class="card">
           <h2>🎤 Host a Game</h2>
-          <p class="sub">Build quizzes, pick a saved quiz, and launch a live game room.</p>
+          <p class="sub">Pick a ready-to-play trivia pack or create your own custom quiz.</p>
           <button id="btn-open-library" class="btn btn-amber btn-block mt-20">Open Quiz Library</button>
         </div>
 
@@ -419,12 +445,16 @@
         <div class="row" style="justify-content:space-between;">
           <h2>📚 Quiz Library</h2>
           <div class="row">
-            <button id="btn-load-sample" class="btn btn-ghost btn-sm">✨ Load Sample Quiz</button>
-            <button id="btn-new-quiz" class="btn btn-green btn-sm">➕ New Quiz</button>
+            <button id="btn-new-quiz" class="btn btn-green btn-sm">➕ Create Custom Quiz</button>
             <button id="btn-library-back" class="btn btn-ghost btn-sm">Back</button>
           </div>
         </div>
-        <div id="quiz-list" class="mt-12">
+
+        <div class="lib-section-label">🎁 Ready-to-Play Quiz Packs (Built-In)</div>
+        <div id="builtin-quiz-list"></div>
+
+        <div class="lib-section-label" style="margin-top: 24px;">💾 Custom Saved Quizzes</div>
+        <div id="quiz-list">
           <p class="sub">Loading saved quizzes...</p>
         </div>
       </div>
@@ -514,7 +544,7 @@
         <div id="podium-top3" class="podium-wrap"></div>
         <div id="final-standings" class="standings-list"></div>
 
-        <!-- NEW: Host Play Again (Same Room) -->
+        <!-- Host Play Again (Same Room) -->
         <div id="host-rematch-box" class="rematch-box hidden">
           <h3>🔄 Play Again (Same Room)</h3>
           <p class="sub">Keep everyone in room <strong id="rematch-code-label"></strong>, reset scores to 0, and pick your next quiz:</p>
@@ -568,6 +598,112 @@
     const PREVIEW_TIME_MS = 3000;
     const MAX_PTS = 1000;
     const MIN_PTS = 200;
+
+    // ==================== 6 BUILT-IN READY-TO-PLAY QUIZ PACKS (60 QUESTIONS) ====================
+    const BUILTIN_QUIZZES = [
+      {
+        id: "builtin_general",
+        title: "🌍 General Knowledge Mix",
+        tag: "All Ages",
+        questions: [
+          { q: "Which planet is known as the Red Planet?", options: ["Mars", "Venus", "Jupiter", "Saturn"], correctIndex: 0 },
+          { q: "What is the largest ocean on Earth?", options: ["Atlantic Ocean", "Indian Ocean", "Pacific Ocean", "Arctic Ocean"], correctIndex: 2 },
+          { q: "How many continents are there on Earth?", options: ["5", "6", "7", "8"], correctIndex: 2 },
+          { q: "What is the capital city of France?", options: ["London", "Paris", "Rome", "Madrid"], correctIndex: 1 },
+          { q: "What year did the very first iPhone launch?", options: ["2005", "2007", "2009", "2010"], correctIndex: 1 },
+          { q: "Which three are the traditional primary colors in painting?", options: ["Red, Yellow, Blue", "Green, Purple, Orange", "Red, Green, White", "Blue, Black, Yellow"], correctIndex: 0 },
+          { q: "What is the tallest mountain above sea level?", options: ["K2", "Mount Kilimanjaro", "Denali", "Mount Everest"], correctIndex: 3 },
+          { q: "What is the official currency of Japan?", options: ["Won", "Euro", "Yen", "Peso"], correctIndex: 2 },
+          { q: "How many stars are on the United States flag?", options: ["48", "50", "52", "13"], correctIndex: 1 },
+          { q: "Which country gifted the Statue of Liberty to the United States?", options: ["France", "England", "Spain", "Italy"], correctIndex: 0 }
+        ]
+      },
+      {
+        id: "builtin_movies",
+        title: "🎬 Movies, TV & Pop Culture",
+        tag: "Family Night",
+        questions: [
+          { q: "What is the name of the cowboy doll in Toy Story?", options: ["Buzz", "Woody", "Jessie", "Rex"], correctIndex: 1 },
+          { q: "What kind of fish is Nemo in Finding Nemo?", options: ["Clownfish", "Goldfish", "Blue Tang", "Pufferfish"], correctIndex: 0 },
+          { q: "Who is the villainous uncle in The Lion King?", options: ["Mufasa", "Zazu", "Scar", "Timon"], correctIndex: 2 },
+          { q: "Which actor plays Iron Man in the Marvel movies?", options: ["Chris Evans", "Chris Hemsworth", "Tom Holland", "Robert Downey Jr."], correctIndex: 3 },
+          { q: "What is the name of SpongeBob SquarePants' pet snail?", options: ["Larry", "Gary", "Patrick", "Squidward"], correctIndex: 1 },
+          { q: "What is the name of the friendly snowman in Frozen?", options: ["Olaf", "Sven", "Kristoff", "Hans"], correctIndex: 0 },
+          { q: "Who is Mario's tall, green-hatted brother?", options: ["Wario", "Toad", "Luigi", "Yoshi"], correctIndex: 2 },
+          { q: "What is the name of Harry Potter's snowy owl?", options: ["Errol", "Hedwig", "Scabbers", "Crookshanks"], correctIndex: 1 },
+          { q: "In Jurassic Park, dinosaur DNA is recovered from mosquitoes trapped in what?", options: ["Amber", "Ice", "Volcanic Rock", "Ocean Coral"], correctIndex: 0 },
+          { q: "Which animal is Shrek's talkative best friend?", options: ["Dragon", "Puss in Boots", "Gingerbread Man", "Donkey"], correctIndex: 3 }
+        ]
+      },
+      {
+        id: "builtin_kids",
+        title: "🐾 Kid-Friendly & Animals",
+        tag: "Great for Kids",
+        questions: [
+          { q: "What is the fastest land animal in the world?", options: ["Lion", "Horse", "Cheetah", "Kangaroo"], correctIndex: 2 },
+          { q: "Which animal has the longest neck?", options: ["Giraffe", "Elephant", "Ostrich", "Camel"], correctIndex: 0 },
+          { q: "How many legs does a spider have?", options: ["6", "8", "10", "12"], correctIndex: 1 },
+          { q: "What is a baby frog called?", options: ["Cub", "Fawn", "Calf", "Tadpole"], correctIndex: 3 },
+          { q: "What is the largest animal to ever live on Earth?", options: ["African Elephant", "T-Rex", "Blue Whale", "Great White Shark"], correctIndex: 2 },
+          { q: "Which of these birds CANNOT fly?", options: ["Penguin", "Eagle", "Robin", "Parrot"], correctIndex: 0 },
+          { q: "What plant do giant pandas eat almost all day?", options: ["Grass", "Bamboo", "Carrots", "Apples"], correctIndex: 1 },
+          { q: "How many arms does an octopus have?", options: ["6", "7", "8", "10"], correctIndex: 2 },
+          { q: "What color is a polar bear's skin underneath its white fur?", options: ["Pink", "White", "Gray", "Black"], correctIndex: 3 },
+          { q: "Which animal carries its baby joey in a pouch?", options: ["Kangaroo", "Zebra", "Hippo", "Tiger"], correctIndex: 0 }
+        ]
+      },
+      {
+        id: "builtin_sports",
+        title: "🏈 Sports & Games",
+        tag: "Competitive",
+        questions: [
+          { q: "How many players from one team are on an American football field at a time?", options: ["9", "10", "11", "12"], correctIndex: 2 },
+          { q: "How many points is a touchdown worth before the extra point?", options: ["3", "6", "7", "2"], correctIndex: 1 },
+          { q: "Which sport is played at the famous Wimbledon tournament?", options: ["Tennis", "Golf", "Soccer", "Baseball"], correctIndex: 0 },
+          { q: "How many innings are in a standard Major League Baseball game?", options: ["6", "7", "8", "9"], correctIndex: 3 },
+          { q: "In basketball, how many points is a shot made from behind the arc?", options: ["2", "3", "4", "1"], correctIndex: 1 },
+          { q: "Which chess piece is the ONLY one that can jump over other pieces?", options: ["Rook", "Bishop", "Knight", "Queen"], correctIndex: 2 },
+          { q: "In tennis, what word is used for a score of zero?", options: ["Love", "Ace", "Deuce", "Fault"], correctIndex: 0 },
+          { q: "How many pins are set up at the end of a standard bowling lane?", options: ["8", "10", "12", "9"], correctIndex: 1 },
+          { q: "Which sport is played with a hard rubber puck?", options: ["Lacrosse", "Soccer", "Cricket", "Ice Hockey"], correctIndex: 3 },
+          { q: "How many interlocking rings are on the Olympic flag?", options: ["4", "6", "5", "7"], correctIndex: 2 }
+        ]
+      },
+      {
+        id: "builtin_food",
+        title: "🍕 Food & Everyday Life",
+        tag: "Fun & Fast",
+        questions: [
+          { q: "What is the main green ingredient in guacamole?", options: ["Cucumber", "Avocado", "Celery", "Broccoli"], correctIndex: 1 },
+          { q: "Which country did modern pizza originate in?", options: ["Italy", "Greece", "Mexico", "Germany"], correctIndex: 0 },
+          { q: "What sweet food do honeybees make from flower nectar?", options: ["Maple Syrup", "Caramel", "Honey", "Molasses"], correctIndex: 2 },
+          { q: "Which fruit is dried to make raisins?", options: ["Plums", "Cranberries", "Blueberries", "Grapes"], correctIndex: 3 },
+          { q: "What color are standard school buses in the United States?", options: ["Red", "Yellow", "Blue", "Orange"], correctIndex: 1 },
+          { q: "How many minutes are in 2 full hours?", options: ["60", "90", "120", "180"], correctIndex: 2 },
+          { q: "What bean is the main ingredient in traditional hummus?", options: ["Chickpeas", "Black Beans", "Kidney Beans", "Pinto Beans"], correctIndex: 0 },
+          { q: "What is the first meal of the day called?", options: ["Lunch", "Breakfast", "Dinner", "Supper"], correctIndex: 1 },
+          { q: "Which vegetable are classic French fries made from?", options: ["Carrots", "Turnips", "Onions", "Potatoes"], correctIndex: 3 },
+          { q: "How many days are in a leap year?", options: ["364", "365", "366", "367"], correctIndex: 2 }
+        ]
+      },
+      {
+        id: "builtin_science",
+        title: "🚀 Science, Space & Nature",
+        tag: "Brainy",
+        questions: [
+          { q: "Which gas do plants absorb from the atmosphere for photosynthesis?", options: ["Oxygen", "Carbon Dioxide", "Helium", "Neon"], correctIndex: 1 },
+          { q: "What is the closest star to Earth?", options: ["The Sun", "Polaris", "Sirius", "Alpha Centauri"], correctIndex: 0 },
+          { q: "At what Fahrenheit temperature does water freeze?", options: ["0°F", "20°F", "32°F", "40°F"], correctIndex: 2 },
+          { q: "Which planet in our solar system is most famous for its massive rings?", options: ["Mars", "Venus", "Mercury", "Saturn"], correctIndex: 3 },
+          { q: "What invisible force keeps our feet planted on the ground?", options: ["Magnetism", "Gravity", "Friction", "Static"], correctIndex: 1 },
+          { q: "H2O is the chemical formula for what everyday substance?", options: ["Water", "Salt", "Sugar", "Oxygen"], correctIndex: 0 },
+          { q: "What is the largest planet in our solar system?", options: ["Earth", "Neptune", "Jupiter", "Uranus"], correctIndex: 2 },
+          { q: "Which organ pumps blood throughout the human body?", options: ["Lungs", "Liver", "Brain", "Heart"], correctIndex: 3 },
+          { q: "Roughly how many bones are in an adult human body?", options: ["106", "206", "306", "406"], correctIndex: 1 },
+          { q: "What natural satellite orbits around Earth?", options: ["The Moon", "Mars", "Halley's Comet", "Titan"], correctIndex: 0 }
+        ]
+      }
+    ];
 
     let currentUser = null;
     let savedQuizzes = [];
@@ -632,6 +768,23 @@
     onAuthStateChanged(auth, (u) => { if (u) currentUser = u; });
 
     // ==================== QUIZ LIBRARY & BUILDER ====================
+    function renderBuiltinQuizzes() {
+      $("builtin-quiz-list").innerHTML = BUILTIN_QUIZZES.map((q) => `
+        <div class="quiz-item builtin">
+          <div>
+            <strong>${escapeHtml(q.title)}</strong>
+            ${q.tag ? `<span class="pack-pill">${escapeHtml(q.tag)}</span>` : ""}
+            <div class="sub">${q.questions.length} questions • Ready to play</div>
+          </div>
+          <div class="row">
+            <button class="btn btn-green btn-sm" data-host-builtin="${q.id}">▶ Host</button>
+            <button class="btn btn-ghost btn-sm" data-copy-builtin="${q.id}">📋 Copy &amp; Edit</button>
+          </div>
+        </div>
+      `).join("");
+    }
+    renderBuiltinQuizzes();
+
     async function loadQuizzes() {
       await ensureAuth();
       const snap = await getDocs(collection(db, "quizzes"));
@@ -643,7 +796,7 @@
     function renderQuizList() {
       const list = $("quiz-list");
       if (!savedQuizzes.length) {
-        list.innerHTML = `<p class="sub">No saved quizzes yet. Click <strong>New Quiz</strong> or <strong>Load Sample Quiz</strong> to get started!</p>`;
+        list.innerHTML = `<p class="sub">No custom quizzes saved yet. Play any built-in pack above, or click <strong>Create Custom Quiz</strong> to build your own!</p>`;
         return;
       }
       list.innerHTML = savedQuizzes.map((q) => `
@@ -667,47 +820,33 @@
       const currentTitle = currentGame?.quizTitle || "";
       const options = [];
 
-      // Always include the current quiz as the first option
       options.push(`<option value="__CURRENT__">Replay: ${escapeHtml(currentTitle || "Current Quiz")}</option>`);
+
+      BUILTIN_QUIZZES.forEach((q) => {
+        options.push(`<option value="${q.id}">${escapeHtml(q.title)} (${q.questions.length} Qs)</option>`);
+      });
+
       savedQuizzes.forEach((q) => {
         if ((q.questions || []).length > 0) {
-          options.push(`<option value="${q.id}">${escapeHtml(q.title)} (${q.questions.length} Qs)</option>`);
+          options.push(`<option value="${q.id}">💾 ${escapeHtml(q.title)} (${q.questions.length} Qs)</option>`);
         }
       });
+
       sel.innerHTML = options.join("");
     }
 
     $("btn-open-library").addEventListener("click", async () => {
+      renderBuiltinQuizzes();
       showView("view-library");
-      try { await loadQuizzes(); } catch (err) { showError(`Could not load quizzes: ${err.message}`); }
+      try { await loadQuizzes(); } catch (err) { showError(`Could not load saved quizzes: ${err.message}`); }
     });
 
     $("btn-library-back").addEventListener("click", () => showView("view-home"));
 
-    $("btn-load-sample").addEventListener("click", async () => {
-      try {
-        await ensureAuth();
-        const id = "sample_" + Date.now();
-        await setDoc(doc(db, "quizzes", id), {
-          title: "General Knowledge Mix",
-          createdAt: serverTimestamp(),
-          questions: [
-            { q: "Which planet is known as the Red Planet?", options: ["Mars", "Venus", "Jupiter", "Saturn"], correctIndex: 0 },
-            { q: "What is the largest ocean on Earth?", options: ["Atlantic Ocean", "Indian Ocean", "Pacific Ocean", "Arctic Ocean"], correctIndex: 2 },
-            { q: "How many players are on a standard football field per team?", options: ["9", "10", "11", "12"], correctIndex: 2 },
-            { q: "Which gas do plants absorb from the atmosphere?", options: ["Oxygen", "Carbon Dioxide", "Nitrogen", "Helium"], correctIndex: 1 },
-            { q: "What year did the first iPhone launch?", options: ["2005", "2007", "2009", "2010"], correctIndex: 1 }
-          ]
-        });
-        showToast("Sample quiz added!");
-        await loadQuizzes();
-      } catch (err) { showError(`Error: ${err.message}`); }
-    });
-
-    function openBuilder(quiz = null) {
-      editingQuizId = quiz ? quiz.id : null;
-      $("builder-heading").textContent = quiz ? "Edit Quiz" : "Create New Quiz";
-      $("quiz-title-input").value = quiz ? quiz.title : "";
+    function openBuilder(quiz = null, asCopy = false) {
+      editingQuizId = (quiz && !asCopy) ? quiz.id : null;
+      $("builder-heading").textContent = (quiz && !asCopy) ? "Edit Quiz" : "Create New Quiz";
+      $("quiz-title-input").value = quiz ? (asCopy ? `${quiz.title} (Custom)` : quiz.title) : "";
       draftQuestions = quiz && quiz.questions?.length
         ? JSON.parse(JSON.stringify(quiz.questions))
         : [{ q: "", options: ["", "", "", ""], correctIndex: 0 }];
@@ -789,6 +928,18 @@
       } catch (err) { showError(`Save failed: ${err.message}`); }
     });
 
+    $("builtin-quiz-list").addEventListener("click", async (e) => {
+      const hostBtn = e.target.closest("[data-host-builtin]");
+      const copyBtn = e.target.closest("[data-copy-builtin]");
+      if (hostBtn) {
+        const q = BUILTIN_QUIZZES.find((x) => x.id === hostBtn.dataset.hostBuiltin);
+        if (q) await hostQuizRoom(q);
+      } else if (copyBtn) {
+        const q = BUILTIN_QUIZZES.find((x) => x.id === copyBtn.dataset.copyBuiltin);
+        if (q) openBuilder(q, true);
+      }
+    });
+
     $("quiz-list").addEventListener("click", async (e) => {
       const hostBtn = e.target.closest("[data-host-quiz]");
       const editBtn = e.target.closest("[data-edit-quiz]");
@@ -799,7 +950,7 @@
         if (q) await hostQuizRoom(q);
       } else if (editBtn) {
         const q = savedQuizzes.find((x) => x.id === editBtn.dataset.editQuiz);
-        if (q) openBuilder(q);
+        if (q) openBuilder(q, false);
       } else if (delBtn) {
         if (!confirm("Delete this quiz?")) return;
         await deleteDoc(doc(db, "quizzes", delBtn.dataset.delQuiz));
@@ -954,7 +1105,7 @@
       }
     });
 
-    // NEW: Play Again (Same Room)
+    // Play Again (Same Room)
     $("btn-play-again").addEventListener("click", async () => {
       if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
       $("btn-play-again").disabled = true;
@@ -965,7 +1116,8 @@
         let nextQuestions = currentGame.questions || [];
 
         if (selectedVal && selectedVal !== "__CURRENT__") {
-          const picked = savedQuizzes.find((q) => q.id === selectedVal);
+          const allQuizzes = [...BUILTIN_QUIZZES, ...savedQuizzes];
+          const picked = allQuizzes.find((q) => q.id === selectedVal);
           if (picked && picked.questions?.length) {
             nextQuizId = picked.id;
             nextQuizTitle = picked.title;
@@ -1005,7 +1157,6 @@
     $("play-answers-grid").addEventListener("click", async (e) => {
       const btn = e.target.closest(".ans-tile");
       if (!btn || btn.disabled || currentGame?.status !== "answering") return;
-      const isHost = currentGame.hostId === currentUser?.uid;
       const me = playersList.find((p) => p.uid === currentUser?.uid);
       if (!me || me.lastAnswerRound === currentGame.currentQuestionIndex) return;
 
@@ -1189,8 +1340,8 @@
         $("guest-rematch-wait").classList.toggle("hidden", isHost || isReadOnlyResults);
         if (isHost) {
           $("rematch-code-label").textContent = currentGame.code;
+          populateRematchDropdown();
           if (!savedQuizzes.length) loadQuizzes().catch(() => {});
-          else populateRematchDropdown();
         }
       }
     }
