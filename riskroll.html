@@ -1,0 +1,1724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RiskRoll — Push-Your-Luck Dice Game</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1c2842;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --flame: #f97316;
+      --gold: #facc15;
+      --green: #22c55e;
+      --red: #ef4444;
+      --cyan: #38bdf8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #431407 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      padding-bottom: 90px;
+    }
+
+    .hidden { display: none !important; }
+    .container { width: 100%; max-width: 800px; margin: 0 auto; }
+
+    /* Topbar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      background: rgba(19, 28, 49, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      backdrop-filter: blur(10px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      font-size: 1.2rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--flame), #dc2626);
+      color: #fff;
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .room-pill {
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Cards & Controls */
+    .card {
+      background: rgba(19, 28, 49, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+      margin-bottom: 16px;
+    }
+
+    h1 { font-size: 2rem; font-weight: 900; margin-bottom: 8px; }
+    h2 { font-size: 1.35rem; font-weight: 800; margin-bottom: 12px; }
+    h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 8px; }
+    p.sub { color: var(--muted); font-size: 0.95rem; line-height: 1.45; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 20px;
+      border-radius: 14px;
+      border: none;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+      user-select: none;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; transform: none; }
+
+    .btn-primary { background: linear-gradient(135deg, var(--primary), #8b5cf6); }
+    .btn-flame { background: linear-gradient(135deg, var(--flame), #dc2626); }
+    .btn-green { background: linear-gradient(135deg, #16a34a, var(--green)); }
+    .btn-amber { background: linear-gradient(135deg, #f59e0b, #ea580c); }
+    .btn-ghost { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 8px 13px; font-size: 0.86rem; border-radius: 10px; }
+    .btn-block { width: 100%; }
+
+    input, select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 600;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--flame); }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .mt-12 { margin-top: 12px; }
+    .mt-16 { margin-top: 16px; }
+    .mt-20 { margin-top: 20px; }
+
+    /* Error & Toast */
+    #error-banner {
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid var(--red);
+      color: #fecaca;
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.92rem;
+    }
+
+    #toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      border: 1px solid var(--flame);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      z-index: 10000;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Lobby */
+    .join-code-big {
+      font-size: 2.6rem;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      color: var(--gold);
+      text-align: center;
+      margin: 6px 0;
+    }
+
+    .qr-wrap {
+      display: flex;
+      background: #fff;
+      padding: 12px;
+      border-radius: 16px;
+      width: fit-content;
+      margin: 12px auto;
+    }
+    .qr-wrap img { width: 170px; height: 170px; display: block; }
+
+    .player-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .chip.host { border-color: var(--flame); color: #fed7aa; }
+
+    /* Scoreboard Strip */
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .score-tile {
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      transition: border-color 0.18s, transform 0.18s, box-shadow 0.18s;
+    }
+    .score-tile.active-turn {
+      border-color: var(--flame);
+      background: rgba(249, 115, 22, 0.16);
+      box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.28);
+      transform: translateY(-2px);
+    }
+    .score-tile.leader { border-color: var(--gold); }
+    .st-name {
+      font-size: 0.86rem;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+    }
+    .st-pts {
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: var(--gold);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .st-bar {
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      margin-top: 6px;
+      overflow: hidden;
+    }
+    .st-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--flame), var(--gold));
+      transition: width 0.3s ease;
+    }
+
+    /* Final Round & Timer */
+    .final-round-banner {
+      text-align: center;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(239, 68, 68, 0.2);
+      border: 2px solid var(--red);
+      color: #fecaca;
+      font-weight: 900;
+      font-size: 0.94rem;
+      margin-bottom: 12px;
+      animation: pulseBorder 1s infinite alternate;
+    }
+    @keyframes pulseBorder {
+      from { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); }
+      to { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+    }
+
+    .timer-track {
+      width: 100%;
+      height: 8px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+    .timer-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--green), var(--flame));
+      transition: width 0.2s linear;
+    }
+    .timer-fill.danger { background: linear-gradient(90deg, #f97316, var(--red)); }
+
+    /* Turn Pot Hero */
+    .pot-box {
+      text-align: center;
+      padding: 16px;
+      border-radius: 18px;
+      background: linear-gradient(145deg, rgba(249, 115, 22, 0.18), rgba(250, 204, 21, 0.1));
+      border: 2px solid rgba(249, 115, 22, 0.45);
+      margin-bottom: 14px;
+    }
+    .pot-box.busted {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: var(--red);
+    }
+    .pot-lbl {
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #fed7aa;
+    }
+    .pot-num {
+      font-size: 2.7rem;
+      font-weight: 900;
+      color: #fff;
+      line-height: 1.1;
+      margin: 4px 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .pot-sub {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    /* Dice Arena */
+    .dice-tray {
+      background: rgba(9, 14, 26, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px 12px;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+    .dice-row {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 10px 0;
+    }
+
+    .die-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+    }
+    .die-btn:disabled { cursor: default; }
+
+    .die {
+      width: 62px;
+      height: 62px;
+      background: #f8fafc;
+      border-radius: 14px;
+      border: 3px solid #cbd5e1;
+      box-shadow: inset 0 -4px 6px rgba(0, 0, 0, 0.2), 0 8px 16px rgba(0, 0, 0, 0.45);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 8px;
+      gap: 3px;
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+    }
+    .die.sm {
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      border-width: 2px;
+      padding: 5px;
+      gap: 2px;
+    }
+    .die-btn:hover:not(:disabled) .die { transform: translateY(-3px); }
+    .die-btn.selected .die {
+      transform: translateY(-7px) scale(1.06);
+      border-color: var(--green);
+      background: #f0fdf4;
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.45), 0 12px 20px rgba(0, 0, 0, 0.5);
+    }
+    .die-btn.invalid-sel .die {
+      border-color: var(--red);
+      box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.45);
+    }
+    .die.bust-die {
+      background: #fee2e2;
+      border-color: var(--red);
+      opacity: 0.78;
+    }
+    .die.locked-die {
+      background: #fef9c3;
+      border-color: var(--gold);
+    }
+    .die.roll-anim {
+      animation: diceTumble 0.36s cubic-bezier(0.22, 1.25, 0.36, 1);
+    }
+    @keyframes diceTumble {
+      0% { transform: scale(0.75) rotate(-18deg); opacity: 0.5; }
+      60% { transform: scale(1.08) rotate(8deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    .pip {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: #0f172a;
+    }
+    .die.pip-red .pip { background: #dc2626; }
+
+    .locked-strip {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 12px;
+      margin-top: 12px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.14);
+    }
+
+    .sel-pill {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      margin-top: 6px;
+    }
+    .sel-pill.ok { background: rgba(34, 197, 94, 0.2); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.45); }
+    .sel-pill.bad { background: rgba(239, 68, 68, 0.2); color: #fecaca; border: 1px solid rgba(239, 68, 68, 0.45); }
+    .sel-pill.idle { background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); }
+
+    /* Scoring Guide Table */
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 0.85rem;
+    }
+    .guide-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 8px 11px;
+      border-radius: 10px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .guide-item strong { color: var(--gold); }
+
+    /* Standings */
+    .standings-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .standing-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface-2);
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-weight: 700;
+    }
+    .standing-row.champ { border-color: var(--gold); background: rgba(250, 204, 21, 0.16); }
+  </style>
+</head>
+<body>
+  <div id="toast" class="hidden"></div>
+
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <span>🔥 RiskRoll</span>
+        <span class="badge">Farkle 10K</span>
+      </div>
+      <div id="header-room" class="room-pill hidden">
+        <span>ROOM: <strong id="header-code">------</strong></span>
+        <button id="btn-leave-top" class="btn btn-ghost btn-sm" style="padding:4px 10px;">Leave</button>
+      </div>
+    </header>
+
+    <div id="error-banner" class="hidden">
+      <span id="error-text"></span>
+      <button id="btn-close-error" class="btn btn-ghost btn-sm">Dismiss</button>
+    </div>
+
+    <!-- ==================== VIEW: HOME ==================== -->
+    <section id="view-home">
+      <div class="card" style="text-align:center; padding: 30px 24px;">
+        <div style="font-size: 3rem; margin-bottom: 6px;">🎲🔥💥</div>
+        <h1>RiskRoll</h1>
+        <p class="sub" style="max-width: 540px; margin: 0 auto;">
+          Roll 6 dice, lock scoring combos, and push your luck for <strong>Hot Dice</strong>! Bank your points while you're ahead—because one bad roll wipes out your whole turn.
+        </p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>🎤 Host a Table</h2>
+          <p class="sub">Set the target score, house rules, and share the QR code for 2–8 players.</p>
+          <div class="mt-16">
+            <label for="host-name-input">Your Screen Name</label>
+            <input id="host-name-input" type="text" maxlength="18" placeholder="e.g. Bryan" />
+          </div>
+          <button id="btn-host-game" class="btn btn-flame btn-block mt-16">Create Table</button>
+        </div>
+
+        <div class="card">
+          <h2>🎟️ Join a Table</h2>
+          <p class="sub">Enter the 6-letter room code or scan the host's QR code.</p>
+          <div class="mt-16">
+            <label for="join-code-input">Room Code</label>
+            <input id="join-code-input" type="text" maxlength="6" placeholder="ABCDEF" style="text-transform:uppercase; letter-spacing:0.15em;" />
+          </div>
+          <div class="mt-12">
+            <label for="join-name-input">Your Screen Name</label>
+            <input id="join-name-input" type="text" maxlength="18" placeholder="Your name" />
+          </div>
+          <button id="btn-join-game" class="btn btn-primary btn-block mt-16">Join Table</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: LOBBY ==================== -->
+    <section id="view-lobby" class="hidden">
+      <div class="card" style="text-align:center;">
+        <p class="sub" style="text-transform:uppercase; font-weight:800; letter-spacing:0.08em;">Join Code</p>
+        <div id="lobby-code" class="join-code-big">------</div>
+        <div class="qr-wrap"><img id="lobby-qr" alt="Scan to join RiskRoll" /></div>
+        <div class="row" style="justify-content:center; margin-top:8px;">
+          <button id="btn-copy-link" class="btn btn-ghost btn-sm">📋 Copy Join Link</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <h2>Players (<span id="lobby-player-count">0</span> / 8 max)</h2>
+          <span class="sub" id="lobby-rules-summary" style="font-weight:700; color:#fed7aa;">10,000 pts • 500 to open</span>
+        </div>
+        <div id="lobby-players" class="player-chips"></div>
+      </div>
+
+      <div id="host-lobby-controls" class="card hidden">
+        <h2>⚙️ Table Rules</h2>
+        <div class="grid-3 mt-12">
+          <div>
+            <label for="setting-target">Target Score</label>
+            <select id="setting-target">
+              <option value="5000">5,000 pts (Quick)</option>
+              <option value="10000" selected>10,000 pts (Classic)</option>
+              <option value="15000">15,000 pts (Marathon)</option>
+            </select>
+          </div>
+          <div>
+            <label for="setting-onboard">On-Board Minimum</label>
+            <select id="setting-onboard">
+              <option value="0">None (Family Friendly)</option>
+              <option value="500" selected>500 pts (Classic)</option>
+              <option value="1000">1,000 pts (Hardcore)</option>
+            </select>
+          </div>
+          <div>
+            <label for="setting-turn-sec">Roll Timer</label>
+            <select id="setting-turn-sec">
+              <option value="30">30 Seconds (Fast)</option>
+              <option value="45" selected>45 Seconds (Standard)</option>
+              <option value="60">60 Seconds (Relaxed)</option>
+              <option value="0">No Timer</option>
+            </select>
+          </div>
+        </div>
+        <button id="btn-start-game" class="btn btn-green btn-block mt-20">🎲 Start RiskRoll</button>
+      </div>
+
+      <div id="guest-lobby-wait" class="card hidden" style="text-align:center;">
+        <h3>Waiting for the host to start...</h3>
+        <p class="sub" id="guest-lobby-summary">First to 10,000 pts triggers the Final Round!</p>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: PLAYING ==================== -->
+    <section id="view-play" class="hidden">
+      <div class="card" style="padding:18px;">
+        <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+          <span class="chip" id="play-goal-badge">🎯 Goal: 10,000 pts</span>
+          <span class="sub" id="play-last-action" style="font-weight:700; color:#e2e8f0;">Let's roll!</span>
+        </div>
+
+        <div id="final-round-banner" class="final-round-banner hidden">
+          🚨 FINAL ROUND! Beat the leader's score to steal the win!
+        </div>
+
+        <!-- Live Scoreboard Strip -->
+        <div id="score-grid" class="score-grid"></div>
+
+        <!-- Timer Bar -->
+        <div id="turn-timer-wrap" class="timer-track hidden">
+          <div id="turn-timer-fill" class="timer-fill"></div>
+        </div>
+
+        <!-- Unbanked Turn Pot -->
+        <div id="pot-box" class="pot-box">
+          <div id="pot-label" class="pot-lbl">Current Turn</div>
+          <div id="pot-num" class="pot-num">0</div>
+          <div id="pot-sub" class="pot-sub">Waiting for roll...</div>
+        </div>
+
+        <!-- Live Dice Table -->
+        <div class="dice-tray">
+          <div id="tray-ready-area" class="hidden" style="padding:16px 8px;">
+            <div style="font-size:2.6rem; margin-bottom:8px;">🎲🎲🎲</div>
+            <h3 id="ready-headline">Ready to Roll!</h3>
+            <p id="ready-sub" class="sub"></p>
+            <button id="btn-first-roll" class="btn btn-flame mt-16 hidden" style="padding:16px 32px; font-size:1.15rem;">🎲 ROLL 6 DICE!</button>
+          </div>
+
+          <div id="tray-active-area" class="hidden">
+            <div class="row" style="justify-content:space-between; margin-bottom:6px;">
+              <span class="sub" id="tray-status-lbl" style="font-weight:800; color:#e2e8f0;">Dice on Table</span>
+              <button id="btn-auto-select" class="btn btn-ghost btn-sm hidden" type="button">✨ Select Best</button>
+            </div>
+
+            <div id="active-dice-row" class="dice-row"></div>
+            <div id="selection-status" class="sel-pill idle">Tap scoring dice to keep</div>
+
+            <div id="locked-strip" class="locked-strip hidden">
+              <span class="sub" style="font-size:0.8rem; font-weight:800; text-transform:uppercase;">Locked This Turn:</span>
+              <div id="locked-dice-row" class="dice-row" style="margin:0; gap:6px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Active Player Controls (when rolled) -->
+        <div id="my-roll-controls" class="row hidden">
+          <button id="btn-roll-again" class="btn btn-flame" style="flex:1;" disabled>🎲 Roll Remaining</button>
+          <button id="btn-bank-pts" class="btn btn-green" style="flex:1;" disabled>🏦 Bank Points</button>
+        </div>
+
+        <!-- Bust Continue Button (Host or Active Player) -->
+        <div id="bust-actions" class="hidden mt-12">
+          <button id="btn-bust-next" class="btn btn-primary btn-block hidden" type="button">➡️ Next Player Now</button>
+        </div>
+
+        <!-- Waiting / Host Skip -->
+        <div id="wait-controls" class="row hidden mt-12" style="justify-content:center;">
+          <button id="btn-host-skip" class="btn btn-ghost btn-sm hidden" type="button">⏭️ Skip Idle Player</button>
+        </div>
+
+        <!-- Collapsible Scoring Cheat Sheet -->
+        <details class="mt-16" style="background:var(--surface-2); padding:11px 14px; border-radius:12px; border:1px solid var(--border);">
+          <summary style="cursor:pointer; font-weight:800; font-size:0.9rem;">📖 Scoring Guide</summary>
+          <div class="guide-grid">
+            <div class="guide-item"><span>Single 1</span><strong>100</strong></div>
+            <div class="guide-item"><span>Single 5</span><strong>50</strong></div>
+            <div class="guide-item"><span>Three 1s</span><strong>1,000</strong></div>
+            <div class="guide-item"><span>Three 2s–6s</span><strong>200–600</strong></div>
+            <div class="guide-item"><span>Four of a Kind</span><strong>1,000 (1s: 2,000)</strong></div>
+            <div class="guide-item"><span>Five of a Kind</span><strong>2,000 (1s: 3,000)</strong></div>
+            <div class="guide-item"><span>Six of a Kind</span><strong>3,000 (1s: 4,000)</strong></div>
+            <div class="guide-item"><span>Straight (1–6)</span><strong>1,500</strong></div>
+            <div class="guide-item"><span>Three Pairs</span><strong>1,500</strong></div>
+            <div class="guide-item"><span>Two Triplets</span><strong>2,500</strong></div>
+          </div>
+          <p class="sub mt-12" style="font-size:0.84rem;">
+            <strong>🔥 Hot Dice:</strong> If all 6 dice score, you get all 6 dice back to keep rolling with your turn points on the line!
+          </p>
+        </details>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: FINISHED ==================== -->
+    <section id="view-finished" class="hidden">
+      <div class="card" style="text-align:center;">
+        <div style="font-size:4rem;">🏆🎲</div>
+        <h1 id="champ-headline">Champion!</h1>
+        <p id="champ-sub" class="sub"></p>
+
+        <div id="final-standings" class="standings-list mt-20"></div>
+
+        <div class="row mt-20" style="justify-content:center;">
+          <button id="btn-instant-rematch" class="btn btn-green hidden">⚡ Instant Rematch</button>
+          <button id="btn-play-again" class="btn btn-primary hidden">🔄 Play Again (Back to Lobby)</button>
+          <button id="btn-back-home" class="btn btn-ghost">🏠 Back to RiskRoll Home</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot,
+      collection, query, where, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAdZ5auDDA3El1UReu52GcMv88L7MVjyM4",
+      authDomain: "bwtrivia.firebaseapp.com",
+      projectId: "bwtrivia",
+      storageBucket: "bwtrivia.firebasestorage.app",
+      messagingSenderId: "905208729759",
+      appId: "1:905208729759:web:07633ff00736c3a387d2aa",
+      measurementId: "G-QKW9L9WHMZ"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const MAX_PLAYERS = 8;
+    const BUST_PAUSE_MS = 4500;
+    const PIP_POS = {
+      1: [4],
+      2: [2, 6],
+      3: [2, 4, 6],
+      4: [0, 2, 6, 8],
+      5: [0, 2, 4, 6, 8],
+      6: [0, 2, 3, 5, 6, 8]
+    };
+
+    // ==================== FARKLE / RISKROLL SCORING ENGINE ====================
+    function countFaces(dice) {
+      const counts = [0, 0, 0, 0, 0, 0, 0];
+      for (const d of dice) counts[d]++;
+      return counts;
+    }
+
+    function evaluateSelection(dice) {
+      if (!dice || dice.length === 0) return { valid: false, score: 0, label: "" };
+      const counts = countFaces(dice);
+
+      // 6-Dice Special Combos
+      if (dice.length === 6) {
+        const isStraight = [1, 2, 3, 4, 5, 6].every((f) => counts[f] === 1);
+        if (isStraight) return { valid: true, score: 1500, label: "Straight (1–6)!" };
+
+        const triples = [1, 2, 3, 4, 5, 6].filter((f) => counts[f] === 3);
+        if (triples.length === 2) return { valid: true, score: 2500, label: "Two Triplets!" };
+
+        const sixFace = [1, 2, 3, 4, 5, 6].find((f) => counts[f] === 6);
+        if (sixFace) {
+          return { valid: true, score: sixFace === 1 ? 4000 : 3000, label: `Six ${sixFace}s!` };
+        }
+
+        const pairs = [1, 2, 3, 4, 5, 6].filter((f) => counts[f] === 2);
+        if (pairs.length === 3) return { valid: true, score: 1500, label: "Three Pairs!" };
+
+        const fourFace = [1, 2, 3, 4, 5, 6].find((f) => counts[f] === 4);
+        if (fourFace && pairs.length === 1) {
+          const fourScore = fourFace === 1 ? 2000 : 1000;
+          const pairFace = pairs[0];
+          const pairDirect = pairFace === 1 ? 200 : (pairFace === 5 ? 100 : 0);
+          if (fourScore + pairDirect >= 1500 && pairDirect > 0) {
+            return { valid: true, score: fourScore + pairDirect, label: `Four ${fourFace}s + Pair!` };
+          }
+          return { valid: true, score: Math.max(1500, fourScore), label: "Four of a Kind + Pair!" };
+        }
+      }
+
+      // Standard Multiples + 1s & 5s (every selected die MUST score)
+      let score = 0;
+      const parts = [];
+      for (let f = 1; f <= 6; f++) {
+        const c = counts[f];
+        if (c === 0) continue;
+        if (c >= 3) {
+          let pts = 0;
+          if (f === 1) pts = c === 3 ? 1000 : (c === 4 ? 2000 : (c === 5 ? 3000 : 4000));
+          else pts = c === 3 ? f * 100 : (c === 4 ? 1000 : (c === 5 ? 2000 : 3000));
+          score += pts;
+          parts.push(`${c}×${f}s`);
+        } else if (f === 1) {
+          score += c * 100;
+          parts.push(c === 1 ? "1" : "two 1s");
+        } else if (f === 5) {
+          score += c * 50;
+          parts.push(c === 1 ? "5" : "two 5s");
+        } else {
+          return { valid: false, score: 0, label: `Die ${f} doesn't score alone` };
+        }
+      }
+
+      return { valid: score > 0, score, label: parts.join(" + ") };
+    }
+
+    function hasAnyScoringCombo(dice) {
+      if (!dice || dice.length === 0) return false;
+      const counts = countFaces(dice);
+      if (counts[1] > 0 || counts[5] > 0) return true;
+      for (let f = 1; f <= 6; f++) {
+        if (counts[f] >= 3) return true;
+      }
+      if (dice.length === 6) {
+        const pairs = [1, 2, 3, 4, 5, 6].filter((f) => counts[f] === 2);
+        if (pairs.length === 3) return true;
+        if ([1, 2, 3, 4, 5, 6].every((f) => counts[f] === 1)) return true;
+      }
+      return false;
+    }
+
+    function findBestScoringIndices(dice) {
+      if (!dice || dice.length === 0) return [];
+      if (dice.length === 6 && evaluateSelection(dice).valid) {
+        return [0, 1, 2, 3, 4, 5];
+      }
+      const counts = countFaces(dice);
+      const out = [];
+      dice.forEach((val, idx) => {
+        if (val === 1 || val === 5 || counts[val] >= 3) out.push(idx);
+      });
+      return out;
+    }
+
+    function rollDice(n) {
+      return Array.from({ length: n }, () => 1 + Math.floor(Math.random() * 6));
+    }
+
+    function renderDieHtml(val, { small = false, extraCls = "" } = {}) {
+      const pips = PIP_POS[val] || [];
+      let cells = "";
+      for (let i = 0; i < 9; i++) {
+        cells += pips.includes(i) ? `<span class="pip"></span>` : `<span></span>`;
+      }
+      const redPip = val === 1 ? "pip-red" : "";
+      return `<div class="die ${small ? "sm" : ""} ${redPip} ${extraCls}">${cells}</div>`;
+    }
+
+    // ==================== APP STATE ====================
+    let currentUser = null;
+    let currentGameCode = null;
+    let currentGame = null;
+    let playersList = [];
+    let unsubGame = null;
+    let unsubPlayers = null;
+    let timerInterval = null;
+
+    let selectedIndices = [];
+    let lastRollKey = "";
+    let lastTimerKey = "";
+    let autoActionLock = "";
+    let isSubmitting = false;
+
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(t._tid);
+      t._tid = setTimeout(() => t.classList.add("hidden"), 2600);
+    }
+
+    function showError(msg) {
+      $("error-text").textContent = msg;
+      $("error-banner").classList.remove("hidden");
+    }
+    $("btn-close-error").addEventListener("click", () => $("error-banner").classList.add("hidden"));
+
+    function showView(id) {
+      ["view-home", "view-lobby", "view-play", "view-finished"].forEach((v) => {
+        $(v).classList.toggle("hidden", v !== id);
+      });
+      $("header-room").classList.toggle("hidden", id === "view-home");
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function genCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let c = "";
+      for (let i = 0; i < 6; i++) c += chars[Math.floor(Math.random() * chars.length)];
+      return c;
+    }
+
+    async function ensureAuth() {
+      if (auth.currentUser) { currentUser = auth.currentUser; return currentUser; }
+      try {
+        const cred = await signInAnonymously(auth);
+        currentUser = cred.user;
+        return currentUser;
+      } catch (err) {
+        showError(`Firebase Auth error (${err.code || err.message}). Ensure Anonymous Sign-In is enabled.`);
+        throw err;
+      }
+    }
+    onAuthStateChanged(auth, (u) => { if (u) currentUser = u; });
+
+    const urlCode = new URLSearchParams(window.location.search).get("code");
+    if (urlCode) {
+      $("join-code-input").value = urlCode.toUpperCase().slice(0, 6);
+      setTimeout(() => $("join-name-input").focus(), 100);
+    }
+
+    // ==================== CREATE / JOIN ROOM ====================
+    $("btn-host-game").addEventListener("click", async () => {
+      const name = $("host-name-input").value.trim();
+      if (!name) { showToast("Enter your screen name first."); return; }
+      $("btn-host-game").disabled = true;
+      try {
+        const user = await ensureAuth();
+        const code = genCode();
+        await setDoc(doc(db, "games", code), {
+          gameType: "risk_roll",
+          code,
+          hostId: user.uid,
+          status: "lobby",
+          targetScore: 10000,
+          onBoardMin: 500,
+          turnSeconds: 45,
+          matchNumber: 0,
+          turnOrder: [],
+          turnIndex: 0,
+          turnPhase: "ready",
+          activeDice: [],
+          lockedDice: [],
+          turnBank: 0,
+          bustLostPts: 0,
+          hotDiceCount: 0,
+          rollNonce: 0,
+          lastAction: "",
+          finalRoundTriggeredBy: "",
+          finalRoundRemaining: 0,
+          turnEndsAt: 0,
+          winnerUid: "",
+          createdAt: serverTimestamp()
+        });
+        await setDoc(doc(db, "players", `${code}_${user.uid}`), {
+          gameCode: code,
+          uid: user.uid,
+          name,
+          score: 0,
+          wins: 0,
+          bestTurn: 0,
+          busts: 0,
+          joinedAt: Date.now()
+        });
+        enterRoom(code);
+      } catch (err) {
+        showError(`Could not create table: ${err.message}`);
+      } finally {
+        $("btn-host-game").disabled = false;
+      }
+    });
+
+    $("btn-join-game").addEventListener("click", async () => {
+      const code = $("join-code-input").value.trim().toUpperCase();
+      const name = $("join-name-input").value.trim();
+      if (code.length < 4) { showToast("Enter a valid room code."); return; }
+      if (!name) { showToast("Enter your screen name."); return; }
+      $("btn-join-game").disabled = true;
+      try {
+        const user = await ensureAuth();
+        const snap = await getDoc(doc(db, "games", code));
+        if (!snap.exists() || snap.data().gameType !== "risk_roll") {
+          showToast("RiskRoll room not found.");
+          return;
+        }
+        const pRef = doc(db, "players", `${code}_${user.uid}`);
+        const existing = await getDoc(pRef);
+        if (!existing.exists()) {
+          if (snap.data().status !== "lobby") {
+            showToast("Match in progress! Join when the room returns to the lobby.");
+            return;
+          }
+          await setDoc(pRef, {
+            gameCode: code,
+            uid: user.uid,
+            name,
+            score: 0,
+            wins: 0,
+            bestTurn: 0,
+            busts: 0,
+            joinedAt: Date.now()
+          });
+        } else {
+          await updateDoc(pRef, { name });
+        }
+        enterRoom(code);
+      } catch (err) {
+        showError(`Could not join table: ${err.message}`);
+      } finally {
+        $("btn-join-game").disabled = false;
+      }
+    });
+
+    function enterRoom(code) {
+      cleanup();
+      currentGameCode = code;
+      $("header-code").textContent = code;
+
+      unsubGame = onSnapshot(doc(db, "games", code), (snap) => {
+        if (!snap.exists()) { leaveRoom(); return; }
+        currentGame = snap.data();
+        renderState();
+      }, (err) => showError(`Sync error: ${err.message}`));
+
+      const pq = query(collection(db, "players"), where("gameCode", "==", code));
+      unsubPlayers = onSnapshot(pq, (snap) => {
+        playersList = snap.docs
+          .map((d) => d.data())
+          .sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0))
+          .slice(0, MAX_PLAYERS);
+        renderState();
+      });
+    }
+
+    function cleanup() {
+      if (unsubGame) { unsubGame(); unsubGame = null; }
+      if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+
+    function leaveRoom() {
+      cleanup();
+      currentGameCode = null;
+      currentGame = null;
+      playersList = [];
+      selectedIndices = [];
+      lastRollKey = "";
+      lastTimerKey = "";
+      autoActionLock = "";
+      showView("view-home");
+    }
+
+    $("btn-leave-top").addEventListener("click", leaveRoom);
+    $("btn-back-home").addEventListener("click", leaveRoom);
+
+    $("btn-copy-link").addEventListener("click", async () => {
+      const url = `${window.location.origin}${window.location.pathname}?code=${currentGameCode}`;
+      try { await navigator.clipboard.writeText(url); showToast("Join link copied!"); }
+      catch { showToast(`Room code: ${currentGameCode}`); }
+    });
+
+    ["setting-target", "setting-onboard", "setting-turn-sec"].forEach((id) => {
+      $(id).addEventListener("change", () => {
+        if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+        updateDoc(doc(db, "games", currentGameCode), {
+          targetScore: Number($("setting-target").value),
+          onBoardMin: Number($("setting-onboard").value),
+          turnSeconds: Number($("setting-turn-sec").value)
+        });
+      });
+    });
+
+    // ==================== START / REMATCH (HOST) ====================
+    async function launchMatch(fromLobby) {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      if (playersList.length < 2) {
+        showToast("Need at least 2 players to start RiskRoll!");
+        return;
+      }
+
+      const targetScore = fromLobby ? (Number($("setting-target").value) || 10000) : (currentGame.targetScore || 10000);
+      const onBoardMin = fromLobby ? Number($("setting-onboard").value) : (currentGame.onBoardMin ?? 500);
+      const turnSeconds = fromLobby ? Number($("setting-turn-sec").value) : (currentGame.turnSeconds ?? 45);
+
+      for (const p of playersList) {
+        await updateDoc(doc(db, "players", `${currentGameCode}_${p.uid}`), {
+          score: 0,
+          bestTurn: 0,
+          busts: 0
+        });
+      }
+
+      const turnOrder = shuffle(playersList.map((p) => p.uid));
+      const starterName = playersList.find((p) => p.uid === turnOrder[0])?.name || "Player";
+
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "playing",
+        targetScore,
+        onBoardMin,
+        turnSeconds,
+        matchNumber: (currentGame.matchNumber || 0) + 1,
+        turnOrder,
+        turnIndex: 0,
+        turnPhase: "ready",
+        activeDice: [],
+        lockedDice: [],
+        turnBank: 0,
+        bustLostPts: 0,
+        hotDiceCount: 0,
+        rollNonce: 0,
+        lastAction: `🎲 Match started! ${starterName} rolls first.`,
+        finalRoundTriggeredBy: "",
+        finalRoundRemaining: 0,
+        turnEndsAt: turnSeconds > 0 ? Date.now() + turnSeconds * 1000 : 0,
+        winnerUid: ""
+      });
+    }
+
+    $("btn-start-game").addEventListener("click", async () => {
+      $("btn-start-game").disabled = true;
+      try { await launchMatch(true); }
+      catch (err) { showError(`Could not start: ${err.message}`); }
+      finally { $("btn-start-game").disabled = false; }
+    });
+
+    $("btn-instant-rematch").addEventListener("click", async () => {
+      $("btn-instant-rematch").disabled = true;
+      try { await launchMatch(false); }
+      catch (err) { showError(`Rematch failed: ${err.message}`); }
+      finally { $("btn-instant-rematch").disabled = false; }
+    });
+
+    $("btn-play-again").addEventListener("click", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "lobby",
+        winnerUid: "",
+        finalRoundTriggeredBy: "",
+        finalRoundRemaining: 0
+      });
+    });
+
+    // ==================== GAMEPLAY ACTIONS ====================
+    async function finishTurnAndAdvance(actionText, updatedScoresMap = null) {
+      const turnOrder = currentGame.turnOrder || [];
+      const n = turnOrder.length;
+      const turnSec = currentGame.turnSeconds || 0;
+
+      let trigBy = currentGame.finalRoundTriggeredBy || "";
+      let rem = currentGame.finalRoundRemaining || 0;
+
+      if (trigBy) {
+        rem = rem - 1;
+        if (rem <= 0) {
+          // Determine overall winner across all players
+          const ranked = playersList.map((p) => ({
+            ...p,
+            finalScore: updatedScoresMap && updatedScoresMap[p.uid] !== undefined ? updatedScoresMap[p.uid] : (p.score || 0)
+          })).sort((a, b) => b.finalScore - a.finalScore || (b.bestTurn || 0) - (a.bestTurn || 0));
+
+          const champ = ranked[0];
+          if (champ) {
+            await updateDoc(doc(db, "players", `${currentGameCode}_${champ.uid}`), {
+              wins: (champ.wins || 0) + 1
+            });
+          }
+
+          await updateDoc(doc(db, "games", currentGameCode), {
+            status: "finished",
+            winnerUid: champ?.uid || "",
+            lastAction: actionText,
+            turnEndsAt: 0
+          });
+          return;
+        }
+      } else {
+        // Check if active player just hit targetScore
+        const activeUid = turnOrder[currentGame.turnIndex];
+        const pScore = updatedScoresMap && updatedScoresMap[activeUid] !== undefined
+          ? updatedScoresMap[activeUid]
+          : (playersList.find((p) => p.uid === activeUid)?.score || 0);
+
+        if (pScore >= (currentGame.targetScore || 10000)) {
+          trigBy = activeUid;
+          rem = n - 1;
+        }
+      }
+
+      const nextIndex = ((currentGame.turnIndex || 0) + 1) % n;
+      await updateDoc(doc(db, "games", currentGameCode), {
+        turnIndex: nextIndex,
+        turnPhase: "ready",
+        activeDice: [],
+        lockedDice: [],
+        turnBank: 0,
+        bustLostPts: 0,
+        hotDiceCount: 0,
+        rollNonce: (currentGame.rollNonce || 0) + 1,
+        lastAction: actionText,
+        finalRoundTriggeredBy: trigBy,
+        finalRoundRemaining: rem,
+        turnEndsAt: turnSec > 0 ? Date.now() + turnSec * 1000 : 0
+      });
+    }
+
+    // Opening Roll (6 dice)
+    $("btn-first-roll").addEventListener("click", async () => {
+      if (!currentGame || currentGame.status !== "playing" || currentGame.turnPhase !== "ready" || isSubmitting) return;
+      const activeUid = currentGame.turnOrder[currentGame.turnIndex];
+      if (activeUid !== currentUser?.uid) return;
+
+      isSubmitting = true;
+      try {
+        const rolled = rollDice(6);
+        const turnSec = currentGame.turnSeconds || 0;
+        const pName = playersList.find((p) => p.uid === activeUid)?.name || "Player";
+
+        if (!hasAnyScoringCombo(rolled)) {
+          const me = playersList.find((p) => p.uid === activeUid);
+          if (me) {
+            await updateDoc(doc(db, "players", `${currentGameCode}_${activeUid}`), {
+              busts: (me.busts || 0) + 1
+            });
+          }
+          await updateDoc(doc(db, "games", currentGameCode), {
+            turnPhase: "busted",
+            activeDice: rolled,
+            bustLostPts: 0,
+            rollNonce: (currentGame.rollNonce || 0) + 1,
+            lastAction: `💥 ${pName} BUSTED on the opening roll!`,
+            turnEndsAt: Date.now() + BUST_PAUSE_MS
+          });
+        } else {
+          await updateDoc(doc(db, "games", currentGameCode), {
+            turnPhase: "rolled",
+            activeDice: rolled,
+            rollNonce: (currentGame.rollNonce || 0) + 1,
+            lastAction: `🎲 ${pName} rolled 6 dice!`,
+            turnEndsAt: turnSec > 0 ? Date.now() + turnSec * 1000 : 0
+          });
+        }
+      } catch (err) {
+        showError(`Roll failed: ${err.message}`);
+      } finally {
+        isSubmitting = false;
+      }
+    });
+
+    // Lock Selected Dice & Roll Remaining (or Hot Dice!)
+    $("btn-roll-again").addEventListener("click", async () => {
+      if (!currentGame || currentGame.status !== "playing" || currentGame.turnPhase !== "rolled" || isSubmitting) return;
+      const activeUid = currentGame.turnOrder[currentGame.turnIndex];
+      if (activeUid !== currentUser?.uid) return;
+
+      const activeDice = currentGame.activeDice || [];
+      const chosenValues = selectedIndices.map((i) => activeDice[i]);
+      const res = evaluateSelection(chosenValues);
+      if (!res.valid) {
+        showToast("Select valid scoring dice before rolling again!");
+        return;
+      }
+
+      isSubmitting = true;
+      try {
+        const newBank = (currentGame.turnBank || 0) + res.score;
+        const remainingCount = activeDice.length - selectedIndices.length;
+        const isHotDice = remainingCount === 0;
+        const nextDiceCount = isHotDice ? 6 : remainingCount;
+        const nextLocked = isHotDice ? [] : [...(currentGame.lockedDice || []), ...chosenValues];
+        const nextHotCount = (currentGame.hotDiceCount || 0) + (isHotDice ? 1 : 0);
+
+        const rolled = rollDice(nextDiceCount);
+        const turnSec = currentGame.turnSeconds || 0;
+        const pName = playersList.find((p) => p.uid === activeUid)?.name || "Player";
+
+        if (!hasAnyScoringCombo(rolled)) {
+          const me = playersList.find((p) => p.uid === activeUid);
+          if (me) {
+            await updateDoc(doc(db, "players", `${currentGameCode}_${activeUid}`), {
+              busts: (me.busts || 0) + 1
+            });
+          }
+          await updateDoc(doc(db, "games", currentGameCode), {
+            turnPhase: "busted",
+            activeDice: rolled,
+            lockedDice: nextLocked,
+            turnBank: 0,
+            bustLostPts: newBank,
+            hotDiceCount: nextHotCount,
+            rollNonce: (currentGame.rollNonce || 0) + 1,
+            lastAction: `💥 ${pName} pushed their luck and BUSTED for ${newBank.toLocaleString()} pts!`,
+            turnEndsAt: Date.now() + BUST_PAUSE_MS
+          });
+        } else {
+          const msg = isHotDice
+            ? `🔥 HOT DICE! ${pName} kept ${newBank.toLocaleString()} pts and rolled all 6 again!`
+            : `🎲 ${pName} locked +${res.score.toLocaleString()} (${newBank.toLocaleString()} at risk) and rolled ${nextDiceCount}!`;
+          await updateDoc(doc(db, "games", currentGameCode), {
+            turnPhase: "rolled",
+            activeDice: rolled,
+            lockedDice: nextLocked,
+            turnBank: newBank,
+            hotDiceCount: nextHotCount,
+            rollNonce: (currentGame.rollNonce || 0) + 1,
+            lastAction: msg,
+            turnEndsAt: turnSec > 0 ? Date.now() + turnSec * 1000 : 0
+          });
+        }
+      } catch (err) {
+        showError(`Roll failed: ${err.message}`);
+      } finally {
+        isSubmitting = false;
+      }
+    });
+
+    // Bank Points & End Turn
+    $("btn-bank-pts").addEventListener("click", async () => {
+      if (!currentGame || currentGame.status !== "playing" || currentGame.turnPhase !== "rolled" || isSubmitting) return;
+      const activeUid = currentGame.turnOrder[currentGame.turnIndex];
+      if (activeUid !== currentUser?.uid) return;
+
+      const activeDice = currentGame.activeDice || [];
+      const chosenValues = selectedIndices.map((i) => activeDice[i]);
+      const res = evaluateSelection(chosenValues);
+      if (!res.valid) {
+        showToast("Select valid scoring dice to bank!");
+        return;
+      }
+
+      const me = playersList.find((p) => p.uid === activeUid);
+      const totalTurnPts = (currentGame.turnBank || 0) + res.score;
+      const minBoard = currentGame.onBoardMin ?? 500;
+      if ((me?.score || 0) === 0 && totalTurnPts < minBoard) {
+        showToast(`Need at least ${minBoard.toLocaleString()} pts in one turn to get on the board!`);
+        return;
+      }
+
+      isSubmitting = true;
+      try {
+        const newTotal = (me?.score || 0) + totalTurnPts;
+        const newBest = Math.max(me?.bestTurn || 0, totalTurnPts);
+        await updateDoc(doc(db, "players", `${currentGameCode}_${activeUid}`), {
+          score: newTotal,
+          bestTurn: newBest
+        });
+
+        const pName = me?.name || "Player";
+        await finishTurnAndAdvance(
+          `🏦 ${pName} banked +${totalTurnPts.toLocaleString()} pts! (Total: ${newTotal.toLocaleString()})`,
+          { [activeUid]: newTotal }
+        );
+      } catch (err) {
+        showError(`Bank failed: ${err.message}`);
+      } finally {
+        isSubmitting = false;
+      }
+    });
+
+    // Bust Continue / Idle Skip
+    async function advanceAfterBust() {
+      if (!currentGame || currentGame.status !== "playing" || currentGame.turnPhase !== "busted" || isSubmitting) return;
+      const isHost = currentGame.hostId === currentUser?.uid;
+      const isActive = currentGame.turnOrder[currentGame.turnIndex] === currentUser?.uid;
+      if (!isHost && !isActive) return;
+
+      isSubmitting = true;
+      try {
+        await finishTurnAndAdvance(currentGame.lastAction || "💥 Busted! Next player up.");
+      } catch (err) {
+        showError(`Advance failed: ${err.message}`);
+      } finally {
+        isSubmitting = false;
+      }
+    }
+
+    async function skipIdleTurn() {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "playing" || isSubmitting) return;
+      isSubmitting = true;
+      try {
+        const activeUid = currentGame.turnOrder[currentGame.turnIndex];
+        const pName = playersList.find((p) => p.uid === activeUid)?.name || "Player";
+        await finishTurnAndAdvance(`⏭️ ${pName}'s turn timed out!`);
+      } catch (err) {
+        showError(`Skip failed: ${err.message}`);
+      } finally {
+        isSubmitting = false;
+      }
+    }
+
+    $("btn-bust-next").addEventListener("click", advanceAfterBust);
+    $("btn-host-skip").addEventListener("click", skipIdleTurn);
+
+    // ==================== LOCAL DICE SELECTION UI ====================
+    function updateSelectionControls() {
+      if (!currentGame || currentGame.status !== "playing" || currentGame.turnPhase !== "rolled") return;
+      const activeUid = currentGame.turnOrder[currentGame.turnIndex];
+      const isMyTurn = activeUid === currentUser?.uid;
+      const activeDice = currentGame.activeDice || [];
+      const me = playersList.find((p) => p.uid === currentUser?.uid);
+
+      const chosenValues = selectedIndices.map((i) => activeDice[i]);
+      const res = evaluateSelection(chosenValues);
+      const turnBank = currentGame.turnBank || 0;
+      const projectedTotal = turnBank + (res.valid ? res.score : 0);
+
+      // Update die button highlights
+      document.querySelectorAll("#active-dice-row .die-btn").forEach((btn) => {
+        const idx = Number(btn.dataset.dieIdx);
+        const isSel = selectedIndices.includes(idx);
+        btn.classList.toggle("selected", isSel && res.valid);
+        btn.classList.toggle("invalid-sel", isSel && !res.valid);
+      });
+
+      // Update selection status pill
+      const pill = $("selection-status");
+      if (!isMyTurn) {
+        const activeName = playersList.find((p) => p.uid === activeUid)?.name || "Player";
+        pill.className = "sel-pill idle";
+        pill.textContent = `👀 Watching ${activeName} pick dice...`;
+        return;
+      }
+
+      if (selectedIndices.length === 0) {
+        pill.className = "sel-pill idle";
+        pill.textContent = "Tap scoring dice (1s, 5s, triples) or hit ✨ Select Best";
+      } else if (res.valid) {
+        pill.className = "sel-pill ok";
+        pill.textContent = `✅ +${res.score.toLocaleString()} pts (${res.label})`;
+      } else {
+        pill.className = "sel-pill bad";
+        pill.textContent = `❌ ${res.label || "Invalid selection"}`;
+      }
+
+      // Update Pot readout live as player selects dice
+      $("pot-num").textContent = projectedTotal.toLocaleString();
+      $("pot-sub").textContent = res.valid
+        ? `${turnBank.toLocaleString()} locked + ${res.score.toLocaleString()} selected`
+        : `${turnBank.toLocaleString()} locked so far this turn`;
+
+      // Roll Again / Hot Dice Button
+      const remaining = activeDice.length - selectedIndices.length;
+      const rollBtn = $("btn-roll-again");
+      rollBtn.disabled = !res.valid;
+      if (res.valid && remaining === 0) {
+        rollBtn.textContent = "🔥 HOT DICE! Roll All 6 Again";
+      } else if (res.valid) {
+        rollBtn.textContent = `🎲 Roll ${remaining} Remaining ${remaining === 1 ? "Die" : "Dice"}`;
+      } else {
+        rollBtn.textContent = "🎲 Roll Remaining";
+      }
+
+      // Bank Points Button
+      const bankBtn = $("btn-bank-pts");
+      const minBoard = currentGame.onBoardMin ?? 500;
+      const needsOnBoard = (me?.score || 0) === 0 && minBoard > 0;
+      const canBank = res.valid && (!needsOnBoard || projectedTotal >= minBoard);
+      bankBtn.disabled = !canBank;
+
+      if (needsOnBoard && projectedTotal < minBoard) {
+        bankBtn.textContent = `🔒 Need ${minBoard.toLocaleString()} to Open (${projectedTotal}/${minBoard})`;
+      } else if (res.valid) {
+        bankBtn.textContent = `🏦 Bank +${projectedTotal.toLocaleString()} pts`;
+      } else {
+        bankBtn.textContent = "🏦 Bank Points";
+      }
+    }
+
+    $("active-dice-row").addEventListener("click", (e) => {
+      if (!currentGame || currentGame.turnPhase !== "rolled") return;
+      if (currentGame.turnOrder[currentGame.turnIndex] !== currentUser?.uid) return;
+      const btn = e.target.closest(".die-btn");
+      if (!btn || btn.disabled) return;
+      const idx = Number(btn.dataset.dieIdx);
+      if (selectedIndices.includes(idx)) {
+        selectedIndices = selectedIndices.filter((i) => i !== idx);
+      } else {
+        selectedIndices.push(idx);
+      }
+      updateSelectionControls();
+    });
+
+    $("btn-auto-select").addEventListener("click", () => {
+      if (!currentGame || currentGame.turnPhase !== "rolled") return;
+      if (currentGame.turnOrder[currentGame.turnIndex] !== currentUser?.uid) return;
+      selectedIndices = findBestScoringIndices(currentGame.activeDice || []);
+      updateSelectionControls();
+    });
+
+    // ==================== RENDER STATE ====================
+    function renderState() {
+      if (!currentGame) return;
+      const isHost = currentGame.hostId === currentUser?.uid;
+      const playerMap = Object.fromEntries(playersList.map((p) => [p.uid, p]));
+
+      // ---- LOBBY ----
+      if (currentGame.status === "lobby") {
+        clearInterval(timerInterval);
+        selectedIndices = [];
+        lastRollKey = "";
+        showView("view-lobby");
+
+        $("lobby-code").textContent = currentGame.code;
+        const joinUrl = `${window.location.origin}${window.location.pathname}?code=${currentGame.code}`;
+        const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(joinUrl)}`;
+        if ($("lobby-qr").src !== qrSrc) $("lobby-qr").src = qrSrc;
+
+        $("lobby-player-count").textContent = playersList.length;
+        const target = currentGame.targetScore || 10000;
+        const minB = currentGame.onBoardMin ?? 500;
+        const tSec = currentGame.turnSeconds ?? 45;
+        const summary = `${target.toLocaleString()} pts • ${minB > 0 ? `${minB} to open` : "No open min"} • ${tSec > 0 ? `${tSec}s` : "No Timer"}`;
+        $("lobby-rules-summary").textContent = summary;
+        $("guest-lobby-summary").textContent = summary;
+
+        $("lobby-players").innerHTML = playersList.map((p) => `
+          <span class="chip ${p.uid === currentGame.hostId ? "host" : ""}">
+            ${p.uid === currentGame.hostId ? "👑" : "🎲"} ${escapeHtml(p.name)}
+            ${p.wins ? `<span style="color:#fde047;">(${p.wins}🏆)</span>` : ""}
+          </span>
+        `).join("");
+
+        $("host-lobby-controls").classList.toggle("hidden", !isHost);
+        $("guest-lobby-wait").classList.toggle("hidden", isHost);
+        if (isHost) {
+          $("setting-target").value = String(target);
+          $("setting-onboard").value = String(minB);
+          $("setting-turn-sec").value = String(tSec);
+          $("btn-start-game").disabled = playersList.length < 2;
+        }
+        return;
+      }
+
+      // ---- PLAYING ----
+      if (currentGame.status === "playing") {
+        showView("view-play");
+        const turnOrder = currentGame.turnOrder || [];
+        const activeUid = turnOrder[currentGame.turnIndex || 0];
+        const activePlayer = playerMap[activeUid] || { name: "Player", score: 0 };
+        const isMyTurn = activeUid === currentUser?.uid;
+        const phase = currentGame.turnPhase || "ready";
+        const target = currentGame.targetScore || 10000;
+
+        $("play-goal-badge").textContent = `🎯 Goal: ${target.toLocaleString()} pts`;
+        $("play-last-action").textContent = currentGame.lastAction || "";
+
+        // Final Round Banner
+        const inFinal = Boolean(currentGame.finalRoundTriggeredBy);
+        $("final-round-banner").classList.toggle("hidden", !inFinal);
+        if (inFinal) {
+          const topScore = Math.max(...playersList.map((p) => p.score || 0));
+          const rem = currentGame.finalRoundRemaining || 0;
+          $("final-round-banner").textContent = `🚨 FINAL ROUND! High score to beat: ${topScore.toLocaleString()} pts (${rem} turn${rem === 1 ? "" : "s"} left)`;
+        }
+
+        // Scoreboard Grid
+        const maxScore = Math.max(0, ...playersList.map((p) => p.score || 0));
+        $("score-grid").innerHTML = turnOrder.map((uid) => {
+          const p = playerMap[uid] || { name: "Player", score: 0 };
+          const sc = p.score || 0;
+          const pct = Math.min(100, Math.round((sc / target) * 100));
+          const isAct = uid === activeUid;
+          const isLead = maxScore > 0 && sc === maxScore;
+          return `
+            <div class="score-tile ${isAct ? "active-turn" : ""} ${isLead ? "leader" : ""}">
+              <div class="st-name">
+                <span>${isAct ? "🎲" : (isLead ? "👑" : "")} ${escapeHtml(p.name)}</span>
+                <span style="font-size:0.72rem; color:var(--muted);">${pct}%</span>
+              </div>
+              <div class="st-pts">${sc.toLocaleString()}</div>
+              <div class="st-bar"><div class="st-bar-fill" style="width:${pct}%;"></div></div>
+            </div>
+          `;
+        }).join("");
+
+        // Pot Box
+        const potBox = $("pot-box");
+        potBox.classList.toggle("busted", phase === "busted");
+
+        if (phase === "ready") {
+          $("pot-label").textContent = `${activePlayer.name}'s Turn`;
+          $("pot-num").textContent = "0";
+          $("pot-sub").textContent = isMyTurn ? "Hit Roll 6 Dice to kick off your turn!" : `Waiting for ${activePlayer.name} to roll...`;
+        } else if (phase === "rolled") {
+          const hotTag = currentGame.hotDiceCount ? ` • 🔥 ${currentGame.hotDiceCount}× Hot Dice!` : "";
+          $("pot-label").textContent = `${activePlayer.name}'s Unbanked Pot${hotTag}`;
+          $("pot-num").textContent = (currentGame.turnBank || 0).toLocaleString();
+          $("pot-sub").textContent = `${(currentGame.turnBank || 0).toLocaleString()} locked so far this turn`;
+        } else if (phase === "busted") {
+          $("pot-label").textContent = "💥 FARKLE — BUST!";
+          $("pot-num").textContent = "0";
+          const lost = currentGame.bustLostPts || 0;
+          $("pot-sub").textContent = lost > 0
+            ? `${activePlayer.name} lost ${lost.toLocaleString()} unbanked points!`
+            : `${activePlayer.name} rolled zero scoring dice!`;
+        }
+
+        // Dice Tray Views
+        $("tray-ready-area").classList.toggle("hidden", phase !== "ready");
+        $("tray-active-area").classList.toggle("hidden", phase === "ready");
+
+        if (phase === "ready") {
+          $("ready-headline").textContent = isMyTurn ? "🎯 It's Your Turn!" : `⏳ ${activePlayer.name} is up!`;
+          const minB = currentGame.onBoardMin ?? 500;
+          $("ready-sub").textContent = (activePlayer.score || 0) === 0 && minB > 0
+            ? `Need ${minB.toLocaleString()} pts in a single turn to get on the board.`
+            : "Roll all 6 dice and build your streak!";
+          $("btn-first-roll").classList.toggle("hidden", !isMyTurn);
+        }
+
+        if (phase === "rolled" || phase === "busted") {
+          const rollKey = `${currentGame.matchNumber}_${currentGame.turnIndex}_${currentGame.rollNonce}_${phase}`;
+          const isNewRoll = rollKey !== lastRollKey;
+
+          if (isNewRoll) {
+            lastRollKey = rollKey;
+            selectedIndices = [];
+            const activeDice = currentGame.activeDice || [];
+            const animCls = phase === "busted" ? "bust-die roll-anim" : "roll-anim";
+            $("active-dice-row").innerHTML = activeDice.map((val, idx) => `
+              <button type="button" class="die-btn" data-die-idx="${idx}" ${!isMyTurn || phase === "busted" ? "disabled" : ""}>
+                ${renderDieHtml(val, { extraCls: animCls })}
+              </button>
+            `).join("");
+          }
+
+          $("tray-status-lbl").textContent = phase === "busted"
+            ? "💥 Busted Roll (No Scoring Dice)"
+            : `🎲 Active Dice (${(currentGame.activeDice || []).length})`;
+          $("btn-auto-select").classList.toggle("hidden", !(isMyTurn && phase === "rolled"));
+
+          // Locked Dice Strip
+          const locked = currentGame.lockedDice || [];
+          $("locked-strip").classList.toggle("hidden", locked.length === 0);
+          if (locked.length > 0) {
+            $("locked-dice-row").innerHTML = locked.map((val) =>
+              renderDieHtml(val, { small: true, extraCls: "locked-die" })
+            ).join("");
+          }
+
+          if (phase === "busted") {
+            $("selection-status").className = "sel-pill bad";
+            $("selection-status").textContent = "💥 No 1s, 5s, triples, or 6-dice combos — Turn Over!";
+          } else {
+            updateSelectionControls();
+          }
+        }
+
+        // Action Controls
+        $("my-roll-controls").classList.toggle("hidden", !(isMyTurn && phase === "rolled"));
+        $("bust-actions").classList.toggle("hidden", phase !== "busted");
+        $("btn-bust-next").classList.toggle("hidden", !(phase === "busted" && (isHost || isMyTurn)));
+        $("wait-controls").classList.toggle("hidden", isMyTurn || phase === "busted");
+        $("btn-host-skip").classList.toggle("hidden", !isHost || isMyTurn || phase === "busted");
+
+        // Timer Handling (Bust 4.5s auto-advance OR Turn Timer)
+        const turnSec = currentGame.turnSeconds || 0;
+        const showTimer = phase === "busted" || turnSec > 0;
+        $("turn-timer-wrap").classList.toggle("hidden", !showTimer);
+
+        if (showTimer) {
+          const tKey = `${currentGame.matchNumber}_${currentGame.turnIndex}_${currentGame.rollNonce}_${phase}`;
+          if (lastTimerKey !== tKey) {
+            lastTimerKey = tKey;
+            const totalMs = phase === "busted" ? BUST_PAUSE_MS : turnSec * 1000;
+            startTimerBar(currentGame.turnEndsAt, totalMs, () => {
+              if (isHost && autoActionLock !== tKey) {
+                autoActionLock = tKey;
+                if (phase === "busted") advanceAfterBust();
+                else skipIdleTurn();
+              }
+            });
+          }
+        } else {
+          clearInterval(timerInterval);
+        }
+        return;
+      }
+
+      // ---- FINISHED ----
+      if (currentGame.status === "finished") {
+        clearInterval(timerInterval);
+        showView("view-finished");
+        const sorted = [...playersList].sort((a, b) => (b.score || 0) - (a.score || 0) || (b.bestTurn || 0) - (a.bestTurn || 0));
+        const champ = sorted[0];
+
+        $("champ-headline").textContent = `${champ?.name || "Champion"} Wins!`;
+        $("champ-sub").textContent = `Finished with ${(champ?.score || 0).toLocaleString()} points (Best single turn: ${(champ?.bestTurn || 0).toLocaleString()} pts).`;
+
+        const medals = ["🥇", "🥈", "🥉"];
+        $("final-standings").innerHTML = sorted.map((p, i) => `
+          <div class="standing-row ${i === 0 ? "champ" : ""}">
+            <span>${medals[i] || `#${i + 1}`} ${escapeHtml(p.name)} ${p.wins ? `(${p.wins}🏆)` : ""}</span>
+            <span>${(p.score || 0).toLocaleString()} pts <span class="sub" style="font-size:0.8rem;">(${p.busts || 0} 💥)</span></span>
+          </div>
+        `).join("");
+
+        $("btn-instant-rematch").classList.toggle("hidden", !isHost);
+        $("btn-play-again").classList.toggle("hidden", !isHost);
+      }
+    }
+
+    function startTimerBar(endsAt, totalMs, onDone) {
+      clearInterval(timerInterval);
+      const target = endsAt || (Date.now() + totalMs);
+      function tick() {
+        const left = Math.max(0, target - Date.now());
+        const pct = Math.max(0, Math.min(100, (left / totalMs) * 100));
+        $("turn-timer-fill").style.width = `${pct}%`;
+        $("turn-timer-fill").classList.toggle("danger", left <= Math.min(7000, totalMs * 0.35));
+        if (left <= 0) {
+          clearInterval(timerInterval);
+          if (onDone) onDone();
+        }
+      }
+      tick();
+      timerInterval = setInterval(tick, 120);
+    }
+
+    ensureAuth().catch(() => {});
+  </script>
+
+  <script src="games-menu.js"></script>
+</body>
+</html>
