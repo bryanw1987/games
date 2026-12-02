@@ -71,6 +71,12 @@ window.PARTY_GAMES = [
     file: "riskroll.html",
     icon: "🔥",
     desc: "Push-your-luck Farkle 10,000 dice game with Hot Dice & Final Round."
+  },
+  {
+    name: "Tic Tac Champions",
+    file: "tictacchampions.html",
+    icon: "❌",
+    desc: "Knockout Tic-Tac-Toe bracket tournament (Best of 1/3/5 + Infinity Mode)."
   }
 ];
 
