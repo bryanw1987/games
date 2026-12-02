@@ -1,0 +1,1702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Liar's Bluff — Bluffing Dice Game</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1c2842;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --amber: #f59e0b;
+      --gold: #facc15;
+      --green: #22c55e;
+      --red: #ef4444;
+      --cyan: #38bdf8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #422006 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      padding-bottom: 90px;
+    }
+
+    .hidden { display: none !important; }
+    .container { width: 100%; max-width: 800px; margin: 0 auto; }
+
+    /* Topbar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      background: rgba(19, 28, 49, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      backdrop-filter: blur(10px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      font-size: 1.2rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--amber), #dc2626);
+      color: #fff;
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .room-pill {
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Cards & Controls */
+    .card {
+      background: rgba(19, 28, 49, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+      margin-bottom: 16px;
+    }
+
+    h1 { font-size: 2rem; font-weight: 900; margin-bottom: 8px; }
+    h2 { font-size: 1.35rem; font-weight: 800; margin-bottom: 12px; }
+    h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 8px; }
+    p.sub { color: var(--muted); font-size: 0.95rem; line-height: 1.45; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 20px;
+      border-radius: 14px;
+      border: none;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; transform: none; }
+
+    .btn-primary { background: linear-gradient(135deg, var(--primary), #8b5cf6); }
+    .btn-amber { background: linear-gradient(135deg, var(--amber), #ea580c); }
+    .btn-green { background: linear-gradient(135deg, #16a34a, var(--green)); }
+    .btn-red { background: linear-gradient(135deg, #dc2626, var(--red)); }
+    .btn-cyan { background: linear-gradient(135deg, #0284c7, var(--cyan)); }
+    .btn-ghost { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 8px 13px; font-size: 0.86rem; border-radius: 10px; }
+    .btn-block { width: 100%; }
+
+    input, select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 600;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--amber); }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .mt-12 { margin-top: 12px; }
+    .mt-16 { margin-top: 16px; }
+    .mt-20 { margin-top: 20px; }
+
+    /* Error & Toast */
+    #error-banner {
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid var(--red);
+      color: #fecaca;
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.92rem;
+    }
+
+    #toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      border: 1px solid var(--amber);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      z-index: 10000;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Lobby */
+    .join-code-big {
+      font-size: 2.6rem;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      color: var(--gold);
+      text-align: center;
+      margin: 6px 0;
+    }
+
+    .qr-wrap {
+      display: flex;
+      background: #fff;
+      padding: 12px;
+      border-radius: 16px;
+      width: fit-content;
+      margin: 12px auto;
+    }
+    .qr-wrap img { width: 170px; height: 170px; display: block; }
+
+    .player-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .chip.host { border-color: var(--amber); color: #fde68a; }
+    .chip.active-turn {
+      border-color: var(--gold);
+      background: rgba(245, 158, 11, 0.22);
+      box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.35);
+      color: #fff;
+    }
+    .chip.eliminated { opacity: 0.45; text-decoration: line-through; }
+
+    /* Timer */
+    .timer-wrap { margin-bottom: 14px; }
+    .timer-meta { display: flex; justify-content: space-between; font-size: 0.9rem; font-weight: 700; margin-bottom: 6px; }
+    .timer-track { width: 100%; height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+    .timer-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--green), var(--amber)); transition: width 0.2s linear; }
+    .timer-fill.danger { background: linear-gradient(90deg, #f97316, var(--red)); }
+
+    /* Table Bid Hero */
+    .table-bid-box {
+      text-align: center;
+      padding: 20px 16px;
+      border-radius: 18px;
+      background: linear-gradient(145deg, rgba(245, 158, 11, 0.2), rgba(220, 38, 38, 0.14));
+      border: 2px solid rgba(245, 158, 11, 0.45);
+      margin-bottom: 16px;
+    }
+    .table-bid-lbl {
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #fde68a;
+      margin-bottom: 8px;
+    }
+    .table-bid-main {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      font-size: 2.3rem;
+      font-weight: 900;
+      color: #fff;
+    }
+    .table-bid-by {
+      margin-top: 8px;
+      font-size: 0.92rem;
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+    .bid-history {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .hist-pill {
+      font-size: 0.78rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.3);
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    /* CSS Dice */
+    .dice-row {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 10px 0;
+    }
+
+    .die {
+      width: 54px;
+      height: 54px;
+      background: #f8fafc;
+      border-radius: 12px;
+      border: 2px solid #cbd5e1;
+      box-shadow: inset 0 -3px 5px rgba(0, 0, 0, 0.18), 0 6px 14px rgba(0, 0, 0, 0.4);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 7px;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+    .die.sm { width: 40px; height: 40px; border-radius: 9px; padding: 5px; }
+    .die.wild-die {
+      background: linear-gradient(145deg, #fef08a, #f59e0b);
+      border-color: #fde047;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.75rem;
+      color: #78350f;
+      font-weight: 900;
+    }
+    .die.wild-die.sm { font-size: 1.3rem; }
+    .die.match-hit {
+      border: 3px solid var(--green);
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.45), 0 6px 14px rgba(0, 0, 0, 0.4);
+      transform: translateY(-2px);
+    }
+    .die.match-dim { opacity: 0.38; }
+
+    .pip {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: #0f172a;
+    }
+
+    /* Private Cup Box */
+    .cup-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    .cup-covered {
+      padding: 18px 10px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px dashed rgba(255, 255, 255, 0.18);
+      color: var(--muted);
+      font-weight: 700;
+      margin: 10px 0;
+    }
+
+    /* Bid Controls */
+    .bid-panel {
+      background: rgba(245, 158, 11, 0.1);
+      border: 2px solid rgba(245, 158, 11, 0.45);
+      border-radius: 18px;
+      padding: 18px;
+    }
+
+    .qty-stepper {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin: 10px 0 14px;
+    }
+    .qty-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: #fff;
+      font-size: 1.6rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .qty-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .qty-val {
+      min-width: 68px;
+      text-align: center;
+      font-size: 2.2rem;
+      font-weight: 900;
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .face-picker {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .face-btn {
+      padding: 6px;
+      border-radius: 14px;
+      background: var(--surface-2);
+      border: 3px solid transparent;
+      cursor: pointer;
+      transition: transform 0.12s, border-color 0.12s;
+    }
+    .face-btn:hover { transform: scale(1.06); }
+    .face-btn.selected {
+      border-color: var(--gold);
+      background: rgba(250, 204, 21, 0.18);
+      transform: scale(1.1);
+    }
+
+    /* Reveal Cups Grid */
+    .reveal-verdict {
+      text-align: center;
+      padding: 16px;
+      border-radius: 16px;
+      margin-bottom: 14px;
+      border: 2px solid var(--border);
+    }
+    .reveal-verdict.bluff-caught {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: var(--red);
+    }
+    .reveal-verdict.bid-good {
+      background: rgba(34, 197, 94, 0.16);
+      border-color: var(--green);
+    }
+    .reveal-verdict.exact-hit {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--cyan);
+    }
+
+    .cups-reveal-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .cup-reveal-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+    .cup-reveal-row.lost-die {
+      border-color: var(--red);
+      background: rgba(239, 68, 68, 0.12);
+    }
+    .cup-reveal-row.gained-die {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    /* Standings */
+    .standings-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .standing-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface-2);
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-weight: 700;
+    }
+    .standing-row.champ { border-color: var(--amber); background: rgba(245, 158, 11, 0.18); }
+  </style>
+</head>
+<body>
+  <div id="toast" class="hidden"></div>
+
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <span>🎲 Liar's Cup</span>
+        <span class="badge">Bluff Dice</span>
+      </div>
+      <div id="header-room" class="room-pill hidden">
+        <span>ROOM: <strong id="header-code">------</strong></span>
+        <button id="btn-leave-top" class="btn btn-ghost btn-sm" style="padding:4px 10px;">Leave</button>
+      </div>
+    </header>
+
+    <div id="error-banner" class="hidden">
+      <span id="error-text"></span>
+      <button id="btn-close-error" class="btn btn-ghost btn-sm">Dismiss</button>
+    </div>
+
+    <!-- ==================== VIEW: HOME ==================== -->
+    <section id="view-home">
+      <div class="card" style="text-align:center; padding: 30px 24px;">
+        <div style="font-size: 3rem; margin-bottom: 6px;">🎲🤥🏆</div>
+        <h1>Liar's Cup</h1>
+        <p class="sub" style="max-width: 540px; margin: 0 auto;">
+          Roll your secret dice under your cup, outbid the table on how many matching dice exist across <em>everyone's</em> cups, and slam <strong>Call Liar!</strong> when someone gets too greedy. Last player with dice wins!
+        </p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>🎤 Host a Table</h2>
+          <p class="sub">Create a room, choose starting dice and Wild 1s rules, and share the QR code.</p>
+          <div class="mt-16">
+            <label for="host-name-input">Your Screen Name</label>
+            <input id="host-name-input" type="text" maxlength="18" placeholder="e.g. Bryan" />
+          </div>
+          <button id="btn-host-game" class="btn btn-amber btn-block mt-16">Create Table</button>
+        </div>
+
+        <div class="card">
+          <h2>🎟️ Join a Table</h2>
+          <p class="sub">Enter the 6-letter room code or scan the host's QR code.</p>
+          <div class="mt-16">
+            <label for="join-code-input">Room Code</label>
+            <input id="join-code-input" type="text" maxlength="6" placeholder="ABCDEF" style="text-transform:uppercase; letter-spacing:0.15em;" />
+          </div>
+          <div class="mt-12">
+            <label for="join-name-input">Your Screen Name</label>
+            <input id="join-name-input" type="text" maxlength="18" placeholder="Your name" />
+          </div>
+          <button id="btn-join-game" class="btn btn-primary btn-block mt-16">Join Table</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: LOBBY ==================== -->
+    <section id="view-lobby" class="hidden">
+      <div class="card" style="text-align:center;">
+        <p class="sub" style="text-transform:uppercase; font-weight:800; letter-spacing:0.08em;">Join Code</p>
+        <div id="lobby-code" class="join-code-big">------</div>
+        <div class="qr-wrap"><img id="lobby-qr" alt="Scan to join Liar's Cup" /></div>
+        <div class="row" style="justify-content:center; margin-top:8px;">
+          <button id="btn-copy-link" class="btn btn-ghost btn-sm">📋 Copy Join Link</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <h2>Players (<span id="lobby-player-count">0</span>)</h2>
+          <span class="sub" id="lobby-rules-summary" style="font-weight:700; color:#fde68a;">5 Dice • ★ Wild 1s ON • 30s</span>
+        </div>
+        <div id="lobby-players" class="player-chips"></div>
+      </div>
+
+      <div id="host-lobby-controls" class="card hidden">
+        <h2>⚙️ Table Rules</h2>
+        <div class="grid-3 mt-12">
+          <div>
+            <label for="setting-start-dice">Starting Dice</label>
+            <select id="setting-start-dice">
+              <option value="3">3 Dice (Quick)</option>
+              <option value="5" selected>5 Dice (Classic)</option>
+              <option value="6">6 Dice (Marathon)</option>
+            </select>
+          </div>
+          <div>
+            <label for="setting-wild-ones">★ Wild 1s</label>
+            <select id="setting-wild-ones">
+              <option value="true" selected>ON (1s count as 2–6)</option>
+              <option value="false">OFF (No Wilds, bid 1–6)</option>
+            </select>
+          </div>
+          <div>
+            <label for="setting-turn-sec">Turn Timer</label>
+            <select id="setting-turn-sec">
+              <option value="20">20 Seconds (Fast)</option>
+              <option value="30" selected>30 Seconds (Standard)</option>
+              <option value="45">45 Seconds (Relaxed)</option>
+              <option value="0">No Timer</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="mt-12">
+          <label for="setting-exact-call">🎯 "Spot On!" (Exact Count Call)</label>
+          <select id="setting-exact-call">
+            <option value="true" selected>ON (Nail exact count to win a lost die back!)</option>
+            <option value="false">OFF (Raise or Call Liar only)</option>
+          </select>
+        </div>
+
+        <button id="btn-start-game" class="btn btn-green btn-block mt-20">🎲 Shake Cups &amp; Start</button>
+      </div>
+
+      <div id="guest-lobby-wait" class="card hidden" style="text-align:center;">
+        <h3>Waiting for the host to start the roll...</h3>
+        <p class="sub" id="guest-lobby-summary">5 dice each • Wild 1s active</p>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: BIDDING ==================== -->
+    <section id="view-bidding" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+          <span class="chip" id="bid-round-badge">Round 1</span>
+          <span class="chip" id="bid-total-dice-badge" style="border-color:var(--amber); color:#fde68a;">🎲 0 dice in play</span>
+        </div>
+
+        <!-- Players & Remaining Dice -->
+        <div id="bid-players-bar" class="player-chips" style="margin-top:0; margin-bottom:14px;"></div>
+
+        <!-- Turn Timer -->
+        <div id="bid-timer-wrap" class="timer-wrap hidden">
+          <div class="timer-meta">
+            <span id="bid-timer-label">Waiting...</span>
+            <span id="bid-timer-secs">30s</span>
+          </div>
+          <div class="timer-track"><div id="bid-timer-fill" class="timer-fill"></div></div>
+        </div>
+
+        <!-- Current Table Bid -->
+        <div class="table-bid-box">
+          <div class="table-bid-lbl" id="table-bid-label">Current Table Bid</div>
+          <div id="table-bid-main" class="table-bid-main">No bid yet</div>
+          <div id="table-bid-by" class="table-bid-by">Opening player sets the first bid!</div>
+          <div id="bid-history" class="bid-history"></div>
+        </div>
+
+        <!-- My Private Cup -->
+        <div class="cup-box">
+          <div class="row" style="justify-content:space-between; margin-bottom:6px;">
+            <strong id="my-cup-title">🥤 Your Private Cup</strong>
+            <button id="btn-toggle-cup" class="btn btn-ghost btn-sm" type="button">🙈 Hide Dice</button>
+          </div>
+          <div id="my-cup-dice" class="dice-row"></div>
+          <div id="my-cup-covered" class="cup-covered hidden">Cup Covered — Tap "👀 Peek at Dice" to look</div>
+          <p id="my-cup-helper" class="sub" style="font-size:0.86rem; margin-top:4px;"></p>
+        </div>
+
+        <!-- My Turn Controls -->
+        <div id="my-turn-panel" class="bid-panel hidden">
+          <h3 style="text-align:center; color:#fde047;">🎯 Your Turn! Raise the Bid or Challenge</h3>
+
+          <div class="qty-stepper">
+            <button id="btn-qty-minus" class="qty-btn" type="button">−</button>
+            <div id="picker-qty-val" class="qty-val">1</div>
+            <button id="btn-qty-plus" class="qty-btn" type="button">+</button>
+          </div>
+
+          <div id="face-picker" class="face-picker"></div>
+
+          <button id="btn-place-bid" class="btn btn-green btn-block">🎲 Bid 1 × 2s</button>
+
+          <div id="challenge-row" class="row mt-12 hidden">
+            <button id="btn-call-liar" class="btn btn-red" style="flex:1;" type="button">🚨 CALL LIAR!</button>
+            <button id="btn-call-exact" class="btn btn-cyan hidden" style="flex:1;" type="button">🎯 SPOT ON! (Exact)</button>
+          </div>
+          <p id="bid-hint-msg" class="sub mt-12" style="text-align:center; font-size:0.84rem;"></p>
+        </div>
+
+        <!-- Waiting on Another Player -->
+        <div id="wait-turn-panel" class="hidden" style="text-align:center; padding:10px 4px;">
+          <p id="wait-turn-msg" class="sub" style="font-weight:700; color:#e2e8f0;"></p>
+          <button id="btn-host-force-turn" class="btn btn-ghost btn-sm mt-12 hidden" type="button">⏭️ Force Idle Player</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: REVEAL ==================== -->
+    <section id="view-reveal" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:12px;">
+          <span class="chip" id="reveal-round-badge">Round 1 Showdown</span>
+          <span class="sub" id="reveal-wild-badge" style="font-weight:700; color:#fde68a;">★ Wild 1s Active</span>
+        </div>
+
+        <div id="reveal-verdict-box" class="reveal-verdict">
+          <div id="reveal-verdict-title" style="font-size:1.35rem; font-weight:900;"></div>
+          <div id="reveal-verdict-count" style="font-size:1.05rem; font-weight:700; margin-top:6px;"></div>
+          <div id="reveal-verdict-consequence" class="sub" style="color:#e2e8f0; margin-top:6px; font-weight:700;"></div>
+        </div>
+
+        <h3>🥤 All Cups Lifted</h3>
+        <div id="reveal-cups-list" class="cups-reveal-list"></div>
+
+        <!-- Auto-advance Countdown Bar -->
+        <div class="timer-wrap mt-20">
+          <div class="timer-meta">
+            <span id="reveal-timer-label">Next roll in...</span>
+            <span id="reveal-timer-secs">15s</span>
+          </div>
+          <div class="timer-track"><div id="reveal-timer-fill" class="timer-fill"></div></div>
+        </div>
+
+        <div id="host-reveal-next" class="row mt-12 hidden">
+          <button id="btn-pause-reveal" class="btn btn-ghost" type="button">⏸️ Pause</button>
+          <button id="btn-next-round" class="btn btn-primary" style="flex:1;" type="button">➡️ Next Roll Now</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: FINISHED ==================== -->
+    <section id="view-finished" class="hidden">
+      <div class="card" style="text-align:center;">
+        <div style="font-size:4rem;">🏆🎲</div>
+        <h1 id="champ-headline">Champion!</h1>
+        <p id="champ-sub" class="sub"></p>
+
+        <div id="final-standings" class="standings-list mt-20"></div>
+
+        <div class="row mt-20" style="justify-content:center;">
+          <button id="btn-play-again" class="btn btn-green hidden">🔄 Play Again (Same Room)</button>
+          <button id="btn-back-home" class="btn btn-ghost">🏠 Back to Liar's Cup Home</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot,
+      collection, query, where, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAdZ5auDDA3El1UReu52GcMv88L7MVjyM4",
+      authDomain: "bwtrivia.firebaseapp.com",
+      projectId: "bwtrivia",
+      storageBucket: "bwtrivia.firebasestorage.app",
+      messagingSenderId: "905208729759",
+      appId: "1:905208729759:web:07633ff00736c3a387d2aa",
+      measurementId: "G-QKW9L9WHMZ"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const REVEAL_AUTO_MS = 15000;
+    const FACE_NAMES = { 1: "Ones", 2: "Twos", 3: "Threes", 4: "Fours", 5: "Fives", 6: "Sixes" };
+    const PIP_POS = {
+      1: [4],
+      2: [2, 6],
+      3: [2, 4, 6],
+      4: [0, 2, 6, 8],
+      5: [0, 2, 4, 6, 8],
+      6: [0, 2, 3, 5, 6, 8]
+    };
+
+    let currentUser = null;
+    let currentGameCode = null;
+    let currentGame = null;
+    let playersList = [];
+    let unsubGame = null;
+    let unsubPlayers = null;
+    let timerInterval = null;
+
+    let phaseKey = "";
+    let autoAdvanceLock = "";
+    let cupHidden = false;
+    let pickQty = 1;
+    let pickFace = 2;
+    let pickerInitKey = "";
+    let isSubmitting = false;
+
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(t._tid);
+      t._tid = setTimeout(() => t.classList.add("hidden"), 2600);
+    }
+
+    function showError(msg) {
+      $("error-text").textContent = msg;
+      $("error-banner").classList.remove("hidden");
+    }
+    $("btn-close-error").addEventListener("click", () => $("error-banner").classList.add("hidden"));
+
+    function showView(id) {
+      ["view-home", "view-lobby", "view-bidding", "view-reveal", "view-finished"].forEach((v) => {
+        $(v).classList.toggle("hidden", v !== id);
+      });
+      $("header-room").classList.toggle("hidden", id === "view-home");
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function genCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let c = "";
+      for (let i = 0; i < 6; i++) c += chars[Math.floor(Math.random() * chars.length)];
+      return c;
+    }
+
+    function rollDiceArray(count) {
+      return Array.from({ length: count }, () => 1 + Math.floor(Math.random() * 6)).sort((a, b) => a - b);
+    }
+
+    function renderDieHtml(val, { wildOnes = true, small = false, state = "" } = {}) {
+      const sizeCls = small ? "sm" : "";
+      const stateCls = state === "match" ? "match-hit" : (state === "dim" ? "match-dim" : "");
+      if (val === 1 && wildOnes) {
+        return `<div class="die wild-die ${sizeCls} ${stateCls}" title="Wild 1">★</div>`;
+      }
+      const pips = PIP_POS[val] || [];
+      let cells = "";
+      for (let i = 0; i < 9; i++) {
+        cells += pips.includes(i) ? `<span class="pip"></span>` : `<span></span>`;
+      }
+      return `<div class="die ${sizeCls} ${stateCls}" title="${val}">${cells}</div>`;
+    }
+
+    async function ensureAuth() {
+      if (auth.currentUser) { currentUser = auth.currentUser; return currentUser; }
+      try {
+        const cred = await signInAnonymously(auth);
+        currentUser = cred.user;
+        return currentUser;
+      } catch (err) {
+        showError(`Firebase Auth error (${err.code || err.message}). Ensure Anonymous Sign-In is enabled.`);
+        throw err;
+      }
+    }
+    onAuthStateChanged(auth, (u) => { if (u) currentUser = u; });
+
+    const urlCode = new URLSearchParams(window.location.search).get("code");
+    if (urlCode) {
+      $("join-code-input").value = urlCode.toUpperCase().slice(0, 6);
+      setTimeout(() => $("join-name-input").focus(), 100);
+    }
+
+    // ==================== BID VALIDATION HELPERS ====================
+    function getMinFace(wildOnes) {
+      return wildOnes ? 2 : 1;
+    }
+
+    function getTotalDiceInPlay(diceCounts) {
+      return Object.values(diceCounts || {}).reduce((sum, n) => sum + (Number(n) || 0), 0);
+    }
+
+    function getLowestValidBid(curBid, wildOnes, maxDice) {
+      const minFace = getMinFace(wildOnes);
+      if (!curBid) return { qty: 1, face: minFace };
+      if (curBid.face < 6) return { qty: curBid.qty, face: curBid.face + 1 };
+      if (curBid.qty < maxDice) return { qty: curBid.qty + 1, face: minFace };
+      return null; // Table maxed out!
+    }
+
+    function isBidLegal(qty, face, curBid, wildOnes, maxDice) {
+      const minFace = getMinFace(wildOnes);
+      if (face < minFace || face > 6) return false;
+      if (qty < 1 || qty > maxDice) return false;
+      if (!curBid) return true;
+      if (qty > curBid.qty) return true;
+      if (qty === curBid.qty && face > curBid.face) return true;
+      return false;
+    }
+
+    function getNextActiveUid(turnOrder, diceCounts, fromUid) {
+      const idx = turnOrder.indexOf(fromUid);
+      const n = turnOrder.length;
+      for (let step = 1; step <= n; step++) {
+        const cand = turnOrder[(idx + step) % n];
+        if ((diceCounts[cand] || 0) > 0) return cand;
+      }
+      return turnOrder[0];
+    }
+
+    // ==================== CREATE / JOIN ROOM ====================
+    $("btn-host-game").addEventListener("click", async () => {
+      const name = $("host-name-input").value.trim();
+      if (!name) { showToast("Enter your screen name first."); return; }
+      $("btn-host-game").disabled = true;
+      try {
+        const user = await ensureAuth();
+        const code = genCode();
+        await setDoc(doc(db, "games", code), {
+          gameType: "liars_cup",
+          code,
+          hostId: user.uid,
+          status: "lobby",
+          startingDice: 5,
+          wildOnes: true,
+          allowExact: true,
+          turnSeconds: 30,
+          roundNumber: 0,
+          turnOrder: [],
+          diceCounts: {},
+          eliminatedOrder: [],
+          activeUid: "",
+          dice: {},
+          currentBid: null,
+          bidHistory: [],
+          lastReveal: null,
+          winnerUid: "",
+          turnEndsAt: 0,
+          revealEndsAt: 0,
+          revealPaused: false,
+          revealRemainingMs: REVEAL_AUTO_MS,
+          createdAt: serverTimestamp()
+        });
+        await setDoc(doc(db, "players", `${code}_${user.uid}`), {
+          gameCode: code,
+          uid: user.uid,
+          name,
+          joinedAt: Date.now()
+        });
+        enterRoom(code);
+      } catch (err) {
+        showError(`Could not create table: ${err.message}`);
+      } finally {
+        $("btn-host-game").disabled = false;
+      }
+    });
+
+    $("btn-join-game").addEventListener("click", async () => {
+      const code = $("join-code-input").value.trim().toUpperCase();
+      const name = $("join-name-input").value.trim();
+      if (code.length < 4) { showToast("Enter a valid room code."); return; }
+      if (!name) { showToast("Enter your screen name."); return; }
+      $("btn-join-game").disabled = true;
+      try {
+        const user = await ensureAuth();
+        const snap = await getDoc(doc(db, "games", code));
+        if (!snap.exists() || snap.data().gameType !== "liars_cup") {
+          showToast("Liar's Cup room not found.");
+          return;
+        }
+        const pRef = doc(db, "players", `${code}_${user.uid}`);
+        const existing = await getDoc(pRef);
+        if (!existing.exists()) {
+          if (snap.data().status !== "lobby") {
+            showToast("Match in progress! Join when the table resets to the lobby.");
+            return;
+          }
+          await setDoc(pRef, { gameCode: code, uid: user.uid, name, joinedAt: Date.now() });
+        } else {
+          await updateDoc(pRef, { name });
+        }
+        enterRoom(code);
+      } catch (err) {
+        showError(`Could not join table: ${err.message}`);
+      } finally {
+        $("btn-join-game").disabled = false;
+      }
+    });
+
+    function enterRoom(code) {
+      cleanup();
+      currentGameCode = code;
+      $("header-code").textContent = code;
+
+      unsubGame = onSnapshot(doc(db, "games", code), (snap) => {
+        if (!snap.exists()) { leaveRoom(); return; }
+        currentGame = snap.data();
+        renderState();
+      }, (err) => showError(`Sync error: ${err.message}`));
+
+      const pq = query(collection(db, "players"), where("gameCode", "==", code));
+      unsubPlayers = onSnapshot(pq, (snap) => {
+        playersList = snap.docs.map((d) => d.data()).sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
+        renderState();
+      });
+    }
+
+    function cleanup() {
+      if (unsubGame) { unsubGame(); unsubGame = null; }
+      if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+
+    function leaveRoom() {
+      cleanup();
+      currentGameCode = null;
+      currentGame = null;
+      playersList = [];
+      phaseKey = "";
+      autoAdvanceLock = "";
+      pickerInitKey = "";
+      cupHidden = false;
+      showView("view-home");
+    }
+
+    $("btn-leave-top").addEventListener("click", leaveRoom);
+    $("btn-back-home").addEventListener("click", leaveRoom);
+
+    $("btn-copy-link").addEventListener("click", async () => {
+      const url = `${window.location.origin}${window.location.pathname}?code=${currentGameCode}`;
+      try { await navigator.clipboard.writeText(url); showToast("Join link copied!"); }
+      catch { showToast(`Room code: ${currentGameCode}`); }
+    });
+
+    // Lobby Settings Sync
+    ["setting-start-dice", "setting-wild-ones", "setting-turn-sec", "setting-exact-call"].forEach((id) => {
+      $(id).addEventListener("change", () => {
+        if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+        updateDoc(doc(db, "games", currentGameCode), {
+          startingDice: Number($("setting-start-dice").value),
+          wildOnes: $("setting-wild-ones").value === "true",
+          turnSeconds: Number($("setting-turn-sec").value),
+          allowExact: $("setting-exact-call").value === "true"
+        });
+      });
+    });
+
+    // Private Cup Toggle
+    $("btn-toggle-cup").addEventListener("click", () => {
+      cupHidden = !cupHidden;
+      renderMyCup();
+    });
+
+    // ==================== GAME FLOW (HOST & ACTIVE PLAYER) ====================
+    async function rollNewRound(roundNum, turnOrder, diceCounts, starterUid, turnSeconds) {
+      const dice = {};
+      turnOrder.forEach((uid) => {
+        const cnt = diceCounts[uid] || 0;
+        dice[uid] = cnt > 0 ? rollDiceArray(cnt) : [];
+      });
+
+      const actualStarter = (diceCounts[starterUid] || 0) > 0
+        ? starterUid
+        : getNextActiveUid(turnOrder, diceCounts, starterUid);
+
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "bidding",
+        roundNumber: roundNum,
+        turnOrder,
+        diceCounts,
+        activeUid: actualStarter,
+        dice,
+        currentBid: null,
+        bidHistory: [],
+        lastReveal: null,
+        revealEndsAt: 0,
+        revealPaused: false,
+        turnEndsAt: turnSeconds > 0 ? Date.now() + turnSeconds * 1000 : 0
+      });
+    }
+
+    $("btn-start-game").addEventListener("click", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      if (playersList.length < 2) {
+        showToast("Need at least 2 players to play Liar's Cup!");
+        return;
+      }
+      $("btn-start-game").disabled = true;
+      try {
+        const startingDice = Number($("setting-start-dice").value) || 5;
+        const wildOnes = $("setting-wild-ones").value === "true";
+        const turnSeconds = Number($("setting-turn-sec").value);
+        const allowExact = $("setting-exact-call").value === "true";
+
+        const turnOrder = shuffle(playersList.map((p) => p.uid));
+        const diceCounts = {};
+        turnOrder.forEach((uid) => { diceCounts[uid] = startingDice; });
+
+        await updateDoc(doc(db, "games", currentGameCode), {
+          startingDice,
+          wildOnes,
+          turnSeconds,
+          allowExact,
+          eliminatedOrder: [],
+          winnerUid: ""
+        });
+        await rollNewRound(1, turnOrder, diceCounts, turnOrder[0], turnSeconds);
+      } catch (err) {
+        showError(`Could not start: ${err.message}`);
+      } finally {
+        $("btn-start-game").disabled = false;
+      }
+    });
+
+    // Place a Bid
+    async function submitBid(qty, face) {
+      if (!currentGame || currentGame.status !== "bidding" || isSubmitting) return;
+      const wildOnes = currentGame.wildOnes !== false;
+      const maxDice = getTotalDiceInPlay(currentGame.diceCounts);
+      if (!isBidLegal(qty, face, currentGame.currentBid, wildOnes, maxDice)) {
+        showToast("Your bid must be higher than the current table bid!");
+        return;
+      }
+
+      isSubmitting = true;
+      try {
+        const bidderUid = currentGame.activeUid;
+        const nextUid = getNextActiveUid(currentGame.turnOrder, currentGame.diceCounts, bidderUid);
+        const newBid = { uid: bidderUid, qty, face };
+        const history = [...(currentGame.bidHistory || []), newBid].slice(-6);
+        const turnSec = currentGame.turnSeconds || 0;
+
+        await updateDoc(doc(db, "games", currentGameCode), {
+          currentBid: newBid,
+          bidHistory: history,
+          activeUid: nextUid,
+          turnEndsAt: turnSec > 0 ? Date.now() + turnSec * 1000 : 0
+        });
+      } catch (err) {
+        showError(`Bid failed: ${err.message}`);
+      } finally {
+        isSubmitting = false;
+      }
+    }
+
+    // Challenge: "LIAR" or "EXACT"
+    async function submitChallenge(callType) {
+      if (!currentGame || currentGame.status !== "bidding" || !currentGame.currentBid || isSubmitting) return;
+      isSubmitting = true;
+      try {
+        const callerUid = currentGame.activeUid;
+        const bid = currentGame.currentBid;
+        const wildOnes = currentGame.wildOnes !== false;
+        const allDice = currentGame.dice || {};
+
+        let exactFaceCount = 0;
+        let wildCount = 0;
+        Object.values(allDice).forEach((arr) => {
+          (arr || []).forEach((d) => {
+            if (d === bid.face) exactFaceCount++;
+            else if (wildOnes && d === 1) wildCount++;
+          });
+        });
+        const totalMatches = exactFaceCount + wildCount;
+
+        const newCounts = { ...(currentGame.diceCounts || {}) };
+        const eliminatedOrder = [...(currentGame.eliminatedOrder || [])];
+        const maxStart = currentGame.startingDice || 5;
+
+        let loserUid = "";
+        let gainerUid = "";
+        let outcomeType = ""; // "bluff_caught" | "bid_good" | "exact_hit" | "exact_miss"
+        let nextStarterUid = callerUid;
+
+        if (callType === "EXACT") {
+          if (totalMatches === bid.qty) {
+            outcomeType = "exact_hit";
+            if ((newCounts[callerUid] || 0) < maxStart) {
+              newCounts[callerUid] = (newCounts[callerUid] || 0) + 1;
+              gainerUid = callerUid;
+            } else {
+              // Already at max dice: bidder loses 1 die instead
+              newCounts[bid.uid] = Math.max(0, (newCounts[bid.uid] || 0) - 1);
+              loserUid = bid.uid;
+            }
+            nextStarterUid = callerUid;
+          } else {
+            outcomeType = "exact_miss";
+            newCounts[callerUid] = Math.max(0, (newCounts[callerUid] || 0) - 1);
+            loserUid = callerUid;
+            nextStarterUid = callerUid;
+          }
+        } else {
+          // CALL LIAR
+          if (totalMatches < bid.qty) {
+            outcomeType = "bluff_caught";
+            newCounts[bid.uid] = Math.max(0, (newCounts[bid.uid] || 0) - 1);
+            loserUid = bid.uid;
+            nextStarterUid = bid.uid;
+          } else {
+            outcomeType = "bid_good";
+            newCounts[callerUid] = Math.max(0, (newCounts[callerUid] || 0) - 1);
+            loserUid = callerUid;
+            nextStarterUid = callerUid;
+          }
+        }
+
+        let newlyEliminatedUid = "";
+        if (loserUid && newCounts[loserUid] === 0 && !eliminatedOrder.includes(loserUid)) {
+          eliminatedOrder.push(loserUid);
+          newlyEliminatedUid = loserUid;
+        }
+
+        const survivors = currentGame.turnOrder.filter((u) => (newCounts[u] || 0) > 0);
+        const champUid = survivors.length === 1 ? survivors[0] : "";
+
+        await updateDoc(doc(db, "games", currentGameCode), {
+          status: "reveal",
+          diceCounts: newCounts,
+          eliminatedOrder,
+          winnerUid: champUid,
+          turnEndsAt: 0,
+          revealEndsAt: Date.now() + REVEAL_AUTO_MS,
+          revealPaused: false,
+          revealRemainingMs: REVEAL_AUTO_MS,
+          lastReveal: {
+            callType,
+            callerUid,
+            bidderUid: bid.uid,
+            bidQty: bid.qty,
+            bidFace: bid.face,
+            exactFaceCount,
+            wildCount,
+            totalMatches,
+            outcomeType,
+            loserUid,
+            gainerUid,
+            newlyEliminatedUid,
+            nextStarterUid
+          }
+        });
+      } catch (err) {
+        showError(`Challenge failed: ${err.message}`);
+      } finally {
+        isSubmitting = false;
+      }
+    }
+
+    // Force Idle Turn (Timeout or Host Click)
+    async function forceIdleTurn() {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "bidding") return;
+      if (currentGame.currentBid) {
+        await submitChallenge("LIAR");
+      } else {
+        const minFace = getMinFace(currentGame.wildOnes !== false);
+        await submitBid(1, minFace);
+      }
+    }
+
+    $("btn-host-force-turn").addEventListener("click", forceIdleTurn);
+
+    // Advance from Reveal -> Next Round or Finished (Host)
+    async function advanceFromReveal() {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "reveal") return;
+      if (currentGame.winnerUid) {
+        await updateDoc(doc(db, "games", currentGameCode), { status: "finished" });
+        return;
+      }
+      const nextStarter = currentGame.lastReveal?.nextStarterUid || currentGame.turnOrder[0];
+      await rollNewRound(
+        (currentGame.roundNumber || 1) + 1,
+        currentGame.turnOrder,
+        currentGame.diceCounts,
+        nextStarter,
+        currentGame.turnSeconds || 0
+      );
+    }
+
+    $("btn-next-round").addEventListener("click", advanceFromReveal);
+
+    // Host Pause / Resume Reveal Timer
+    $("btn-pause-reveal").addEventListener("click", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "reveal") return;
+      if (currentGame.revealPaused) {
+        const rem = Math.max(1000, currentGame.revealRemainingMs || REVEAL_AUTO_MS);
+        await updateDoc(doc(db, "games", currentGameCode), {
+          revealPaused: false,
+          revealEndsAt: Date.now() + rem
+        });
+      } else {
+        const rem = Math.max(1000, (currentGame.revealEndsAt || Date.now()) - Date.now());
+        await updateDoc(doc(db, "games", currentGameCode), {
+          revealPaused: true,
+          revealRemainingMs: rem
+        });
+      }
+    });
+
+    // Play Again (Same Room, Host)
+    $("btn-play-again").addEventListener("click", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "lobby",
+        roundNumber: 0,
+        diceCounts: {},
+        eliminatedOrder: [],
+        dice: {},
+        currentBid: null,
+        bidHistory: [],
+        lastReveal: null,
+        winnerUid: ""
+      });
+    });
+
+    // ==================== BID PICKER UI EVENTS ====================
+    function updateBidPickerUI() {
+      if (!currentGame || currentGame.status !== "bidding") return;
+      const wildOnes = currentGame.wildOnes !== false;
+      const maxDice = getTotalDiceInPlay(currentGame.diceCounts);
+      const curBid = currentGame.currentBid;
+      const lowest = getLowestValidBid(curBid, wildOnes, maxDice);
+
+      const minFace = getMinFace(wildOnes);
+      if (pickFace < minFace) pickFace = minFace;
+      if (pickQty > maxDice) pickQty = maxDice;
+
+      // Enforce legal min qty for the selected face
+      let minQtyForFace = 1;
+      if (curBid) {
+        minQtyForFace = pickFace > curBid.face ? curBid.qty : curBid.qty + 1;
+      }
+      if (pickQty < minQtyForFace && minQtyForFace <= maxDice) {
+        pickQty = minQtyForFace;
+      }
+
+      $("picker-qty-val").textContent = pickQty;
+      $("btn-qty-minus").disabled = !lowest || pickQty <= minQtyForFace;
+      $("btn-qty-plus").disabled = !lowest || pickQty >= maxDice;
+
+      const faces = wildOnes ? [2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6];
+      $("face-picker").innerHTML = faces.map((f) => `
+        <button type="button" class="face-btn ${f === pickFace ? "selected" : ""}" data-pick-face="${f}">
+          ${renderDieHtml(f, { wildOnes: false, small: true })}
+        </button>
+      `).join("");
+
+      const legal = isBidLegal(pickQty, pickFace, curBid, wildOnes, maxDice);
+      $("btn-place-bid").disabled = !legal;
+      if (!lowest) {
+        $("btn-place-bid").textContent = "🚫 Max Bid Reached — You Must Challenge!";
+      } else {
+        $("btn-place-bid").textContent = `🎲 Bid ${pickQty} × ${FACE_NAMES[pickFace]}`;
+      }
+
+      const hasBid = Boolean(curBid);
+      $("challenge-row").classList.toggle("hidden", !hasBid);
+      $("btn-call-exact").classList.toggle("hidden", !hasBid || !currentGame.allowExact);
+
+      $("bid-hint-msg").textContent = wildOnes
+        ? "★ Wild 1s are ON: Every 1 on the table counts toward the bid face."
+        : "Wild 1s are OFF: Only exact matching faces count.";
+    }
+
+    $("btn-qty-minus").addEventListener("click", () => {
+      pickQty = Math.max(1, pickQty - 1);
+      updateBidPickerUI();
+    });
+
+    $("btn-qty-plus").addEventListener("click", () => {
+      const maxDice = getTotalDiceInPlay(currentGame?.diceCounts);
+      pickQty = Math.min(maxDice, pickQty + 1);
+      updateBidPickerUI();
+    });
+
+    $("face-picker").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-pick-face]");
+      if (!btn) return;
+      pickFace = Number(btn.dataset.pickFace);
+      const curBid = currentGame?.currentBid;
+      const maxDice = getTotalDiceInPlay(currentGame?.diceCounts);
+      if (curBid) {
+        const minQ = pickFace > curBid.face ? curBid.qty : curBid.qty + 1;
+        if (pickQty < minQ) pickQty = Math.min(maxDice, minQ);
+      }
+      updateBidPickerUI();
+    });
+
+    $("btn-place-bid").addEventListener("click", () => {
+      if (currentGame?.activeUid === currentUser?.uid) submitBid(pickQty, pickFace);
+    });
+    $("btn-call-liar").addEventListener("click", () => {
+      if (currentGame?.activeUid === currentUser?.uid) submitChallenge("LIAR");
+    });
+    $("btn-call-exact").addEventListener("click", () => {
+      if (currentGame?.activeUid === currentUser?.uid) submitChallenge("EXACT");
+    });
+
+    // ==================== RENDER MY PRIVATE CUP ====================
+    function renderMyCup() {
+      if (!currentGame) return;
+      const myDice = (currentGame.dice || {})[currentUser?.uid] || [];
+      const wildOnes = currentGame.wildOnes !== false;
+      const curBid = currentGame.currentBid;
+
+      if (myDice.length === 0) {
+        $("my-cup-title").textContent = "💀 You're Out (Spectating)";
+        $("btn-toggle-cup").classList.add("hidden");
+        $("my-cup-dice").classList.add("hidden");
+        $("my-cup-covered").classList.add("hidden");
+        $("my-cup-helper").textContent = "Watch the survivors battle it out!";
+        return;
+      }
+
+      $("my-cup-title").textContent = `🥤 Your Private Cup (${myDice.length} dice)`;
+      $("btn-toggle-cup").classList.remove("hidden");
+      $("btn-toggle-cup").textContent = cupHidden ? "👀 Peek at Dice" : "🙈 Hide Dice";
+      $("my-cup-dice").classList.toggle("hidden", cupHidden);
+      $("my-cup-covered").classList.toggle("hidden", !cupHidden);
+
+      if (!cupHidden) {
+        $("my-cup-dice").innerHTML = myDice.map((d) => {
+          const isMatch = curBid && (d === curBid.face || (wildOnes && d === 1));
+          return renderDieHtml(d, { wildOnes, state: isMatch ? "match" : "" });
+        }).join("");
+
+        if (curBid) {
+          const myMatches = myDice.filter((d) => d === curBid.face || (wildOnes && d === 1)).length;
+          $("my-cup-helper").textContent = `You personally hold ${myMatches} matching ${FACE_NAMES[curBid.face].toLowerCase()}${wildOnes ? " (including ★ wilds)" : ""}.`;
+        } else {
+          $("my-cup-helper").textContent = wildOnes ? "★ Gold stars are Wild 1s — they count as any number 2–6!" : "Only you can see these dice.";
+        }
+      } else {
+        $("my-cup-helper").textContent = "Your dice are hidden from wandering eyes.";
+      }
+    }
+
+    // ==================== RENDER STATE ====================
+    function renderState() {
+      if (!currentGame) return;
+      const isHost = currentGame.hostId === currentUser?.uid;
+      const playerMap = Object.fromEntries(playersList.map((p) => [p.uid, p]));
+      const wildOnes = currentGame.wildOnes !== false;
+
+      // ---- LOBBY ----
+      if (currentGame.status === "lobby") {
+        clearInterval(timerInterval);
+        pickerInitKey = "";
+        showView("view-lobby");
+        $("lobby-code").textContent = currentGame.code;
+        const joinUrl = `${window.location.origin}${window.location.pathname}?code=${currentGame.code}`;
+        const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(joinUrl)}`;
+        if ($("lobby-qr").src !== qrSrc) $("lobby-qr").src = qrSrc;
+
+        $("lobby-player-count").textContent = playersList.length;
+        const tSec = currentGame.turnSeconds ?? 30;
+        const ruleSummary = `${currentGame.startingDice || 5} Dice • ${wildOnes ? "★ Wild 1s ON" : "No Wilds"} • ${tSec > 0 ? `${tSec}s` : "No Timer"}`;
+        $("lobby-rules-summary").textContent = ruleSummary;
+        $("guest-lobby-summary").textContent = ruleSummary;
+
+        $("lobby-players").innerHTML = playersList.map((p) => `
+          <span class="chip ${p.uid === currentGame.hostId ? "host" : ""}">
+            ${p.uid === currentGame.hostId ? "👑" : "🎲"} ${escapeHtml(p.name)}
+          </span>
+        `).join("");
+
+        $("host-lobby-controls").classList.toggle("hidden", !isHost);
+        $("guest-lobby-wait").classList.toggle("hidden", isHost);
+        if (isHost) {
+          $("setting-start-dice").value = String(currentGame.startingDice || 5);
+          $("setting-wild-ones").value = String(wildOnes);
+          $("setting-turn-sec").value = String(tSec);
+          $("setting-exact-call").value = String(currentGame.allowExact !== false);
+          $("btn-start-game").disabled = playersList.length < 2;
+        }
+        return;
+      }
+
+      // ---- BIDDING ----
+      if (currentGame.status === "bidding") {
+        showView("view-bidding");
+        const diceCounts = currentGame.diceCounts || {};
+        const totalDice = getTotalDiceInPlay(diceCounts);
+        const curBid = currentGame.currentBid;
+        const activeUid = currentGame.activeUid;
+        const activePlayer = playerMap[activeUid] || { name: "Player" };
+        const isMyTurn = activeUid === currentUser?.uid;
+
+        $("bid-round-badge").textContent = `Round ${currentGame.roundNumber}`;
+        $("bid-total-dice-badge").textContent = `🎲 ${totalDice} dice in play`;
+
+        $("bid-players-bar").innerHTML = (currentGame.turnOrder || []).map((uid) => {
+          const p = playerMap[uid] || { name: "Player" };
+          const cnt = diceCounts[uid] || 0;
+          const isAct = uid === activeUid;
+          return `
+            <span class="chip ${isAct ? "active-turn" : ""} ${cnt === 0 ? "eliminated" : ""}">
+              ${cnt === 0 ? "💀" : (isAct ? "👉" : "🎲")} ${escapeHtml(p.name)} (${cnt})
+            </span>
+          `;
+        }).join("");
+
+        if (curBid) {
+          const bidderName = playerMap[curBid.uid]?.name || "Player";
+          $("table-bid-label").textContent = "Current Table Bid";
+          $("table-bid-main").innerHTML = `<span>${curBid.qty} ×</span> ${renderDieHtml(curBid.face, { wildOnes: false, small: true })} <span>${FACE_NAMES[curBid.face]}</span>`;
+          $("table-bid-by").textContent = `Called by ${bidderName}`;
+        } else {
+          $("table-bid-label").textContent = "Fresh Roll — Opening Bid";
+          $("table-bid-main").textContent = "Waiting for Opening Bid";
+          $("table-bid-by").textContent = `${activePlayer.name} starts Round ${currentGame.roundNumber}!`;
+        }
+
+        const hist = currentGame.bidHistory || [];
+        $("bid-history").innerHTML = hist.slice(0, -1).map((h) => `
+          <span class="hist-pill">${escapeHtml(playerMap[h.uid]?.name || "P")}: ${h.qty}×${h.face}s</span>
+        `).join("");
+
+        renderMyCup();
+
+        $("my-turn-panel").classList.toggle("hidden", !isMyTurn);
+        $("wait-turn-panel").classList.toggle("hidden", isMyTurn);
+
+        const turnKey = `bid_${currentGame.roundNumber}_${hist.length}_${activeUid}`;
+        if (isMyTurn) {
+          if (pickerInitKey !== turnKey) {
+            pickerInitKey = turnKey;
+            const lowest = getLowestValidBid(curBid, wildOnes, totalDice);
+            if (lowest) {
+              pickQty = lowest.qty;
+              pickFace = lowest.face;
+            }
+          }
+          updateBidPickerUI();
+        } else {
+          $("wait-turn-msg").textContent = `⏳ Waiting for ${activePlayer.name} to raise or challenge...`;
+          $("btn-host-force-turn").classList.toggle("hidden", !isHost);
+        }
+
+        const turnSec = currentGame.turnSeconds || 0;
+        $("bid-timer-wrap").classList.toggle("hidden", turnSec <= 0);
+        if (turnSec > 0) {
+          $("bid-timer-label").textContent = isMyTurn ? "🎯 Your Turn!" : `⏳ ${activePlayer.name}'s turn`;
+          if (phaseKey !== turnKey) {
+            phaseKey = turnKey;
+            startCountdown(currentGame.turnEndsAt, turnSec * 1000, "bid-timer-secs", "bid-timer-fill", () => {
+              if (isHost && autoAdvanceLock !== turnKey) {
+                autoAdvanceLock = turnKey;
+                forceIdleTurn();
+              }
+            });
+          }
+        } else {
+          clearInterval(timerInterval);
+        }
+        return;
+      }
+
+      // ---- REVEAL ----
+      if (currentGame.status === "reveal") {
+        showView("view-reveal");
+        const rev = currentGame.lastReveal || {};
+        const callerName = playerMap[rev.callerUid]?.name || "Player";
+        const bidderName = playerMap[rev.bidderUid]?.name || "Player";
+        const loserName = playerMap[rev.loserUid]?.name || "";
+        const gainerName = playerMap[rev.gainerUid]?.name || "";
+
+        $("reveal-round-badge").textContent = `Round ${currentGame.roundNumber} Showdown`;
+        $("reveal-wild-badge").textContent = wildOnes ? "★ Wild 1s Counted" : "No Wilds";
+
+        const vBox = $("reveal-verdict-box");
+        vBox.className = "reveal-verdict";
+        if (rev.outcomeType === "bluff_caught") {
+          vBox.classList.add("bluff-caught");
+          $("reveal-verdict-title").textContent = `🚨 ${callerName} Caught ${bidderName} Bluffing!`;
+        } else if (rev.outcomeType === "bid_good") {
+          vBox.classList.add("bid-good");
+          $("reveal-verdict-title").textContent = `✅ ${bidderName}'s Bid Was Good!`;
+        } else if (rev.outcomeType === "exact_hit") {
+          vBox.classList.add("exact-hit");
+          $("reveal-verdict-title").textContent = `🎯 SPOT ON! ${callerName} Nailed the Exact Count!`;
+        } else {
+          vBox.classList.add("bluff-caught");
+          $("reveal-verdict-title").textContent = `❌ Not Exact! ${callerName} Missed the Spot-On Call.`;
+        }
+
+        const breakdown = wildOnes
+          ? `(${rev.exactFaceCount} ${FACE_NAMES[rev.bidFace]?.toLowerCase() || ""} + ${rev.wildCount} ★ wilds)`
+          : "";
+        $("reveal-verdict-count").textContent = `Actual Count: ${rev.totalMatches} × ${FACE_NAMES[rev.bidFace] || ""} ${breakdown} vs Bid of ${rev.bidQty}`;
+
+        if (rev.newlyEliminatedUid) {
+          $("reveal-verdict-consequence").textContent = `💀 ${loserName} lost their last die and is ELIMINATED!`;
+        } else if (gainerName) {
+          $("reveal-verdict-consequence").textContent = `✨ ${gainerName} wins a die back! (${currentGame.diceCounts[rev.gainerUid]} dice)`;
+        } else if (loserName) {
+          $("reveal-verdict-consequence").textContent = `💔 ${loserName} loses 1 die (${currentGame.diceCounts[rev.loserUid]} left).`;
+        } else {
+          $("reveal-verdict-consequence").textContent = "";
+        }
+
+        const allDice = currentGame.dice || {};
+        $("reveal-cups-list").innerHTML = (currentGame.turnOrder || [])
+          .filter((uid) => (allDice[uid] || []).length > 0)
+          .map((uid) => {
+            const p = playerMap[uid] || { name: "Player" };
+            const diceArr = allDice[uid] || [];
+            const isLoser = uid === rev.loserUid;
+            const isGainer = uid === rev.gainerUid;
+            const rowCls = isLoser ? "lost-die" : (isGainer ? "gained-die" : "");
+            const diceHtml = diceArr.map((d) => {
+              const isMatch = d === rev.bidFace || (wildOnes && d === 1);
+              return renderDieHtml(d, { wildOnes, small: true, state: isMatch ? "match" : "dim" });
+            }).join("");
+
+            let statusTag = `${currentGame.diceCounts[uid] || 0} left`;
+            if (isLoser) statusTag = (currentGame.diceCounts[uid] || 0) === 0 ? "💀 OUT" : `−1 die (${currentGame.diceCounts[uid]} left)`;
+            if (isGainer) statusTag = `+1 die (${currentGame.diceCounts[uid]} total)`;
+
+            return `
+              <div class="cup-reveal-row ${rowCls}">
+                <div>
+                  <strong>${escapeHtml(p.name)}</strong>
+                  <div class="sub" style="font-size:0.82rem;">${statusTag}</div>
+                </div>
+                <div class="dice-row" style="margin:0; gap:6px;">${diceHtml}</div>
+              </div>
+            `;
+          }).join("");
+
+        const nextLabel = currentGame.winnerUid ? "Final Winner" : `Round ${currentGame.roundNumber + 1}`;
+        $("host-reveal-next").classList.toggle("hidden", !isHost);
+        if (isHost) {
+          $("btn-pause-reveal").textContent = currentGame.revealPaused ? "▶️ Resume" : "⏸️ Pause";
+          $("btn-next-round").textContent = `➡️ ${nextLabel} Now`;
+        }
+
+        const revKey = `rev_${currentGame.roundNumber}_${currentGame.revealPaused}_${currentGame.revealEndsAt}`;
+        if (phaseKey !== revKey) {
+          phaseKey = revKey;
+          startRevealTimer(isHost, `rev_${currentGame.roundNumber}`, nextLabel);
+        }
+        return;
+      }
+
+      // ---- FINISHED ----
+      if (currentGame.status === "finished") {
+        clearInterval(timerInterval);
+        showView("view-finished");
+        const champ = playerMap[currentGame.winnerUid] || playersList[0];
+        const diceLeft = (currentGame.diceCounts || {})[champ?.uid] || 0;
+
+        $("champ-headline").textContent = `${champ?.name || "Champion"} Wins!`;
+        $("champ-sub").textContent = `Last player standing after ${currentGame.roundNumber} rounds with ${diceLeft} dice remaining.`;
+
+        // Rank: survivor first, then reverse elimination order
+        const elim = currentGame.eliminatedOrder || [];
+        const rankedUids = [
+          ...(currentGame.turnOrder || []).filter((u) => !elim.includes(u)),
+          ...[...elim].reverse()
+        ];
+
+        const medals = ["🥇", "🥈", "🥉"];
+        $("final-standings").innerHTML = rankedUids.map((uid, i) => {
+          const p = playerMap[uid] || { name: "Player" };
+          const left = (currentGame.diceCounts || {})[uid] || 0;
+          return `
+            <div class="standing-row ${i === 0 ? "champ" : ""}">
+              <span>${medals[i] || `#${i + 1}`} ${escapeHtml(p.name)}</span>
+              <span>${left > 0 ? `🎲 ${left} dice left` : "💀 Eliminated"}</span>
+            </div>
+          `;
+        }).join("");
+
+        $("btn-play-again").classList.toggle("hidden", !isHost);
+      }
+    }
+
+    function startCountdown(endsAt, totalMs, textId, fillId, onDone) {
+      clearInterval(timerInterval);
+      const target = endsAt || (Date.now() + totalMs);
+      function tick() {
+        const left = Math.max(0, target - Date.now());
+        const secs = Math.ceil(left / 1000);
+        const pct = Math.max(0, Math.min(100, (left / totalMs) * 100));
+        $(textId).textContent = `${secs}s`;
+        $(fillId).style.width = `${pct}%`;
+        $(fillId).classList.toggle("danger", secs <= 6);
+        if (left <= 0) {
+          clearInterval(timerInterval);
+          if (onDone) onDone();
+        }
+      }
+      tick();
+      timerInterval = setInterval(tick, 150);
+    }
+
+    function startRevealTimer(isHost, lockKey, nextLabel) {
+      clearInterval(timerInterval);
+      if (currentGame.revealPaused) {
+        const rem = currentGame.revealRemainingMs || REVEAL_AUTO_MS;
+        $("reveal-timer-label").textContent = "⏸️ Paused by host";
+        $("reveal-timer-secs").textContent = `${Math.ceil(rem / 1000)}s`;
+        $("reveal-timer-fill").style.width = `${Math.max(0, Math.min(100, (rem / REVEAL_AUTO_MS) * 100))}%`;
+        $("reveal-timer-fill").classList.remove("danger");
+        return;
+      }
+
+      const endsAt = currentGame.revealEndsAt || (Date.now() + REVEAL_AUTO_MS);
+      function tick() {
+        const left = Math.max(0, endsAt - Date.now());
+        const secs = Math.ceil(left / 1000);
+        const pct = Math.max(0, Math.min(100, (left / REVEAL_AUTO_MS) * 100));
+        $("reveal-timer-label").textContent = `⏭️ ${nextLabel} in...`;
+        $("reveal-timer-secs").textContent = `${secs}s`;
+        $("reveal-timer-fill").style.width = `${pct}%`;
+        $("reveal-timer-fill").classList.toggle("danger", secs <= 4);
+
+        if (left <= 0) {
+          clearInterval(timerInterval);
+          if (isHost && currentGame?.status === "reveal" && !currentGame.revealPaused && autoAdvanceLock !== lockKey) {
+            autoAdvanceLock = lockKey;
+            advanceFromReveal();
+          }
+        }
+      }
+      tick();
+      timerInterval = setInterval(tick, 150);
+    }
+
+    ensureAuth().catch(() => {});
+  </script>
+
+  <script src="games-menu.js"></script>
+</body>
+</html>
