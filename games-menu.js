@@ -29,6 +29,12 @@ window.PARTY_GAMES = [
     file: "bluffdash.html",
     icon: "📖",
     desc: "Make up definitions for bizarre real words, laws, acronyms & people."
+  },
+  {
+    name: "WireTap",
+    file: "wiretap.html",
+    icon: "💣",
+    desc: "Co-op bomb defusal! 1 Defuser, 2+ Experts with split manuals."
   }
 ];
 
