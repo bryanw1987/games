@@ -1,0 +1,1828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Texas Hold'em — Drop-In Poker Tables</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1c2842;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --gold: #facc15;
+      --amber: #f59e0b;
+      --green: #22c55e;
+      --red: #ef4444;
+      --cyan: #38bdf8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #064e3b 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px;
+      padding-bottom: 90px;
+    }
+
+    .hidden { display: none !important; }
+    .container { width: 100%; max-width: 920px; margin: 0 auto; }
+
+    /* Topbar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 16px;
+      margin-bottom: 14px;
+      background: rgba(19, 28, 49, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      backdrop-filter: blur(10px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      font-size: 1.2rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand .badge {
+      font-size: 0.7rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #eab308, #d97706);
+      color: #1c1917;
+      padding: 3px 9px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Cards & Controls */
+    .card {
+      background: rgba(19, 28, 49, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+      margin-bottom: 14px;
+    }
+
+    h1 { font-size: 1.95rem; font-weight: 900; margin-bottom: 6px; }
+    h2 { font-size: 1.25rem; font-weight: 800; margin-bottom: 10px; }
+    h3 { font-size: 1.02rem; font-weight: 800; margin-bottom: 6px; }
+    p.sub { color: var(--muted); font-size: 0.92rem; line-height: 1.45; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 12px 18px;
+      border-radius: 14px;
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+      color: #fff;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+      user-select: none;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    .btn-primary { background: linear-gradient(135deg, var(--primary), #8b5cf6); }
+    .btn-green { background: linear-gradient(135deg, #16a34a, var(--green)); }
+    .btn-gold { background: linear-gradient(135deg, #eab308, #d97706); color: #1c1917; }
+    .btn-red { background: linear-gradient(135deg, #dc2626, var(--red)); }
+    .btn-cyan { background: linear-gradient(135deg, #0284c7, var(--cyan)); }
+    .btn-ghost { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 7px 12px; font-size: 0.83rem; border-radius: 10px; }
+    .btn-block { width: 100%; }
+
+    input, select {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.98rem;
+      font-weight: 600;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--gold); }
+
+    label {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .mt-12 { margin-top: 12px; }
+    .mt-16 { margin-top: 16px; }
+
+    #error-banner {
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid var(--red);
+      color: #fecaca;
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.9rem;
+    }
+
+    #toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      border: 1px solid var(--gold);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      z-index: 10000;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Open Tables Browser */
+    .table-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-top: 10px;
+      transition: border-color 0.15s;
+    }
+    .table-row:hover { border-color: rgba(250, 204, 21, 0.45); }
+    .tr-title { font-weight: 900; font-size: 1.05rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .tr-meta { font-size: 0.84rem; color: var(--muted); margin-top: 4px; display: flex; gap: 12px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #e2e8f0;
+    }
+    .pill.live { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+    .pill.wait { background: rgba(250, 204, 21, 0.2); color: #fde68a; }
+    .pill.full { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+
+    /* Poker Felt Table */
+    .felt-arena {
+      background: radial-gradient(circle at center, #065f46 0%, #022c22 100%);
+      border: 5px solid #10b981;
+      border-radius: 28px;
+      padding: 16px 12px;
+      box-shadow: inset 0 8px 30px rgba(0, 0, 0, 0.55), 0 14px 32px rgba(0, 0, 0, 0.45);
+      margin-bottom: 14px;
+    }
+
+    .table-header-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      padding: 0 4px;
+    }
+
+    .pot-display {
+      text-align: center;
+      margin: 6px 0 12px;
+    }
+    .pot-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.82);
+      border: 2px solid var(--gold);
+      border-radius: 999px;
+      padding: 7px 18px;
+      font-weight: 900;
+      font-size: 1.08rem;
+      color: #fde047;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Community Cards */
+    .board-cards {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-height: 86px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .card-slot-empty {
+      width: 56px;
+      height: 80px;
+      border-radius: 9px;
+      border: 2px dashed rgba(255, 255, 255, 0.2);
+      background: rgba(0, 0, 0, 0.16);
+    }
+
+    /* Playing Cards */
+    .pcard {
+      width: 58px;
+      height: 82px;
+      background: #ffffff;
+      border-radius: 9px;
+      border: 2px solid #cbd5e1;
+      color: #0f172a;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 4px 5px;
+      font-weight: 900;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+      user-select: none;
+    }
+    .pcard.red { color: #dc2626; }
+    .pcard.big {
+      width: 68px;
+      height: 96px;
+      padding: 6px 7px;
+    }
+    .pcard.mini {
+      width: 36px;
+      height: 50px;
+      padding: 2px 3px;
+      border-radius: 6px;
+    }
+    .pcard.back {
+      background: repeating-linear-gradient(
+        45deg,
+        #1e3a8a,
+        #1e3a8a 6px,
+        #1d4ed8 6px,
+        #1d4ed8 12px
+      );
+      border-color: #93c5fd;
+    }
+    .pcard .c-top { font-size: 0.88rem; line-height: 1; display: flex; align-items: center; gap: 2px; }
+    .pcard .c-mid { font-size: 1.55rem; line-height: 1; text-align: center; }
+    .pcard .c-bot { font-size: 0.68rem; line-height: 1; text-align: right; opacity: 0.72; }
+    .pcard.big .c-top { font-size: 1.05rem; }
+    .pcard.big .c-mid { font-size: 1.9rem; }
+    .pcard.mini .c-top { font-size: 0.65rem; }
+    .pcard.mini .c-mid { font-size: 0.92rem; }
+    .pcard.mini .c-bot { display: none; }
+
+    /* Seats Grid */
+    .seats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+    }
+
+    .seat-card {
+      background: rgba(15, 23, 42, 0.84);
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 9px 10px;
+      transition: border-color 0.2s, box-shadow 0.2s, opacity 0.2s;
+    }
+    .seat-card.me { border-color: rgba(56, 189, 248, 0.65); }
+    .seat-card.active-turn {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.35);
+      background: rgba(30, 41, 59, 0.96);
+    }
+    .seat-card.winner-seat {
+      border-color: var(--green);
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.45);
+    }
+    .seat-card.folded { opacity: 0.5; }
+
+    .sc-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      font-weight: 800;
+      font-size: 0.85rem;
+    }
+    .sc-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sc-chips { font-size: 0.95rem; font-weight: 900; color: #4ade80; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .sc-meta { display: flex; justify-content: space-between; align-items: center; margin-top: 5px; gap: 6px; min-height: 24px; }
+    .sc-bet { font-size: 0.74rem; font-weight: 800; color: #fde68a; }
+    .sc-cards { display: flex; gap: 4px; }
+
+    .pos-tag {
+      font-size: 0.62rem;
+      font-weight: 900;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--gold);
+      color: #1c1917;
+    }
+    .pos-tag.sb { background: #38bdf8; color: #082f49; }
+    .pos-tag.bb { background: #f97316; color: #fff; }
+
+    /* Status & Timer */
+    .status-banner {
+      text-align: center;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      font-weight: 800;
+      font-size: 0.94rem;
+      margin-bottom: 12px;
+    }
+    .status-banner.my-turn { border-color: var(--green); background: rgba(34, 197, 94, 0.16); color: #bbf7d0; }
+    .status-banner.win { border-color: var(--gold); background: rgba(250, 204, 21, 0.16); color: #fef08a; }
+
+    .timer-track { width: 100%; height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-bottom: 12px; }
+    .timer-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--green), var(--gold)); transition: width 0.2s linear; }
+    .timer-fill.danger { background: linear-gradient(90deg, #f97316, var(--red)); }
+
+    /* Player Hand & Action Console */
+    .my-console {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .my-hand-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 16px;
+    }
+    .my-cards-pair { display: flex; gap: 8px; align-items: center; }
+    .hand-rank-badge {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(99, 102, 241, 0.25);
+      color: #c7d2fe;
+    }
+
+    .raise-box {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .raise-slider {
+      width: 100%;
+      accent-color: var(--gold);
+      margin: 8px 0;
+      padding: 0;
+      background: transparent;
+      border: none;
+    }
+
+    /* Hand Rankings Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 17, 32, 0.82);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 9995;
+    }
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      width: 100%;
+      max-width: 440px;
+      max-height: 85vh;
+      overflow-y: auto;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.6);
+    }
+    .rank-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      font-size: 0.88rem;
+    }
+    .rank-item:last-child { border-bottom: none; }
+  </style>
+</head>
+<body>
+  <div id="toast" class="hidden"></div>
+
+  <!-- Hand Rankings Cheat Sheet Modal -->
+  <div id="ranks-modal" class="modal-overlay hidden">
+    <div class="modal-box">
+      <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+        <h2>📖 Poker Hand Rankings</h2>
+        <button id="btn-close-ranks" class="btn btn-ghost btn-sm" type="button">✕</button>
+      </div>
+      <div class="rank-item"><strong>1. Royal Flush</strong><span class="sub">A K Q J 10 (same suit)</span></div>
+      <div class="rank-item"><strong>2. Straight Flush</strong><span class="sub">5 in a row (same suit)</span></div>
+      <div class="rank-item"><strong>3. Four of a Kind</strong><span class="sub">4 matching cards</span></div>
+      <div class="rank-item"><strong>4. Full House</strong><span class="sub">3 of a kind + a Pair</span></div>
+      <div class="rank-item"><strong>5. Flush</strong><span class="sub">Any 5 of the same suit</span></div>
+      <div class="rank-item"><strong>6. Straight</strong><span class="sub">5 cards in sequence</span></div>
+      <div class="rank-item"><strong>7. Three of a Kind</strong><span class="sub">3 matching cards</span></div>
+      <div class="rank-item"><strong>8. Two Pair</strong><span class="sub">2 different pairs</span></div>
+      <div class="rank-item"><strong>9. One Pair</strong><span class="sub">2 matching cards</span></div>
+      <div class="rank-item"><strong>10. High Card</strong><span class="sub">Highest card wins</span></div>
+    </div>
+  </div>
+
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <span>♠️ Texas Hold'em</span>
+        <span class="badge">$100K Tables</span>
+      </div>
+      <div class="top-actions">
+        <button id="btn-open-ranks" class="btn btn-ghost btn-sm" type="button">📖 Hand Ranks</button>
+        <button id="btn-leave-table" class="btn btn-red btn-sm hidden" type="button">🚪 Leave Table</button>
+      </div>
+    </header>
+
+    <div id="error-banner" class="hidden">
+      <span id="error-text"></span>
+      <button id="btn-close-error" class="btn btn-ghost btn-sm">Dismiss</button>
+    </div>
+
+    <!-- ==================== VIEW: HOME / OPEN TABLES BROWSER ==================== -->
+    <section id="view-home">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; align-items:flex-end;">
+          <div style="flex:1; min-width:220px;">
+            <h1>♠️ Poker Room</h1>
+            <p class="sub">Drop into any open table anytime with a <strong>$100,000</strong> chip stack. Tables stay live as long as 2+ players are seated.</p>
+          </div>
+          <div style="min-width:210px; flex:0.7;">
+            <label for="player-name-input">Your Screen Name</label>
+            <input id="player-name-input" type="text" maxlength="16" placeholder="e.g. Bryan" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Open Tables List -->
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <h2>🟢 Open Poker Tables (<span id="open-table-count">0</span>)</h2>
+          <span class="sub" style="font-size:0.84rem;">Updates live — tap Sit Down to join!</span>
+        </div>
+        <div id="open-tables-list" class="mt-12">
+          <p class="sub">Scanning for open tables...</p>
+        </div>
+      </div>
+
+      <!-- Create New Table -->
+      <div class="card">
+        <h2>➕ Open a New Table</h2>
+        <div class="grid-3 mt-12">
+          <div>
+            <label for="new-table-name">Table Name</label>
+            <input id="new-table-name" type="text" maxlength="24" value="Main Table" placeholder="e.g. High Rollers" />
+          </div>
+          <div>
+            <label for="new-table-blinds">Stakes (SB / BB)</label>
+            <select id="new-table-blinds">
+              <option value="500" selected>$500 / $1,000 (Classic)</option>
+              <option value="1000">$1,000 / $2,000 (Fast)</option>
+              <option value="2500">$2,500 / $5,000 (High Roller)</option>
+            </select>
+          </div>
+          <div>
+            <label for="new-table-seats">Max Seats</label>
+            <select id="new-table-seats">
+              <option value="6">6-Max Table</option>
+              <option value="8" selected>8-Player Table</option>
+            </select>
+          </div>
+        </div>
+        <button id="btn-create-table" class="btn btn-gold btn-block mt-16" type="button">🃏 Open Table &amp; Sit Down ($100,000)</button>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: ACTIVE POKER TABLE ==================== -->
+    <section id="view-table" class="hidden">
+      <div class="felt-arena">
+        <div class="table-header-strip">
+          <div class="row">
+            <span class="pill" id="tbl-name-pill">Main Table</span>
+            <span class="pill" id="tbl-stakes-pill">Blinds: $500 / $1,000</span>
+            <span class="pill" id="tbl-hand-pill">Hand #0</span>
+          </div>
+          <span class="pill live" id="tbl-street-pill">WAITING</span>
+        </div>
+
+        <div class="pot-display">
+          <div class="pot-pill">💰 POT: <span id="pot-amount">$0</span></div>
+        </div>
+
+        <!-- 5 Community Card Slots -->
+        <div id="board-cards" class="board-cards"></div>
+
+        <!-- All Seated Players -->
+        <div id="seats-grid" class="seats-grid"></div>
+      </div>
+
+      <!-- Status Banner & Turn Timer -->
+      <div id="status-banner" class="status-banner">Waiting for players...</div>
+      <div id="turn-timer-wrap" class="timer-track hidden">
+        <div id="turn-timer-fill" class="timer-fill"></div>
+      </div>
+
+      <!-- My Hand & Action Console -->
+      <div class="card my-console" style="padding:16px;">
+        <div class="my-hand-bar">
+          <div class="my-cards-pair">
+            <div id="my-hole-cards" class="row"></div>
+            <div>
+              <div style="font-weight:900; font-size:1.05rem;" id="my-stack-label">💰 $100,000</div>
+              <div id="my-hand-rank" class="hand-rank-badge hidden">High Card</div>
+            </div>
+          </div>
+
+          <div class="row">
+            <button id="btn-rebuy" class="btn btn-gold btn-sm hidden" type="button">💵 Rebuy $100,000</button>
+            <button id="btn-deal-now" class="btn btn-green btn-sm hidden" type="button">🃏 Deal Hand Now</button>
+          </div>
+        </div>
+
+        <!-- Betting Controls (Only shown when it's your turn) -->
+        <div id="action-controls" class="hidden">
+          <div class="row">
+            <button id="btn-fold" class="btn btn-red" style="flex:1;" type="button">Fold</button>
+            <button id="btn-call-check" class="btn btn-cyan" style="flex:1.3;" type="button">Check</button>
+            <button id="btn-raise-submit" class="btn btn-green" style="flex:1.4;" type="button">Raise to $2,000</button>
+          </div>
+
+          <div id="raise-box" class="raise-box mt-12">
+            <div class="row" style="justify-content:space-between; font-size:0.84rem; font-weight:800;">
+              <span>Bet / Raise To:</span>
+              <span id="raise-amount-readout" style="color:var(--gold); font-size:1rem;">$2,000</span>
+            </div>
+            <input id="raise-slider" class="raise-slider" type="range" min="1000" max="100000" step="500" value="2000" />
+            <div class="row" style="justify-content:center;">
+              <button type="button" class="btn btn-ghost btn-sm" data-quick-bet="min">Min</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-quick-bet="half">½ Pot</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-quick-bet="pot">Pot</button>
+              <button type="button" class="btn btn-gold btn-sm" data-quick-bet="allin">All-In</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot,
+      collection, query, where, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAdZ5auDDA3El1UReu52GcMv88L7MVjyM4",
+      authDomain: "bwtrivia.firebaseapp.com",
+      projectId: "bwtrivia",
+      storageBucket: "bwtrivia.firebasestorage.app",
+      messagingSenderId: "905208729759",
+      appId: "1:905208729759:web:07633ff00736c3a387d2aa",
+      measurementId: "G-QKW9L9WHMZ"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const STARTING_CHIPS = 100000;
+    const TURN_TIME_MS = 35000;
+    const SHOWDOWN_PAUSE_MS = 6500;
+    const RUNOUT_STEP_MS = 1400;
+    const STALE_TABLE_MS = 2 * 60 * 60 * 1000; // Hide tables inactive for 2+ hours
+
+    const SUITS = ["S", "H", "C", "D"];
+    const SUIT_SYM = { S: "♠", H: "♥", C: "♣", D: "♦" };
+    const RANKS = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
+    const RANK_VAL = { "2": 2, "3": 3, "4": 4, "5": 5, "6": 6, "7": 7, "8": 8, "9": 9, "10": 10, J: 11, Q: 12, K: 13, A: 14 };
+    const CAT_NAMES = [
+      "High Card", "One Pair", "Two Pair", "Three of a Kind",
+      "Straight", "Flush", "Full House", "Four of a Kind", "Straight Flush"
+    ];
+
+    let currentUser = null;
+    let openTables = [];
+    let currentTableId = null;
+    let currentTable = null;
+    let unsubLobby = null;
+    let unsubTable = null;
+    let tickInterval = null;
+
+    let localLocks = new Set();
+    let isSubmitting = false;
+    let lastRaiseSyncKey = "";
+
+    const $ = (id) => document.getElementById(id);
+
+    // Remember player name locally
+    const savedName = localStorage.getItem("holdem_name");
+    if (savedName) $("player-name-input").value = savedName;
+    $("player-name-input").addEventListener("input", () => {
+      localStorage.setItem("holdem_name", $("player-name-input").value.trim());
+    });
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(t._tid);
+      t._tid = setTimeout(() => t.classList.add("hidden"), 2500);
+    }
+
+    function showError(msg) {
+      $("error-text").textContent = msg;
+      $("error-banner").classList.remove("hidden");
+    }
+    $("btn-close-error").addEventListener("click", () => $("error-banner").classList.add("hidden"));
+
+    $("btn-open-ranks").addEventListener("click", () => $("ranks-modal").classList.remove("hidden"));
+    $("btn-close-ranks").addEventListener("click", () => $("ranks-modal").classList.add("hidden"));
+    $("ranks-modal").addEventListener("click", (e) => {
+      if (e.target === $("ranks-modal")) $("ranks-modal").classList.add("hidden");
+    });
+
+    function showView(id) {
+      ["view-home", "view-table"].forEach((v) => $(v).classList.toggle("hidden", v !== id));
+      $("btn-leave-table").classList.toggle("hidden", id !== "view-table");
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function fmtChips(n) {
+      return `$${Math.max(0, Math.round(n || 0)).toLocaleString()}`;
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function makeDeck() {
+      const d = [];
+      for (const s of SUITS) {
+        for (const r of RANKS) d.push({ r, s });
+      }
+      return shuffle(d);
+    }
+
+    function isRedSuit(s) { return s === "H" || s === "D"; }
+
+    function renderCardHtml(card, cls = "") {
+      if (!card) return `<div class="pcard back ${cls}"></div>`;
+      const red = isRedSuit(card.s) ? "red" : "";
+      return `
+        <div class="pcard ${red} ${cls}">
+          <div class="c-top"><span>${card.r}</span><span>${SUIT_SYM[card.s]}</span></div>
+          <div class="c-mid">${SUIT_SYM[card.s]}</div>
+          <div class="c-bot">${card.r}${SUIT_SYM[card.s]}</div>
+        </div>
+      `;
+    }
+
+    async function ensureAuth() {
+      if (auth.currentUser) { currentUser = auth.currentUser; return currentUser; }
+      try {
+        const cred = await signInAnonymously(auth);
+        currentUser = cred.user;
+        return currentUser;
+      } catch (err) {
+        showError(`Firebase Auth error (${err.code || err.message}). Enable Anonymous Sign-In.`);
+        throw err;
+      }
+    }
+    onAuthStateChanged(auth, (u) => { if (u) currentUser = u; });
+
+    // ==================== 7-CARD POKER HAND EVALUATOR ====================
+    function score5(cards) {
+      const vals = cards.map((c) => RANK_VAL[c.r]).sort((a, b) => b - a);
+      const isFlush = cards.every((c) => c.s === cards[0].s);
+
+      // Count frequencies
+      const freq = {};
+      for (const v of vals) freq[v] = (freq[v] || 0) + 1;
+      const groups = Object.entries(freq)
+        .map(([v, cnt]) => ({ v: Number(v), cnt }))
+        .sort((a, b) => b.cnt - a.cnt || b.v - a.v);
+
+      // Straight check (including A-2-3-4-5 wheel)
+      let isStraight = false;
+      let straightHigh = vals[0];
+      if (groups.length === 5) {
+        if (vals[0] - vals[4] === 4) {
+          isStraight = true;
+          straightHigh = vals[0];
+        } else if (vals[0] === 14 && vals[1] === 5 && vals[2] === 4 && vals[3] === 3 && vals[4] === 2) {
+          isStraight = true;
+          straightHigh = 5;
+        }
+      }
+
+      let cat = 0;
+      let tie = [];
+
+      if (isStraight && isFlush) {
+        cat = 8;
+        tie = [straightHigh, 0, 0, 0, 0];
+      } else if (groups[0].cnt === 4) {
+        cat = 7;
+        tie = [groups[0].v, groups[1].v, 0, 0, 0];
+      } else if (groups[0].cnt === 3 && groups[1].cnt === 2) {
+        cat = 6;
+        tie = [groups[0].v, groups[1].v, 0, 0, 0];
+      } else if (isFlush) {
+        cat = 5;
+        tie = vals;
+      } else if (isStraight) {
+        cat = 4;
+        tie = [straightHigh, 0, 0, 0, 0];
+      } else if (groups[0].cnt === 3) {
+        cat = 3;
+        tie = [groups[0].v, groups[1].v, groups[2].v, 0, 0];
+      } else if (groups[0].cnt === 2 && groups[1].cnt === 2) {
+        cat = 2;
+        tie = [groups[0].v, groups[1].v, groups[2].v, 0, 0];
+      } else if (groups[0].cnt === 2) {
+        cat = 1;
+        tie = [groups[0].v, groups[1].v, groups[2].v, groups[3].v, 0];
+      } else {
+        cat = 0;
+        tie = vals;
+      }
+
+      const score =
+        cat * 1048576 +
+        (tie[0] || 0) * 65536 +
+        (tie[1] || 0) * 4096 +
+        (tie[2] || 0) * 256 +
+        (tie[3] || 0) * 16 +
+        (tie[4] || 0);
+
+      let label = CAT_NAMES[cat];
+      if (cat === 8 && straightHigh === 14) label = "Royal Flush";
+      return { score, cat, label };
+    }
+
+    function evaluateBestHand(cards) {
+      if (!cards || cards.length < 5) {
+        if (cards && cards.length === 2 && cards[0].r === cards[1].r) {
+          return { score: 0, label: `Pocket ${cards[0].r}s` };
+        }
+        return { score: 0, label: "Pre-Flop" };
+      }
+      let best = { score: -1, label: "High Card" };
+      const n = cards.length;
+      for (let a = 0; a < n - 4; a++) {
+        for (let b = a + 1; b < n - 3; b++) {
+          for (let c = b + 1; c < n - 2; c++) {
+            for (let d = c + 1; d < n - 1; d++) {
+              for (let e = d + 1; e < n; e++) {
+                const res = score5([cards[a], cards[b], cards[c], cards[d], cards[e]]);
+                if (res.score > best.score) best = res;
+              }
+            }
+          }
+        }
+      }
+      return best;
+    }
+
+    // ==================== LIVE OPEN TABLES BROWSER ====================
+    function startLobbyListener() {
+      if (unsubLobby) return;
+      const q = query(collection(db, "games"), where("gameType", "==", "holdem"));
+      unsubLobby = onSnapshot(q, (snap) => {
+        const now = Date.now();
+        openTables = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .filter((t) => {
+            const seated = (t.seats || []).filter(Boolean).length;
+            const fresh = now - (t.lastActivityAt || 0) < STALE_TABLE_MS;
+            return seated > 0 && fresh;
+          })
+          .sort((a, b) => {
+            const sa = (a.seats || []).filter(Boolean).length;
+            const sb = (b.seats || []).filter(Boolean).length;
+            return sb - sa || (b.lastActivityAt || 0) - (a.lastActivityAt || 0);
+          });
+        renderOpenTables();
+      }, (err) => showError(`Could not load tables: ${err.message}`));
+    }
+
+    function renderOpenTables() {
+      $("open-table-count").textContent = openTables.length;
+      const list = $("open-tables-list");
+      if (!openTables.length) {
+        list.innerHTML = `<p class="sub">No open tables right now. Open a new table below and everyone else will see it appear here immediately!</p>`;
+        return;
+      }
+
+      list.innerHTML = openTables.map((t) => {
+        const seats = t.seats || [];
+        const seatedCount = seats.filter(Boolean).length;
+        const maxSeats = t.maxSeats || seats.length || 8;
+        const alreadyIn = seats.some((s) => s && s.uid === currentUser?.uid);
+        const isFull = seatedCount >= maxSeats && !alreadyIn;
+        const sb = t.smallBlind || 500;
+        const bb = t.bigBlind || 1000;
+        const statusCls = t.status === "waiting" ? "wait" : "live";
+        const statusTxt = t.status === "waiting" ? "Waiting for 2nd Player" : `Hand #${t.handNum || 1} Live`;
+
+        return `
+          <div class="table-row">
+            <div>
+              <div class="tr-title">
+                <span>🃏 ${escapeHtml(t.tableName || "Poker Table")}</span>
+                <span class="pill ${statusCls}">${statusTxt}</span>
+                ${isFull ? `<span class="pill full">FULL</span>` : ""}
+              </div>
+              <div class="tr-meta">
+                <span>💰 Blinds: <strong>${fmtChips(sb)} / ${fmtChips(bb)}</strong></span>
+                <span>👥 Seated: <strong>${seatedCount} / ${maxSeats}</strong></span>
+                <span>💵 Buy-In: <strong>$100,000</strong></span>
+              </div>
+            </div>
+            <div>
+              <button type="button" class="btn ${alreadyIn ? "btn-primary" : "btn-green"} btn-sm"
+                data-join-table="${t.id}" ${isFull ? "disabled" : ""}>
+                ${alreadyIn ? "▶ Rejoin Seat" : (isFull ? "Table Full" : "🪑 Sit Down")}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // Create a new open table
+    $("btn-create-table").addEventListener("click", async () => {
+      const name = $("player-name-input").value.trim();
+      if (!name) { showToast("Enter your screen name first!"); $("player-name-input").focus(); return; }
+      const tableName = $("new-table-name").value.trim() || "Main Table";
+      const sb = Number($("new-table-blinds").value) || 500;
+      const bb = sb * 2;
+      const maxSeats = Number($("new-table-seats").value) || 8;
+
+      $("btn-create-table").disabled = true;
+      try {
+        const user = await ensureAuth();
+        const tableId = `holdem_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        const seats = Array.from({ length: maxSeats }, () => null);
+        seats[0] = makeSeatObj(user.uid, name, false);
+
+        await setDoc(doc(db, "games", tableId), {
+          gameType: "holdem",
+          tableName,
+          smallBlind: sb,
+          bigBlind: bb,
+          maxSeats,
+          seats,
+          status: "waiting", // waiting | preflop | flop | turn | river | showdown
+          handNum: 0,
+          dealerSeat: 0,
+          sbSeat: -1,
+          bbSeat: -1,
+          turnSeat: -1,
+          pot: 0,
+          currentBet: 0,
+          minRaise: bb,
+          deck: [],
+          board: [],
+          holeCards: {},
+          winnerSeats: [],
+          lastAction: `🪑 ${name} opened ${tableName}! Waiting for a 2nd player...`,
+          turnEndsAt: 0,
+          lastActivityAt: Date.now(),
+          createdAt: serverTimestamp()
+        });
+        enterTable(tableId);
+      } catch (err) {
+        showError(`Could not open table: ${err.message}`);
+      } finally {
+        $("btn-create-table").disabled = false;
+      }
+    });
+
+    // Click Sit Down on an open table
+    $("open-tables-list").addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-join-table]");
+      if (!btn || btn.disabled) return;
+      const name = $("player-name-input").value.trim();
+      if (!name) { showToast("Enter your screen name first!"); $("player-name-input").focus(); return; }
+
+      const tableId = btn.dataset.joinTable;
+      btn.disabled = true;
+      try {
+        const user = await ensureAuth();
+        const ref = doc(db, "games", tableId);
+        const snap = await getDoc(ref);
+        if (!snap.exists()) { showToast("That table just closed."); return; }
+
+        const t = snap.data();
+        const seats = [...(t.seats || [])];
+        const existingIdx = seats.findIndex((s) => s && s.uid === user.uid);
+
+        if (existingIdx !== -1) {
+          seats[existingIdx] = { ...seats[existingIdx], name };
+          await updateDoc(ref, { seats, lastActivityAt: Date.now() });
+          enterTable(tableId);
+          return;
+        }
+
+        const openIdx = seats.findIndex((s) => !s);
+        if (openIdx === -1) { showToast("Table is full!"); return; }
+
+        const midHand = t.status !== "waiting";
+        seats[openIdx] = makeSeatObj(user.uid, name, midHand);
+
+        await updateDoc(ref, {
+          seats,
+          lastAction: midHand
+            ? `🪑 ${name} sat down (dealt in next hand).`
+            : `🪑 ${name} sat down with $100,000!`,
+          lastActivityAt: Date.now()
+        });
+        enterTable(tableId);
+      } catch (err) {
+        showError(`Could not join table: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    function makeSeatObj(uid, name, waitingForNext) {
+      return {
+        uid,
+        name,
+        chips: STARTING_CHIPS,
+        bet: 0,
+        totalBet: 0,
+        folded: waitingForNext,
+        allIn: false,
+        waitingForNextHand: waitingForNext,
+        acted: false,
+        lastMove: waitingForNext ? "Next Hand" : ""
+      };
+    }
+
+    function enterTable(tableId) {
+      if (unsubTable) { unsubTable(); unsubTable = null; }
+      clearInterval(tickInterval);
+      currentTableId = tableId;
+      localLocks.clear();
+      lastRaiseSyncKey = "";
+
+      unsubTable = onSnapshot(doc(db, "games", tableId), (snap) => {
+        if (!snap.exists()) {
+          exitToLobbyView();
+          return;
+        }
+        currentTable = snap.data();
+        renderTable();
+      }, (err) => showError(`Table sync error: ${err.message}`));
+
+      tickInterval = setInterval(onTableTick, 250);
+      showView("view-table");
+    }
+
+    function exitToLobbyView() {
+      if (unsubTable) { unsubTable(); unsubTable = null; }
+      clearInterval(tickInterval);
+      tickInterval = null;
+      currentTableId = null;
+      currentTable = null;
+      localLocks.clear();
+      showView("view-home");
+    }
+
+    // ==================== LEAVE TABLE (CLEAN HANDOFF) ====================
+    $("btn-leave-table").addEventListener("click", async () => {
+      if (!currentTable || !currentTableId || isSubmitting) {
+        exitToLobbyView();
+        return;
+      }
+      isSubmitting = true;
+      try {
+        const ref = doc(db, "games", currentTableId);
+        const seats = currentTable.seats.map((s) => (s ? { ...s } : null));
+        const myIdx = seats.findIndex((s) => s && s.uid === currentUser?.uid);
+
+        if (myIdx !== -1) {
+          const wasMyTurn = currentTable.turnSeat === myIdx && isBettingStreet(currentTable.status);
+          const myName = seats[myIdx].name;
+          seats[myIdx] = null;
+
+          const remainingSeated = seats.filter(Boolean);
+          if (remainingSeated.length === 0) {
+            await deleteDoc(ref);
+            exitToLobbyView();
+            return;
+          }
+
+          // Check if mid-hand
+          if (isBettingStreet(currentTable.status)) {
+            const liveIndices = getLiveSeatIndices(seats);
+            if (liveIndices.length <= 1) {
+              // Award pot to the last remaining player
+              const winSeat = liveIndices[0];
+              if (winSeat !== undefined) {
+                seats[winSeat].chips += currentTable.pot || 0;
+              }
+              const nextStatus = seats.filter((s) => s && s.chips > 0).length >= 2 ? "showdown" : "waiting";
+              await updateDoc(ref, {
+                seats,
+                pot: 0,
+                status: nextStatus,
+                turnSeat: -1,
+                winnerSeats: winSeat !== undefined ? [winSeat] : [],
+                lastAction: `🚪 ${myName} left — ${winSeat !== undefined ? seats[winSeat].name + " wins the pot!" : "waiting for players."}`,
+                turnEndsAt: 0,
+                lastActivityAt: Date.now()
+              });
+            } else if (wasMyTurn) {
+              // Advance turn cleanly
+              await advanceAfterAction(ref, seats, currentTable, `🚪 ${myName} folded & left the table.`);
+            } else {
+              await updateDoc(ref, {
+                seats,
+                lastAction: `🚪 ${myName} left the table.`,
+                lastActivityAt: Date.now()
+              });
+            }
+          } else {
+            const nextStatus = seats.filter((s) => s && s.chips > 0).length >= 2 ? currentTable.status : "waiting";
+            await updateDoc(ref, {
+              seats,
+              status: nextStatus,
+              lastAction: `🚪 ${myName} left the table.`,
+              lastActivityAt: Date.now()
+            });
+          }
+        }
+        exitToLobbyView();
+      } catch (err) {
+        showError(`Leave error: ${err.message}`);
+        exitToLobbyView();
+      } finally {
+        isSubmitting = false;
+      }
+    });
+
+    // ==================== POKER TABLE HELPERS ====================
+    function getDynamicHostUid(t) {
+      if (!t || !t.seats) return null;
+      const first = t.seats.find((s) => s !== null);
+      return first ? first.uid : null;
+    }
+
+    function isBettingStreet(st) {
+      return st === "preflop" || st === "flop" || st === "turn" || st === "river";
+    }
+
+    function getLiveSeatIndices(seats) {
+      const res = [];
+      seats.forEach((s, i) => {
+        if (s && !s.folded && !s.waitingForNextHand) res.push(i);
+      });
+      return res;
+    }
+
+    function nextSeatMatching(seats, fromIdx, predicate) {
+      const n = seats.length;
+      for (let step = 1; step <= n; step++) {
+        const idx = (fromIdx + step) % n;
+        if (seats[idx] && predicate(seats[idx], idx)) return idx;
+      }
+      return -1;
+    }
+
+    // ==================== DEAL NEW HAND (DYNAMIC HOST) ====================
+    async function dealNewHand() {
+      if (!currentTable || getDynamicHostUid(currentTable) !== currentUser?.uid) return;
+      const seats = currentTable.seats.map((s) => (s ? { ...s } : null));
+      const fundedIndices = [];
+      seats.forEach((s, i) => {
+        if (s && s.chips > 0) fundedIndices.push(i);
+      });
+
+      if (fundedIndices.length < 2) {
+        await updateDoc(doc(db, "games", currentTableId), {
+          status: "waiting",
+          turnSeat: -1,
+          board: [],
+          pot: 0,
+          winnerSeats: [],
+          lastAction: "⏳ Waiting for at least 2 players with chips...",
+          lastActivityAt: Date.now()
+        });
+        return;
+      }
+
+      // Reset all seats for new hand
+      seats.forEach((s) => {
+        if (!s) return;
+        s.bet = 0;
+        s.totalBet = 0;
+        s.acted = false;
+        s.allIn = false;
+        s.lastMove = "";
+        if (s.chips > 0) {
+          s.folded = false;
+          s.waitingForNextHand = false;
+        } else {
+          s.folded = true;
+          s.waitingForNextHand = true;
+          s.lastMove = "Busted";
+        }
+      });
+
+      const deck = makeDeck();
+      const holeCards = {};
+      fundedIndices.forEach((idx) => {
+        holeCards[String(idx)] = [deck.pop(), deck.pop()];
+      });
+
+      // Rotate dealer button clockwise among funded players
+      const prevDealer = currentTable.dealerSeat ?? -1;
+      const dealerSeat = nextSeatMatching(seats, prevDealer, (s) => !s.waitingForNextHand);
+
+      let sbSeat, bbSeat, firstToAct;
+      if (fundedIndices.length === 2) {
+        // Heads-up rule: Dealer posts Small Blind and acts first preflop
+        sbSeat = dealerSeat;
+        bbSeat = nextSeatMatching(seats, dealerSeat, (s) => !s.waitingForNextHand);
+        firstToAct = sbSeat;
+      } else {
+        sbSeat = nextSeatMatching(seats, dealerSeat, (s) => !s.waitingForNextHand);
+        bbSeat = nextSeatMatching(seats, sbSeat, (s) => !s.waitingForNextHand);
+        firstToAct = nextSeatMatching(seats, bbSeat, (s) => !s.waitingForNextHand);
+      }
+
+      const sbAmt = Math.min(seats[sbSeat].chips, currentTable.smallBlind || 500);
+      seats[sbSeat].chips -= sbAmt;
+      seats[sbSeat].bet = sbAmt;
+      seats[sbSeat].totalBet = sbAmt;
+      seats[sbSeat].lastMove = `SB ${fmtChips(sbAmt)}`;
+      if (seats[sbSeat].chips === 0) seats[sbSeat].allIn = true;
+
+      const bbAmt = Math.min(seats[bbSeat].chips, currentTable.bigBlind || 1000);
+      seats[bbSeat].chips -= bbAmt;
+      seats[bbSeat].bet = bbAmt;
+      seats[bbSeat].totalBet = bbAmt;
+      seats[bbSeat].lastMove = `BB ${fmtChips(bbAmt)}`;
+      if (seats[bbSeat].chips === 0) seats[bbSeat].allIn = true;
+
+      const pot = sbAmt + bbAmt;
+      const currentBet = Math.max(sbAmt, bbAmt);
+      const nextHandNum = (currentTable.handNum || 0) + 1;
+
+      // If firstToAct is already all-in from posting blind, find next non-all-in
+      let turnSeat = firstToAct;
+      if (seats[turnSeat].allIn) {
+        turnSeat = nextSeatMatching(seats, turnSeat, (s) => !s.folded && !s.allIn && !s.waitingForNextHand);
+      }
+
+      await updateDoc(doc(db, "games", currentTableId), {
+        status: "preflop",
+        handNum: nextHandNum,
+        dealerSeat,
+        sbSeat,
+        bbSeat,
+        turnSeat,
+        seats,
+        pot,
+        currentBet,
+        minRaise: currentTable.bigBlind || 1000,
+        deck,
+        board: [],
+        holeCards,
+        winnerSeats: [],
+        lastAction: `🃏 Hand #${nextHandNum} dealt! ${turnSeat !== -1 ? seats[turnSeat].name + " to act." : "All-In Runout!"}`,
+        turnEndsAt: turnSeat !== -1 ? Date.now() + TURN_TIME_MS : 0,
+        lastActivityAt: Date.now()
+      });
+    }
+
+    $("btn-deal-now").addEventListener("click", dealNewHand);
+
+    // ==================== REBUY $100,000 ====================
+    $("btn-rebuy").addEventListener("click", async () => {
+      if (!currentTable || isSubmitting) return;
+      const myIdx = currentTable.seats.findIndex((s) => s && s.uid === currentUser?.uid);
+      if (myIdx === -1 || currentTable.seats[myIdx].chips > 0) return;
+
+      isSubmitting = true;
+      try {
+        const seats = currentTable.seats.map((s) => (s ? { ...s } : null));
+        seats[myIdx].chips = STARTING_CHIPS;
+        seats[myIdx].lastMove = "Rebought $100K";
+        await updateDoc(doc(db, "games", currentTableId), {
+          seats,
+          lastAction: `💵 ${seats[myIdx].name} rebought for $100,000!`,
+          lastActivityAt: Date.now()
+        });
+        showToast("💵 Added $100,000 to your stack!");
+      } catch (err) {
+        showError(`Rebuy failed: ${err.message}`);
+      } finally {
+        isSubmitting = false;
+      }
+    });
+
+    // ==================== PLAYER BETTING ACTIONS ====================
+    async function submitPlayerMove(seatIdx, moveType, raiseToVal = 0) {
+      if (!currentTable || !isBettingStreet(currentTable.status) || currentTable.turnSeat !== seatIdx) return;
+
+      const ref = doc(db, "games", currentTableId);
+      const seats = currentTable.seats.map((s) => (s ? { ...s } : null));
+      const p = seats[seatIdx];
+      if (!p) return;
+
+      let pot = currentTable.pot || 0;
+      let currentBet = currentTable.currentBet || 0;
+      let minRaise = currentTable.minRaise || currentTable.bigBlind || 1000;
+      let msg = "";
+
+      if (moveType === "fold") {
+        p.folded = true;
+        p.acted = true;
+        p.lastMove = "Fold";
+        msg = `👎 ${p.name} folded.`;
+      } else if (moveType === "call_check") {
+        const toCall = Math.max(0, currentBet - p.bet);
+        if (toCall === 0) {
+          p.acted = true;
+          p.lastMove = "Check";
+          msg = `✋ ${p.name} checked.`;
+        } else {
+          const paid = Math.min(p.chips, toCall);
+          p.chips -= paid;
+          p.bet += paid;
+          p.totalBet += paid;
+          pot += paid;
+          p.acted = true;
+          if (p.chips === 0) {
+            p.allIn = true;
+            p.lastMove = `All-In ${fmtChips(p.bet)}`;
+            msg = `🔥 ${p.name} called ALL-IN (${fmtChips(paid)})!`;
+          } else {
+            p.lastMove = `Call ${fmtChips(paid)}`;
+            msg = `✅ ${p.name} called ${fmtChips(paid)}.`;
+          }
+        }
+      } else if (moveType === "raise") {
+        const maxPossible = p.bet + p.chips;
+        const target = Math.min(maxPossible, Math.max(raiseToVal, currentBet + minRaise));
+        const added = Math.max(0, target - p.bet);
+        p.chips -= added;
+        p.bet += added;
+        p.totalBet += added;
+        pot += added;
+
+        const raiseDiff = p.bet - currentBet;
+        if (raiseDiff > 0) {
+          if (raiseDiff >= minRaise) minRaise = raiseDiff;
+          currentBet = p.bet;
+          // Everyone else who is still active and not all-in must act again
+          seats.forEach((s, i) => {
+            if (s && i !== seatIdx && !s.folded && !s.allIn && !s.waitingForNextHand) {
+              s.acted = false;
+            }
+          });
+        }
+
+        p.acted = true;
+        if (p.chips === 0) {
+          p.allIn = true;
+          p.lastMove = `All-In ${fmtChips(p.bet)}`;
+          msg = `🔥 ${p.name} pushed ALL-IN to ${fmtChips(p.bet)}!`;
+        } else {
+          p.lastMove = `Raise ${fmtChips(p.bet)}`;
+          msg = `📈 ${p.name} raised to ${fmtChips(p.bet)}!`;
+        }
+      }
+
+      const updatedState = { ...currentTable, pot, currentBet, minRaise };
+      await advanceAfterAction(ref, seats, updatedState, msg);
+    }
+
+    async function advanceAfterAction(ref, seats, state, actionMsg) {
+      const liveIndices = getLiveSeatIndices(seats);
+
+      // 1. Everyone else folded -> Award entire pot immediately!
+      if (liveIndices.length === 1) {
+        const winIdx = liveIndices[0];
+        seats[winIdx].chips += state.pot;
+        await updateDoc(ref, {
+          seats,
+          pot: 0,
+          currentBet: 0,
+          status: "showdown",
+          turnSeat: -1,
+          winnerSeats: [winIdx],
+          lastAction: `🏆 ${seats[winIdx].name} wins ${fmtChips(state.pot)} (all others folded)!`,
+          turnEndsAt: 0,
+          lastActivityAt: Date.now()
+        });
+        return;
+      }
+
+      // 2. Check if any non-folded, non-all-in player still needs to act
+      const needAct = seats.filter((s) => s && !s.folded && !s.allIn && !s.waitingForNextHand && (!s.acted || s.bet < state.currentBet));
+
+      if (needAct.length > 0) {
+        const nextSeat = nextSeatMatching(
+          seats,
+          state.turnSeat,
+          (s) => !s.folded && !s.allIn && !s.waitingForNextHand && (!s.acted || s.bet < state.currentBet)
+        );
+        if (nextSeat !== -1) {
+          await updateDoc(ref, {
+            seats,
+            pot: state.pot,
+            currentBet: state.currentBet,
+            minRaise: state.minRaise,
+            turnSeat: nextSeat,
+            lastAction: `${actionMsg} (${seats[nextSeat].name}'s turn)`,
+            turnEndsAt: Date.now() + TURN_TIME_MS,
+            lastActivityAt: Date.now()
+          });
+          return;
+        }
+      }
+
+      // 3. Betting street complete -> Advance to Flop / Turn / River / Showdown
+      await advanceStreet(ref, seats, state, actionMsg);
+    }
+
+    async function advanceStreet(ref, seats, state, prefixMsg) {
+      const deck = [...(state.deck || [])];
+      const board = [...(state.board || [])];
+
+      // Clear street bets & acted flags
+      seats.forEach((s) => {
+        if (!s) return;
+        s.bet = 0;
+        s.acted = false;
+        if (!s.folded && !s.waitingForNextHand && !s.allIn) s.lastMove = "";
+      });
+
+      let nextStatus = "showdown";
+      if (state.status === "preflop") {
+        board.push(deck.pop(), deck.pop(), deck.pop());
+        nextStatus = "flop";
+      } else if (state.status === "flop") {
+        board.push(deck.pop());
+        nextStatus = "turn";
+      } else if (state.status === "turn") {
+        board.push(deck.pop());
+        nextStatus = "river";
+      } else {
+        nextStatus = "showdown";
+      }
+
+      if (nextStatus === "showdown") {
+        await resolveShowdown(ref, seats, state.holeCards || {}, board, state.pot);
+        return;
+      }
+
+      // Check how many live players can still bet (not all-in)
+      const canBetCount = seats.filter((s) => s && !s.folded && !s.allIn && !s.waitingForNextHand).length;
+      let nextTurn = -1;
+      if (canBetCount >= 2) {
+        // Postflop: first active player left of dealer acts first (works for both heads-up and multiway!)
+        nextTurn = nextSeatMatching(seats, state.dealerSeat, (s) => !s.folded && !s.allIn && !s.waitingForNextHand);
+      }
+
+      const streetLabel = nextStatus.toUpperCase();
+      await updateDoc(ref, {
+        status: nextStatus,
+        seats,
+        deck,
+        board,
+        pot: state.pot,
+        currentBet: 0,
+        minRaise: state.bigBlind || 1000,
+        turnSeat: nextTurn,
+        lastAction: nextTurn !== -1
+          ? `🃏 ${streetLabel} dealt! ${seats[nextTurn].name} to act.`
+          : `🔥 ALL-IN RUNOUT — ${streetLabel} dealt!`,
+        turnEndsAt: nextTurn !== -1 ? Date.now() + TURN_TIME_MS : 0,
+        lastActivityAt: Date.now()
+      });
+    }
+
+    // Side-Pot-Aware Showdown Payouts
+    async function resolveShowdown(ref, seats, holeCards, board, totalPot) {
+      const liveIndices = getLiveSeatIndices(seats);
+      const evals = {};
+      liveIndices.forEach((idx) => {
+        const cards = [...(holeCards[String(idx)] || []), ...board];
+        evals[idx] = evaluateBestHand(cards);
+      });
+
+      // Build side pots from unique totalBet tiers
+      const contributors = [];
+      seats.forEach((s, i) => {
+        if (s && (s.totalBet || 0) > 0) contributors.push({ idx: i, bet: s.totalBet, live: !s.folded && !s.waitingForNextHand });
+      });
+
+      const levels = [...new Set(contributors.map((c) => c.bet))].sort((a, b) => a - b);
+      let prevLevel = 0;
+      const winnings = {};
+      const winnerSet = new Set();
+
+      for (const lvl of levels) {
+        const slice = lvl - prevLevel;
+        prevLevel = lvl;
+        const inTier = contributors.filter((c) => c.bet >= lvl);
+        const tierPot = slice * inTier.length;
+        const eligible = inTier.filter((c) => c.live).map((c) => c.idx);
+
+        if (eligible.length === 0 || tierPot <= 0) continue;
+
+        let bestScore = -1;
+        eligible.forEach((idx) => {
+          if (evals[idx].score > bestScore) bestScore = evals[idx].score;
+        });
+
+        const tierWinners = eligible.filter((idx) => evals[idx].score === bestScore);
+        const share = Math.floor(tierPot / tierWinners.length);
+        let rem = tierPot - share * tierWinners.length;
+
+        tierWinners.forEach((idx) => {
+          const bonus = rem > 0 ? 1 : 0;
+          if (rem > 0) rem--;
+          winnings[idx] = (winnings[idx] || 0) + share + bonus;
+          winnerSet.add(idx);
+        });
+      }
+
+      // Fallback if pot somehow had unmatched rounding
+      const paidTotal = Object.values(winnings).reduce((a, b) => a + b, 0);
+      if (paidTotal === 0 && liveIndices.length > 0 && totalPot > 0) {
+        winnings[liveIndices[0]] = totalPot;
+        winnerSet.add(liveIndices[0]);
+      }
+
+      const summaryParts = [];
+      Object.entries(winnings).forEach(([idxStr, amt]) => {
+        const idx = Number(idxStr);
+        if (seats[idx]) {
+          seats[idx].chips += amt;
+          seats[idx].lastMove = `Won ${fmtChips(amt)}`;
+          summaryParts.push(`${seats[idx].name} (${evals[idx].label}) +${fmtChips(amt)}`);
+        }
+      });
+
+      await updateDoc(ref, {
+        status: "showdown",
+        seats,
+        board,
+        pot: 0,
+        currentBet: 0,
+        turnSeat: -1,
+        winnerSeats: [...winnerSet],
+        lastAction: `🏆 SHOWDOWN: ${summaryParts.join(" • ")}`,
+        turnEndsAt: 0,
+        lastActivityAt: Date.now()
+      });
+    }
+
+    // ==================== BUTTON LISTENERS ====================
+    $("btn-fold").addEventListener("click", async () => {
+      if (isSubmitting || !currentTable) return;
+      const myIdx = currentTable.seats.findIndex((s) => s && s.uid === currentUser?.uid);
+      if (myIdx === -1 || currentTable.turnSeat !== myIdx) return;
+      isSubmitting = true;
+      try { await submitPlayerMove(myIdx, "fold"); }
+      catch (err) { showError(`Action failed: ${err.message}`); }
+      finally { isSubmitting = false; }
+    });
+
+    $("btn-call-check").addEventListener("click", async () => {
+      if (isSubmitting || !currentTable) return;
+      const myIdx = currentTable.seats.findIndex((s) => s && s.uid === currentUser?.uid);
+      if (myIdx === -1 || currentTable.turnSeat !== myIdx) return;
+      isSubmitting = true;
+      try { await submitPlayerMove(myIdx, "call_check"); }
+      catch (err) { showError(`Action failed: ${err.message}`); }
+      finally { isSubmitting = false; }
+    });
+
+    $("btn-raise-submit").addEventListener("click", async () => {
+      if (isSubmitting || !currentTable) return;
+      const myIdx = currentTable.seats.findIndex((s) => s && s.uid === currentUser?.uid);
+      if (myIdx === -1 || currentTable.turnSeat !== myIdx) return;
+      const val = Number($("raise-slider").value);
+      isSubmitting = true;
+      try { await submitPlayerMove(myIdx, "raise", val); }
+      catch (err) { showError(`Raise failed: ${err.message}`); }
+      finally { isSubmitting = false; }
+    });
+
+    $("raise-slider").addEventListener("input", () => {
+      const v = Number($("raise-slider").value);
+      const max = Number($("raise-slider").max);
+      $("raise-amount-readout").textContent = v >= max ? `ALL-IN (${fmtChips(v)})` : fmtChips(v);
+      $("btn-raise-submit").textContent = v >= max ? `🔥 All-In ${fmtChips(v)}` : `Raise to ${fmtChips(v)}`;
+    });
+
+    $("raise-box").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-quick-bet]");
+      if (!btn || !currentTable) return;
+      const slider = $("raise-slider");
+      const min = Number(slider.min);
+      const max = Number(slider.max);
+      const step = Number(slider.step) || 500;
+      const pot = currentTable.pot || 0;
+      const curBet = currentTable.currentBet || 0;
+
+      let target = min;
+      const mode = btn.dataset.quickBet;
+      if (mode === "min") target = min;
+      else if (mode === "half") target = Math.round((curBet + pot * 0.5) / step) * step;
+      else if (mode === "pot") target = Math.round((curBet + pot) / step) * step;
+      else if (mode === "allin") target = max;
+
+      slider.value = String(Math.max(min, Math.min(max, target)));
+      slider.dispatchEvent(new Event("input"));
+    });
+
+    // ==================== AUTOMATED HOST TICK (DEAL, RUNOUT, SHOWDOWN, AFK) ====================
+    function onTableTick() {
+      if (!currentTable) return;
+      const now = Date.now();
+      const isHost = getDynamicHostUid(currentTable) === currentUser?.uid;
+
+      // Update Turn Timer Bar for everyone
+      if (isBettingStreet(currentTable.status) && currentTable.turnEndsAt > 0 && currentTable.turnSeat !== -1) {
+        const left = Math.max(0, currentTable.turnEndsAt - now);
+        const pct = Math.max(0, Math.min(100, (left / TURN_TIME_MS) * 100));
+        $("turn-timer-wrap").classList.remove("hidden");
+        $("turn-timer-fill").style.width = `${pct}%`;
+        $("turn-timer-fill").classList.toggle("danger", left <= 7000);
+
+        // AFK Auto-Check / Auto-Fold (Dynamic Host)
+        if (left <= 0 && isHost) {
+          const afkKey = `afk_${currentTable.handNum}_${currentTable.status}_${currentTable.turnSeat}_${currentTable.turnEndsAt}`;
+          if (!localLocks.has(afkKey)) {
+            localLocks.add(afkKey);
+            const activeSeat = currentTable.seats[currentTable.turnSeat];
+            if (activeSeat) {
+              const toCall = Math.max(0, (currentTable.currentBet || 0) - activeSeat.bet);
+              submitPlayerMove(currentTable.turnSeat, toCall === 0 ? "call_check" : "fold");
+            }
+          }
+        }
+      } else {
+        $("turn-timer-wrap").classList.add("hidden");
+      }
+
+      if (!isHost) return;
+
+      // 1. Auto-start when waiting and 2+ funded players are seated
+      if (currentTable.status === "waiting") {
+        const funded = (currentTable.seats || []).filter((s) => s && s.chips > 0).length;
+        if (funded >= 2) {
+          const startKey = `start_${currentTable.handNum}_${funded}`;
+          if (!localLocks.has(startKey)) {
+            localLocks.add(startKey);
+            setTimeout(() => {
+              if (currentTable?.status === "waiting") dealNewHand();
+            }, 1500);
+          }
+        }
+        return;
+      }
+
+      // 2. All-In Runout (when betting street has turnSeat === -1)
+      if (isBettingStreet(currentTable.status) && currentTable.turnSeat === -1) {
+        const runKey = `run_${currentTable.handNum}_${currentTable.status}`;
+        if (!localLocks.has(runKey)) {
+          localLocks.add(runKey);
+          setTimeout(() => {
+            if (currentTable && isBettingStreet(currentTable.status) && currentTable.turnSeat === -1) {
+              const seatsCopy = currentTable.seats.map((s) => (s ? { ...s } : null));
+              advanceStreet(doc(db, "games", currentTableId), seatsCopy, currentTable, "");
+            }
+          }, RUNOUT_STEP_MS);
+        }
+        return;
+      }
+
+      // 3. Auto-deal next hand after Showdown pause
+      if (currentTable.status === "showdown") {
+        const nextKey = `next_${currentTable.handNum}`;
+        if (!localLocks.has(nextKey)) {
+          localLocks.add(nextKey);
+          setTimeout(() => {
+            if (currentTable?.status === "showdown") dealNewHand();
+          }, SHOWDOWN_PAUSE_MS);
+        }
+      }
+    }
+
+    // ==================== RENDER TABLE UI ====================
+    function renderTable() {
+      if (!currentTable) return;
+      const seats = currentTable.seats || [];
+      const myIdx = seats.findIndex((s) => s && s.uid === currentUser?.uid);
+      const mySeat = myIdx !== -1 ? seats[myIdx] : null;
+      const isHost = getDynamicHostUid(currentTable) === currentUser?.uid;
+      const isMyTurn = myIdx !== -1 && currentTable.turnSeat === myIdx && isBettingStreet(currentTable.status);
+      const isShowdown = currentTable.status === "showdown";
+
+      // Header Pills & Pot
+      $("tbl-name-pill").textContent = `🃏 ${currentTable.tableName || "Poker Table"}`;
+      $("tbl-stakes-pill").textContent = `Blinds: ${fmtChips(currentTable.smallBlind)} / ${fmtChips(currentTable.bigBlind)}`;
+      $("tbl-hand-pill").textContent = `Hand #${currentTable.handNum || 0}`;
+      $("tbl-street-pill").textContent = (currentTable.status || "waiting").toUpperCase();
+      $("pot-amount").textContent = fmtChips(currentTable.pot);
+
+      // 5 Community Cards
+      const board = currentTable.board || [];
+      $("board-cards").innerHTML = [0, 1, 2, 3, 4].map((i) =>
+        board[i] ? renderCardHtml(board[i]) : `<div class="card-slot-empty"></div>`
+      ).join("");
+
+      // Seats Grid (only show occupied seats to keep mobile clean)
+      const winners = new Set(currentTable.winnerSeats || []);
+      const holeMap = currentTable.holeCards || {};
+      const showOpponentCards = isShowdown && getLiveSeatIndices(seats).length > 1;
+
+      $("seats-grid").innerHTML = seats.map((s, idx) => {
+        if (!s) return "";
+        const isMe = idx === myIdx;
+        const isAct = currentTable.turnSeat === idx && isBettingStreet(currentTable.status);
+        const isWin = winners.has(idx);
+        const isDealer = currentTable.dealerSeat === idx && currentTable.status !== "waiting";
+        const isSB = currentTable.sbSeat === idx && currentTable.status !== "waiting";
+        const isBB = currentTable.bbSeat === idx && currentTable.status !== "waiting";
+
+        const cards = holeMap[String(idx)] || [];
+        let cardsHtml = "";
+        if (cards.length === 2 && !s.folded && !s.waitingForNextHand) {
+          if (isMe || showOpponentCards) {
+            cardsHtml = renderCardHtml(cards[0], "mini") + renderCardHtml(cards[1], "mini");
+          } else {
+            cardsHtml = renderCardHtml(null, "mini") + renderCardHtml(null, "mini");
+          }
+        }
+
+        const tags = [
+          isDealer ? `<span class="pos-tag">D</span>` : "",
+          isSB ? `<span class="pos-tag sb">SB</span>` : "",
+          isBB ? `<span class="pos-tag bb">BB</span>` : ""
+        ].join(" ");
+
+        return `
+          <div class="seat-card ${isMe ? "me" : ""} ${isAct ? "active-turn" : ""} ${isWin ? "winner-seat" : ""} ${s.folded ? "folded" : ""}">
+            <div class="sc-head">
+              <span class="sc-name">${isMe ? "⭐ " : ""}${escapeHtml(s.name)}</span>
+              <span>${tags}</span>
+            </div>
+            <div class="sc-chips">${fmtChips(s.chips)}</div>
+            <div class="sc-meta">
+              <span class="sc-bet">${s.bet > 0 ? `Bet: ${fmtChips(s.bet)}` : escapeHtml(s.lastMove || "")}</span>
+              <div class="sc-cards">${cardsHtml}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      // Status Banner
+      const sb = $("status-banner");
+      sb.className = `status-banner ${isMyTurn ? "my-turn" : ""} ${isShowdown ? "win" : ""}`;
+      sb.textContent = isMyTurn
+        ? `🎯 YOUR TURN! ${currentTable.lastAction || ""}`
+        : (currentTable.lastAction || "Waiting for players...");
+
+      // My Hole Cards & Hand Strength
+      const myCards = myIdx !== -1 ? (holeMap[String(myIdx)] || []) : [];
+      if (myCards.length === 2 && mySeat && !mySeat.waitingForNextHand) {
+        $("my-hole-cards").innerHTML = renderCardHtml(myCards[0], "big") + renderCardHtml(myCards[1], "big");
+        const best = evaluateBestHand([...myCards, ...board]);
+        $("my-hand-rank").textContent = best.label;
+        $("my-hand-rank").classList.remove("hidden");
+      } else {
+        $("my-hole-cards").innerHTML = `<span class="sub">${mySeat?.waitingForNextHand ? "⏳ Dealt in next hand..." : "No cards dealt yet"}</span>`;
+        $("my-hand-rank").classList.add("hidden");
+      }
+
+      $("my-stack-label").textContent = mySeat ? `💰 ${fmtChips(mySeat.chips)}` : "Spectating";
+
+      // Rebuy & Manual Deal Now buttons
+      const showRebuy = mySeat && mySeat.chips === 0 && (currentTable.status === "waiting" || isShowdown || mySeat.folded);
+      $("btn-rebuy").classList.toggle("hidden", !showRebuy);
+
+      const fundedCount = seats.filter((s) => s && s.chips > 0).length;
+      $("btn-deal-now").classList.toggle("hidden", !(isHost && currentTable.status === "waiting" && fundedCount >= 2));
+
+      // Action Controls
+      $("action-controls").classList.toggle("hidden", !isMyTurn);
+      if (isMyTurn && mySeat) {
+        const toCall = Math.max(0, (currentTable.currentBet || 0) - mySeat.bet);
+        const maxTotal = mySeat.bet + mySeat.chips;
+        const minRaiseTo = Math.min(maxTotal, (currentTable.currentBet || 0) + (currentTable.minRaise || currentTable.bigBlind || 1000));
+
+        $("btn-call-check").textContent = toCall === 0
+          ? "✋ Check"
+          : (toCall >= mySeat.chips ? `🔥 Call All-In (${fmtChips(mySeat.chips)})` : `✅ Call ${fmtChips(toCall)}`);
+
+        const canRaise = maxTotal > (currentTable.currentBet || 0);
+        $("btn-raise-submit").classList.toggle("hidden", !canRaise);
+        $("raise-box").classList.toggle("hidden", !canRaise);
+
+        if (canRaise) {
+          const syncKey = `${currentTable.handNum}_${currentTable.status}_${currentTable.currentBet}_${mySeat.bet}`;
+          const slider = $("raise-slider");
+          slider.min = String(minRaiseTo);
+          slider.max = String(maxTotal);
+          slider.step = String(currentTable.smallBlind || 500);
+          if (lastRaiseSyncKey !== syncKey) {
+            lastRaiseSyncKey = syncKey;
+            slider.value = String(minRaiseTo);
+          }
+          const curVal = Number(slider.value);
+          $("raise-amount-readout").textContent = curVal >= maxTotal ? `ALL-IN (${fmtChips(curVal)})` : fmtChips(curVal);
+          $("btn-raise-submit").textContent = curVal >= maxTotal ? `🔥 All-In ${fmtChips(curVal)}` : `Raise to ${fmtChips(curVal)}`;
+        }
+      }
+    }
+
+    // Boot Auth & Live Table List
+    ensureAuth().then(startLobbyListener).catch(() => {});
+  </script>
+
+  <script src="games-menu.js"></script>
+</body>
+</html>
