@@ -1,0 +1,1693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tic Tac Champions — Bracket Tournament</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1c2842;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --gold: #facc15;
+      --amber: #f59e0b;
+      --green: #22c55e;
+      --red: #ef4444;
+      --x-color: #38bdf8;
+      --o-color: #f472b6;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #1e1b4b 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px;
+      padding-bottom: 90px;
+    }
+
+    .hidden { display: none !important; }
+    .container { width: 100%; max-width: 880px; margin: 0 auto; }
+
+    /* Topbar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      background: rgba(19, 28, 49, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      backdrop-filter: blur(10px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      font-size: 1.2rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--x-color), var(--o-color));
+      color: #0b1120;
+      padding: 3px 9px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .room-pill {
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Cards & Controls */
+    .card {
+      background: rgba(19, 28, 49, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+      margin-bottom: 16px;
+    }
+
+    h1 { font-size: 2rem; font-weight: 900; margin-bottom: 8px; }
+    h2 { font-size: 1.3rem; font-weight: 800; margin-bottom: 10px; }
+    h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 8px; }
+    p.sub { color: var(--muted); font-size: 0.94rem; line-height: 1.45; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 20px;
+      border-radius: 14px;
+      border: none;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+      user-select: none;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; transform: none; }
+
+    .btn-primary { background: linear-gradient(135deg, var(--primary), #8b5cf6); }
+    .btn-amber { background: linear-gradient(135deg, var(--amber), #ea580c); }
+    .btn-green { background: linear-gradient(135deg, #16a34a, var(--green)); }
+    .btn-ghost { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 7px 12px; font-size: 0.84rem; border-radius: 10px; }
+    .btn-block { width: 100%; }
+
+    input, select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 600;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--x-color); }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .mt-12 { margin-top: 12px; }
+    .mt-16 { margin-top: 16px; }
+    .mt-20 { margin-top: 20px; }
+
+    /* Error & Toast */
+    #error-banner {
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid var(--red);
+      color: #fecaca;
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.92rem;
+    }
+
+    #toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      border: 1px solid var(--x-color);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      z-index: 10000;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Lobby */
+    .join-code-big {
+      font-size: 2.6rem;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      color: var(--gold);
+      text-align: center;
+      margin: 6px 0;
+    }
+
+    .qr-wrap {
+      display: flex;
+      background: #fff;
+      padding: 12px;
+      border-radius: 16px;
+      width: fit-content;
+      margin: 12px auto;
+    }
+    .qr-wrap img { width: 170px; height: 170px; display: block; }
+
+    .player-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .chip.host { border-color: var(--gold); color: #fde68a; }
+
+    /* Timer Bar */
+    .timer-wrap { margin-bottom: 14px; }
+    .timer-meta { display: flex; justify-content: space-between; font-size: 0.9rem; font-weight: 700; margin-bottom: 6px; }
+    .timer-track { width: 100%; height: 9px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+    .timer-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--x-color), var(--o-color)); transition: width 0.2s linear; }
+    .timer-fill.danger { background: linear-gradient(90deg, #f97316, var(--red)); }
+
+    /* Arena Scoreboard */
+    .match-header {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .fighter-card {
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      text-align: center;
+      transition: border-color 0.18s, box-shadow 0.18s, transform 0.18s;
+    }
+    .fighter-card.is-x.active {
+      border-color: var(--x-color);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.3);
+      transform: translateY(-2px);
+    }
+    .fighter-card.is-o.active {
+      border-color: var(--o-color);
+      box-shadow: 0 0 0 2px rgba(244, 114, 182, 0.3);
+      transform: translateY(-2px);
+    }
+    .fighter-sym {
+      font-size: 1.35rem;
+      font-weight: 900;
+      line-height: 1;
+    }
+    .sym-x { color: var(--x-color); text-shadow: 0 0 12px rgba(56, 189, 248, 0.5); }
+    .sym-o { color: var(--o-color); text-shadow: 0 0 12px rgba(244, 114, 182, 0.5); }
+    .fighter-name {
+      font-weight: 800;
+      font-size: 0.92rem;
+      margin-top: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .fighter-pips {
+      margin-top: 4px;
+      font-size: 0.9rem;
+      letter-spacing: 0.1em;
+    }
+
+    .vs-pill {
+      font-weight: 900;
+      font-size: 0.86rem;
+      color: var(--gold);
+      background: rgba(250, 204, 21, 0.14);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      padding: 6px 10px;
+      border-radius: 999px;
+      text-align: center;
+    }
+
+    /* 3x3 Board */
+    .ttt-board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      width: 100%;
+      max-width: 330px;
+      margin: 14px auto;
+      padding: 12px;
+      background: rgba(9, 14, 26, 0.75);
+      border: 2px solid var(--border);
+      border-radius: 22px;
+      box-shadow: inset 0 4px 14px rgba(0, 0, 0, 0.5);
+    }
+
+    .ttt-cell {
+      aspect-ratio: 1 / 1;
+      border-radius: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.1);
+      background: var(--surface-2);
+      font-size: 3.1rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: transform 0.12s, background 0.15s, border-color 0.15s, opacity 0.2s;
+    }
+    .ttt-cell:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.35);
+      transform: scale(1.03);
+    }
+    .ttt-cell:disabled { cursor: default; }
+
+    .ttt-cell.val-X { color: var(--x-color); text-shadow: 0 0 18px rgba(56, 189, 248, 0.55); }
+    .ttt-cell.val-O { color: var(--o-color); text-shadow: 0 0 18px rgba(244, 114, 182, 0.55); }
+
+    .ttt-cell.win-cell {
+      border-color: var(--green);
+      background: rgba(34, 197, 94, 0.24);
+      animation: winPop 0.6s ease infinite alternate;
+    }
+    @keyframes winPop {
+      from { transform: scale(0.98); }
+      to { transform: scale(1.05); }
+    }
+
+    .ttt-cell.vanishing {
+      border-style: dashed;
+      border-color: var(--amber);
+      animation: fadePulse 0.9s ease-in-out infinite alternate;
+    }
+    .ttt-cell.vanishing::after {
+      content: "NEXT OUT";
+      position: absolute;
+      bottom: 4px;
+      font-size: 0.55rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      color: var(--gold);
+      background: rgba(0, 0, 0, 0.65);
+      padding: 1px 5px;
+      border-radius: 6px;
+    }
+    @keyframes fadePulse {
+      from { opacity: 0.42; }
+      to { opacity: 0.9; }
+    }
+
+    .turn-pill {
+      text-align: center;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 0.96rem;
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .turn-pill.my-turn { border-color: var(--green); background: rgba(34, 197, 94, 0.16); color: #bbf7d0; }
+    .turn-pill.sub-win { border-color: var(--gold); background: rgba(250, 204, 21, 0.18); color: #fef08a; }
+    .turn-pill.spec-pill { border-color: var(--primary); background: rgba(99, 102, 241, 0.16); color: #c7d2fe; }
+
+    /* Tournament Bracket Visual */
+    .bracket-scroll {
+      overflow-x: auto;
+      padding-bottom: 8px;
+    }
+    .bracket-grid {
+      display: flex;
+      gap: 16px;
+      min-width: max-content;
+      align-items: stretch;
+    }
+    .bracket-round {
+      min-width: 205px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .bracket-round-title {
+      font-size: 0.78rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+      text-align: center;
+      padding: 6px 10px;
+      background: rgba(250, 204, 21, 0.12);
+      border-radius: 10px;
+    }
+    .bracket-matches-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      gap: 12px;
+      flex: 1;
+    }
+    .b-match {
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .b-match.live { border-color: var(--x-color); box-shadow: 0 0 14px rgba(56, 189, 248, 0.2); }
+    .b-match.mine { border-color: var(--gold); }
+    .b-match.done { opacity: 0.92; }
+
+    .b-slot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 9px;
+      border-radius: 9px;
+      background: rgba(11, 17, 32, 0.55);
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+    .b-slot.winner {
+      background: rgba(34, 197, 94, 0.2);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.45);
+    }
+    .b-slot.loser { opacity: 0.48; text-decoration: line-through; }
+    .b-slot.tbd { color: var(--muted); font-style: italic; font-weight: 600; }
+
+    .b-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--muted);
+      padding-top: 2px;
+    }
+
+    /* Standings */
+    .standings-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .standing-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface-2);
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-weight: 700;
+    }
+    .standing-row.champ { border-color: var(--gold); background: rgba(250, 204, 21, 0.16); }
+  </style>
+</head>
+<body>
+  <div id="toast" class="hidden"></div>
+
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <span>❌⭕ Tic Tac Champions</span>
+        <span class="badge">Bracket</span>
+      </div>
+      <div id="header-room" class="room-pill hidden">
+        <span>ROOM: <strong id="header-code">------</strong></span>
+        <button id="btn-leave-top" class="btn btn-ghost btn-sm" style="padding:4px 10px;">Leave</button>
+      </div>
+    </header>
+
+    <div id="error-banner" class="hidden">
+      <span id="error-text"></span>
+      <button id="btn-close-error" class="btn btn-ghost btn-sm">Dismiss</button>
+    </div>
+
+    <!-- ==================== VIEW: HOME ==================== -->
+    <section id="view-home">
+      <div class="card" style="text-align:center; padding: 30px 24px;">
+        <div style="font-size: 3rem; margin-bottom: 6px;">❌🏆⭕</div>
+        <h1>Tic Tac Champions</h1>
+        <p class="sub" style="max-width: 550px; margin: 0 auto;">
+          Head-to-head knockout Tic-Tac-Toe tournament! Players are randomly paired in a live bracket—winners advance through Best of 1, 3, or 5 showdowns until only one Champion remains.
+        </p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>🎤 Host a Tournament</h2>
+          <p class="sub">Create a bracket room for 2–16 players, pick Best of 1/3/5, and share the QR code.</p>
+          <div class="mt-16">
+            <label for="host-name-input">Your Screen Name</label>
+            <input id="host-name-input" type="text" maxlength="18" placeholder="e.g. Bryan" />
+          </div>
+          <button id="btn-host-game" class="btn btn-primary btn-block mt-16">Create Tournament</button>
+        </div>
+
+        <div class="card">
+          <h2>🎟️ Join a Tournament</h2>
+          <p class="sub">Enter the 6-letter room code or scan the host's QR code.</p>
+          <div class="mt-16">
+            <label for="join-code-input">Room Code</label>
+            <input id="join-code-input" type="text" maxlength="6" placeholder="ABCDEF" style="text-transform:uppercase; letter-spacing:0.15em;" />
+          </div>
+          <div class="mt-12">
+            <label for="join-name-input">Your Screen Name</label>
+            <input id="join-name-input" type="text" maxlength="18" placeholder="Your name" />
+          </div>
+          <button id="btn-join-game" class="btn btn-amber btn-block mt-16">Enter Bracket</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: LOBBY ==================== -->
+    <section id="view-lobby" class="hidden">
+      <div class="card" style="text-align:center;">
+        <p class="sub" style="text-transform:uppercase; font-weight:800; letter-spacing:0.08em;">Join Code</p>
+        <div id="lobby-code" class="join-code-big">------</div>
+        <div class="qr-wrap"><img id="lobby-qr" alt="Scan to join Tic Tac Champions" /></div>
+        <div class="row" style="justify-content:center; margin-top:8px;">
+          <button id="btn-copy-link" class="btn btn-ghost btn-sm">📋 Copy Join Link</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <h2>Competitors (<span id="lobby-player-count">0</span> / 16 max)</h2>
+          <span class="sub" id="lobby-rules-summary" style="font-weight:700; color:#bae6fd;">Best of 3 • Classic • 15s</span>
+        </div>
+        <div id="lobby-players" class="player-chips"></div>
+      </div>
+
+      <div id="host-lobby-controls" class="card hidden">
+        <h2>⚙️ Tournament Settings</h2>
+        <div class="grid-3 mt-12">
+          <div>
+            <label for="setting-best-of">Match Series</label>
+            <select id="setting-best-of">
+              <option value="1">Best of 1 (Sudden Death)</option>
+              <option value="3" selected>Best of 3 (First to 2)</option>
+              <option value="5">Best of 5 (First to 3)</option>
+            </select>
+          </div>
+          <div>
+            <label for="setting-mode">Game Mode</label>
+            <select id="setting-mode">
+              <option value="classic" selected>Classic 3×3 (Draws Replay)</option>
+              <option value="infinity">⚡ Infinity (Max 3 Marks — No Draws!)</option>
+            </select>
+          </div>
+          <div>
+            <label for="setting-turn-sec">Move Timer</label>
+            <select id="setting-turn-sec">
+              <option value="10">10 Seconds (Blitz)</option>
+              <option value="15" selected>15 Seconds (Standard)</option>
+              <option value="25">25 Seconds (Relaxed)</option>
+              <option value="0">No Timer</option>
+            </select>
+          </div>
+        </div>
+        <button id="btn-start-game" class="btn btn-green btn-block mt-20">🏆 Generate Bracket &amp; Start</button>
+      </div>
+
+      <div id="guest-lobby-wait" class="card hidden" style="text-align:center;">
+        <h3>Waiting for the host to generate the bracket...</h3>
+        <p class="sub" id="guest-lobby-summary">Random matchups will be drawn when the tournament starts!</p>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: TOURNAMENT PLAY ==================== -->
+    <section id="view-play" class="hidden">
+      <!-- Active Match / Spectate Arena Card -->
+      <div id="arena-card" class="card hidden">
+        <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+          <span class="chip" id="arena-round-badge">Semifinals • Best of 3</span>
+          <div class="row" style="gap:6px;">
+            <span class="chip" id="arena-mode-badge" style="color:#fde68a;">Classic 3×3</span>
+            <button id="btn-stop-spectate" class="btn btn-ghost btn-sm hidden" type="button">✕ Close Watch</button>
+          </div>
+        </div>
+
+        <div class="match-header">
+          <div id="fighter-x" class="fighter-card is-x">
+            <div class="fighter-sym sym-x">X</div>
+            <div id="fighter-x-name" class="fighter-name">Player 1</div>
+            <div id="fighter-x-pips" class="fighter-pips"></div>
+          </div>
+          <div class="vs-pill">
+            <div id="arena-game-num">Game 1</div>
+            <div id="arena-first-to" style="font-size:0.7rem; color:#fde68a;">First to 2</div>
+          </div>
+          <div id="fighter-o" class="fighter-card is-o">
+            <div class="fighter-sym sym-o">O</div>
+            <div id="fighter-o-name" class="fighter-name">Player 2</div>
+            <div id="fighter-o-pips" class="fighter-pips"></div>
+          </div>
+        </div>
+
+        <div id="arena-turn-pill" class="turn-pill">Loading match...</div>
+
+        <div id="arena-timer-wrap" class="timer-wrap hidden">
+          <div class="timer-meta">
+            <span id="arena-timer-label">Move timer</span>
+            <span id="arena-timer-secs">15s</span>
+          </div>
+          <div class="timer-track"><div id="arena-timer-fill" class="timer-fill"></div></div>
+        </div>
+
+        <div id="ttt-board" class="ttt-board"></div>
+
+        <p id="infinity-hint" class="sub hidden" style="text-align:center; font-size:0.84rem; color:#fde68a; margin-top:4px;">
+          ⚡ Infinity Mode: Max 3 marks per player — dashed mark disappears when you place your next one!
+        </p>
+
+        <div id="arena-actions" class="row mt-12" style="justify-content:center;">
+          <button id="btn-next-subgame" class="btn btn-green btn-sm hidden" type="button">➡️ Next Game Now</button>
+          <button id="btn-host-automove" class="btn btn-ghost btn-sm hidden" type="button">⏭️ Force Auto-Move</button>
+        </div>
+      </div>
+
+      <!-- Status Banner for Waiting / BYE / Eliminated / Intermission -->
+      <div id="status-card" class="card hidden" style="text-align:center;">
+        <div id="status-emoji" style="font-size:2.6rem; margin-bottom:6px;">🎟️</div>
+        <h2 id="status-title">Round Update</h2>
+        <p id="status-sub" class="sub"></p>
+
+        <!-- Intermission 15s Auto-Advance Bar -->
+        <div id="intermission-timer-box" class="hidden mt-16">
+          <div class="timer-wrap">
+            <div class="timer-meta">
+              <span id="inter-timer-label">Next round starting in...</span>
+              <span id="inter-timer-secs">15s</span>
+            </div>
+            <div class="timer-track"><div id="inter-timer-fill" class="timer-fill"></div></div>
+          </div>
+          <div id="host-inter-btns" class="row mt-12 hidden">
+            <button id="btn-pause-inter" class="btn btn-ghost" type="button">⏸️ Pause</button>
+            <button id="btn-start-next-round" class="btn btn-primary" style="flex:1;" type="button">➡️ Start Next Round Now</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Tournament Bracket -->
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:12px;">
+          <h2 style="margin:0;">🏆 Live Bracket</h2>
+          <span class="sub" id="bracket-progress-text" style="font-weight:700;">Round 1 in progress</span>
+        </div>
+        <div class="bracket-scroll">
+          <div id="bracket-grid" class="bracket-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: FINISHED ==================== -->
+    <section id="view-finished" class="hidden">
+      <div class="card" style="text-align:center;">
+        <div style="font-size:4.2rem;">🏆👑</div>
+        <h1 id="champ-headline">Champion!</h1>
+        <p id="champ-sub" class="sub"></p>
+
+        <div id="final-standings" class="standings-list mt-20"></div>
+
+        <div class="row mt-20" style="justify-content:center;">
+          <button id="btn-instant-rematch" class="btn btn-green hidden">⚡ New Tournament (Re-Shuffle Bracket)</button>
+          <button id="btn-play-again" class="btn btn-primary hidden">🔄 Play Again (Back to Lobby)</button>
+          <button id="btn-back-home" class="btn btn-ghost">🏠 Back to Home</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>📋 Final Bracket</h2>
+        <div class="bracket-scroll mt-12">
+          <div id="final-bracket-grid" class="bracket-grid"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot,
+      collection, query, where, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAdZ5auDDA3El1UReu52GcMv88L7MVjyM4",
+      authDomain: "bwtrivia.firebaseapp.com",
+      projectId: "bwtrivia",
+      storageBucket: "bwtrivia.firebasestorage.app",
+      messagingSenderId: "905208729759",
+      appId: "1:905208729759:web:07633ff00736c3a387d2aa",
+      measurementId: "G-QKW9L9WHMZ"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const MAX_PLAYERS = 16;
+    const SUB_PAUSE_MS = 2500;
+    const INTERMISSION_MS = 15000;
+    const WIN_LINES = [
+      [0, 1, 2], [3, 4, 5], [6, 7, 8],
+      [0, 3, 6], [1, 4, 7], [2, 5, 8],
+      [0, 4, 8], [2, 4, 6]
+    ];
+
+    let currentUser = null;
+    let currentGameCode = null;
+    let currentGame = null;
+    let playersList = [];
+    let unsubGame = null;
+    let unsubPlayers = null;
+    let tickInterval = null;
+
+    let spectateMatchId = null;
+    let isSubmitting = false;
+    let autoLocks = new Set();
+
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(t._tid);
+      t._tid = setTimeout(() => t.classList.add("hidden"), 2600);
+    }
+
+    function showError(msg) {
+      $("error-text").textContent = msg;
+      $("error-banner").classList.remove("hidden");
+    }
+    $("btn-close-error").addEventListener("click", () => $("error-banner").classList.add("hidden"));
+
+    function showView(id) {
+      ["view-home", "view-lobby", "view-play", "view-finished"].forEach((v) => {
+        $(v).classList.toggle("hidden", v !== id);
+      });
+      $("header-room").classList.toggle("hidden", id === "view-home");
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function genCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let c = "";
+      for (let i = 0; i < 6; i++) c += chars[Math.floor(Math.random() * chars.length)];
+      return c;
+    }
+
+    function getRoundLabel(roundIdx, totalRounds) {
+      const fromEnd = totalRounds - 1 - roundIdx;
+      if (fromEnd === 0) return "🏆 Championship Final";
+      if (fromEnd === 1) return "🔥 Semifinals";
+      if (fromEnd === 2) return "⚔️ Quarterfinals";
+      return `Round ${roundIdx + 1}`;
+    }
+
+    function checkWin(board) {
+      for (const line of WIN_LINES) {
+        const [a, b, c] = line;
+        if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+          return { sym: board[a], line };
+        }
+      }
+      return null;
+    }
+
+    async function ensureAuth() {
+      if (auth.currentUser) { currentUser = auth.currentUser; return currentUser; }
+      try {
+        const cred = await signInAnonymously(auth);
+        currentUser = cred.user;
+        return currentUser;
+      } catch (err) {
+        showError(`Firebase Auth error (${err.code || err.message}). Ensure Anonymous Sign-In is enabled.`);
+        throw err;
+      }
+    }
+    onAuthStateChanged(auth, (u) => { if (u) currentUser = u; });
+
+    const urlCode = new URLSearchParams(window.location.search).get("code");
+    if (urlCode) {
+      $("join-code-input").value = urlCode.toUpperCase().slice(0, 6);
+      setTimeout(() => $("join-name-input").focus(), 100);
+    }
+
+    // ==================== BRACKET GENERATION ====================
+    function createMatchObj(round, slot, p1, p2, turnSeconds) {
+      const id = `r${round}_m${slot}`;
+      if (!p2) {
+        return {
+          id, round, slot,
+          p1, p2: "",
+          p1Wins: 0, p2Wins: 0, draws: 0,
+          gameNum: 1,
+          xUid: p1, oUid: "",
+          board: ["", "", "", "", "", "", "", "", ""],
+          xQueue: [], oQueue: [],
+          turnUid: "",
+          turnEndsAt: 0,
+          status: "done",
+          subResult: null,
+          subPauseEndsAt: 0,
+          winnerUid: p1,
+          isBye: true
+        };
+      }
+      return {
+        id, round, slot,
+        p1, p2,
+        p1Wins: 0, p2Wins: 0, draws: 0,
+        gameNum: 1,
+        xUid: p1, oUid: p2,
+        board: ["", "", "", "", "", "", "", "", ""],
+        xQueue: [], oQueue: [],
+        turnUid: p1,
+        turnEndsAt: turnSeconds > 0 ? Date.now() + turnSeconds * 1000 : 0,
+        status: "playing",
+        subResult: null,
+        subPauseEndsAt: 0,
+        winnerUid: "",
+        isBye: false
+      };
+    }
+
+    function buildInitialBracket(playerUids, turnSeconds) {
+      const seeded = shuffle(playerUids);
+      const n = seeded.length;
+      let bracketSize = 2;
+      while (bracketSize < n) bracketSize *= 2;
+      const totalRounds = Math.round(Math.log2(bracketSize));
+      const r0Matches = bracketSize / 2;
+
+      // Spread BYEs evenly across even/odd match slots
+      const slotOrder = [];
+      for (let i = 0; i < r0Matches; i += 2) slotOrder.push(i);
+      for (let i = 1; i < r0Matches; i += 2) slotOrder.push(i);
+
+      const p1Arr = seeded.slice(0, r0Matches);
+      const p2Pool = seeded.slice(r0Matches);
+      const p2Arr = new Array(r0Matches).fill("");
+      p2Pool.forEach((uid, idx) => { p2Arr[slotOrder[idx]] = uid; });
+
+      const matches = {};
+      for (let s = 0; s < r0Matches; s++) {
+        const m = createMatchObj(0, s, p1Arr[s], p2Arr[s], turnSeconds);
+        matches[m.id] = m;
+      }
+
+      return { bracketSize, totalRounds, matches };
+    }
+
+    function getRoundMatches(matchesMap, roundIdx) {
+      return Object.values(matchesMap || {})
+        .filter((m) => m.round === roundIdx)
+        .sort((a, b) => a.slot - b.slot);
+    }
+
+    // ==================== CREATE / JOIN ROOM ====================
+    $("btn-host-game").addEventListener("click", async () => {
+      const name = $("host-name-input").value.trim();
+      if (!name) { showToast("Enter your screen name first."); return; }
+      $("btn-host-game").disabled = true;
+      try {
+        const user = await ensureAuth();
+        const code = genCode();
+        await setDoc(doc(db, "games", code), {
+          gameType: "tictac_champions",
+          code,
+          hostId: user.uid,
+          status: "lobby",
+          bestOf: 3,
+          mode: "classic",
+          turnSeconds: 15,
+          tournamentNum: 0,
+          bracketSize: 2,
+          totalRounds: 1,
+          currentRound: 0,
+          matches: {},
+          interEndsAt: 0,
+          interPaused: false,
+          interRemainingMs: INTERMISSION_MS,
+          championUid: "",
+          createdAt: serverTimestamp()
+        });
+        await setDoc(doc(db, "players", `${code}_${user.uid}`), {
+          gameCode: code,
+          uid: user.uid,
+          name,
+          trophies: 0,
+          matchWins: 0,
+          joinedAt: Date.now()
+        });
+        enterRoom(code);
+      } catch (err) {
+        showError(`Could not create tournament: ${err.message}`);
+      } finally {
+        $("btn-host-game").disabled = false;
+      }
+    });
+
+    $("btn-join-game").addEventListener("click", async () => {
+      const code = $("join-code-input").value.trim().toUpperCase();
+      const name = $("join-name-input").value.trim();
+      if (code.length < 4) { showToast("Enter a valid room code."); return; }
+      if (!name) { showToast("Enter your screen name."); return; }
+      $("btn-join-game").disabled = true;
+      try {
+        const user = await ensureAuth();
+        const snap = await getDoc(doc(db, "games", code));
+        if (!snap.exists() || snap.data().gameType !== "tictac_champions") {
+          showToast("Tic Tac Champions room not found.");
+          return;
+        }
+        const pRef = doc(db, "players", `${code}_${user.uid}`);
+        const existing = await getDoc(pRef);
+        if (!existing.exists()) {
+          if (snap.data().status !== "lobby") {
+            showToast("Tournament already underway! Join when it resets to the lobby.");
+            return;
+          }
+          await setDoc(pRef, {
+            gameCode: code,
+            uid: user.uid,
+            name,
+            trophies: 0,
+            matchWins: 0,
+            joinedAt: Date.now()
+          });
+        } else {
+          await updateDoc(pRef, { name });
+        }
+        enterRoom(code);
+      } catch (err) {
+        showError(`Could not join tournament: ${err.message}`);
+      } finally {
+        $("btn-join-game").disabled = false;
+      }
+    });
+
+    function enterRoom(code) {
+      cleanup();
+      currentGameCode = code;
+      $("header-code").textContent = code;
+
+      unsubGame = onSnapshot(doc(db, "games", code), (snap) => {
+        if (!snap.exists()) { leaveRoom(); return; }
+        currentGame = snap.data();
+        renderState();
+      }, (err) => showError(`Sync error: ${err.message}`));
+
+      const pq = query(collection(db, "players"), where("gameCode", "==", code));
+      unsubPlayers = onSnapshot(pq, (snap) => {
+        playersList = snap.docs
+          .map((d) => d.data())
+          .sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0))
+          .slice(0, MAX_PLAYERS);
+        renderState();
+      });
+
+      tickInterval = setInterval(onGlobalTick, 180);
+    }
+
+    function cleanup() {
+      if (unsubGame) { unsubGame(); unsubGame = null; }
+      if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
+      clearInterval(tickInterval);
+      tickInterval = null;
+    }
+
+    function leaveRoom() {
+      cleanup();
+      currentGameCode = null;
+      currentGame = null;
+      playersList = [];
+      spectateMatchId = null;
+      autoLocks.clear();
+      showView("view-home");
+    }
+
+    $("btn-leave-top").addEventListener("click", leaveRoom);
+    $("btn-back-home").addEventListener("click", leaveRoom);
+
+    $("btn-copy-link").addEventListener("click", async () => {
+      const url = `${window.location.origin}${window.location.pathname}?code=${currentGameCode}`;
+      try { await navigator.clipboard.writeText(url); showToast("Join link copied!"); }
+      catch { showToast(`Room code: ${currentGameCode}`); }
+    });
+
+    ["setting-best-of", "setting-mode", "setting-turn-sec"].forEach((id) => {
+      $(id).addEventListener("change", () => {
+        if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+        updateDoc(doc(db, "games", currentGameCode), {
+          bestOf: Number($("setting-best-of").value),
+          mode: $("setting-mode").value,
+          turnSeconds: Number($("setting-turn-sec").value)
+        });
+      });
+    });
+
+    // ==================== START / REMATCH (HOST) ====================
+    async function launchTournament(fromLobby) {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      if (playersList.length < 2) {
+        showToast("Need at least 2 players to start the tournament!");
+        return;
+      }
+
+      const bestOf = fromLobby ? (Number($("setting-best-of").value) || 3) : (currentGame.bestOf || 3);
+      const mode = fromLobby ? ($("setting-mode").value || "classic") : (currentGame.mode || "classic");
+      const turnSeconds = fromLobby ? Number($("setting-turn-sec").value) : (currentGame.turnSeconds ?? 15);
+
+      const { bracketSize, totalRounds, matches } = buildInitialBracket(
+        playersList.map((p) => p.uid),
+        turnSeconds
+      );
+
+      autoLocks.clear();
+      spectateMatchId = null;
+
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "playing",
+        bestOf,
+        mode,
+        turnSeconds,
+        tournamentNum: (currentGame.tournamentNum || 0) + 1,
+        bracketSize,
+        totalRounds,
+        currentRound: 0,
+        matches,
+        interEndsAt: 0,
+        interPaused: false,
+        interRemainingMs: INTERMISSION_MS,
+        championUid: ""
+      });
+    }
+
+    $("btn-start-game").addEventListener("click", async () => {
+      $("btn-start-game").disabled = true;
+      try { await launchTournament(true); }
+      catch (err) { showError(`Could not start: ${err.message}`); }
+      finally { $("btn-start-game").disabled = false; }
+    });
+
+    $("btn-instant-rematch").addEventListener("click", async () => {
+      $("btn-instant-rematch").disabled = true;
+      try { await launchTournament(false); }
+      catch (err) { showError(`Could not restart: ${err.message}`); }
+      finally { $("btn-instant-rematch").disabled = false; }
+    });
+
+    $("btn-play-again").addEventListener("click", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "lobby",
+        championUid: "",
+        matches: {}
+      });
+    });
+
+    // ==================== MATCH PLAY LOGIC ====================
+    async function placeMove(matchId, cellIdx, forcedByHost = false) {
+      if (!currentGame || currentGame.status !== "playing" || isSubmitting) return;
+      const orig = (currentGame.matches || {})[matchId];
+      if (!orig || orig.status !== "playing") return;
+
+      if (!forcedByHost && orig.turnUid !== currentUser?.uid) return;
+      if (orig.board[cellIdx] !== "") return;
+
+      isSubmitting = true;
+      try {
+        const m = JSON.parse(JSON.stringify(orig));
+        const isX = m.turnUid === m.xUid;
+        const sym = isX ? "X" : "O";
+        const isInfinity = currentGame.mode === "infinity";
+
+        if (isInfinity) {
+          const q = isX ? m.xQueue : m.oQueue;
+          if (q.length >= 3) {
+            const oldestIdx = q.shift();
+            m.board[oldestIdx] = "";
+          }
+          q.push(cellIdx);
+        }
+
+        m.board[cellIdx] = sym;
+
+        const win = checkWin(m.board);
+        const isBoardFull = !win && m.board.every((v) => v !== "");
+        const winsNeeded = Math.ceil((currentGame.bestOf || 3) / 2);
+        const turnSec = currentGame.turnSeconds || 0;
+
+        if (win) {
+          const subWinnerUid = win.sym === "X" ? m.xUid : m.oUid;
+          if (subWinnerUid === m.p1) m.p1Wins++;
+          else m.p2Wins++;
+
+          m.subResult = { winnerUid: subWinnerUid, winLine: win.line };
+
+          if (m.p1Wins >= winsNeeded || m.p2Wins >= winsNeeded) {
+            m.status = "done";
+            m.winnerUid = subWinnerUid;
+            m.turnUid = "";
+            m.turnEndsAt = 0;
+
+            const wp = playersList.find((p) => p.uid === subWinnerUid);
+            if (wp) {
+              await updateDoc(doc(db, "players", `${currentGameCode}_${subWinnerUid}`), {
+                matchWins: (wp.matchWins || 0) + 1
+              });
+            }
+          } else {
+            m.status = "sub_pause";
+            m.turnUid = "";
+            m.turnEndsAt = 0;
+            m.subPauseEndsAt = Date.now() + SUB_PAUSE_MS;
+          }
+        } else if (isBoardFull) {
+          m.draws = (m.draws || 0) + 1;
+          m.subResult = { winnerUid: "", winLine: [] };
+          m.status = "sub_pause";
+          m.turnUid = "";
+          m.turnEndsAt = 0;
+          m.subPauseEndsAt = Date.now() + SUB_PAUSE_MS;
+        } else {
+          m.turnUid = isX ? m.oUid : m.xUid;
+          m.turnEndsAt = turnSec > 0 ? Date.now() + turnSec * 1000 : 0;
+        }
+
+        // Atomic per-match update so parallel matches never overwrite each other
+        await updateDoc(doc(db, "games", currentGameCode), {
+          [`matches.${matchId}`]: m
+        });
+      } catch (err) {
+        showError(`Move failed: ${err.message}`);
+      } finally {
+        isSubmitting = false;
+      }
+    }
+
+    async function startNextSubGame(matchId) {
+      if (!currentGame || currentGame.status !== "playing") return;
+      const orig = (currentGame.matches || {})[matchId];
+      if (!orig || orig.status !== "sub_pause") return;
+
+      const m = JSON.parse(JSON.stringify(orig));
+      const turnSec = currentGame.turnSeconds || 0;
+      // Swap who goes first (X) every game in the series
+      const nextX = m.oUid;
+      const nextO = m.xUid;
+
+      m.gameNum = (m.gameNum || 1) + 1;
+      m.xUid = nextX;
+      m.oUid = nextO;
+      m.board = ["", "", "", "", "", "", "", "", ""];
+      m.xQueue = [];
+      m.oQueue = [];
+      m.turnUid = nextX;
+      m.turnEndsAt = turnSec > 0 ? Date.now() + turnSec * 1000 : 0;
+      m.status = "playing";
+      m.subResult = null;
+      m.subPauseEndsAt = 0;
+
+      await updateDoc(doc(db, "games", currentGameCode), {
+        [`matches.${matchId}`]: m
+      });
+    }
+
+    // ==================== BRACKET ROUND PROGRESSION (HOST) ====================
+    async function handleRoundComplete() {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "playing") return;
+      const curRound = currentGame.currentRound || 0;
+      const totalRounds = currentGame.totalRounds || 1;
+      const roundMatches = getRoundMatches(currentGame.matches, curRound);
+      if (!roundMatches.length || !roundMatches.every((m) => m.status === "done")) return;
+
+      // Finals just finished!
+      if (curRound >= totalRounds - 1) {
+        const finalMatch = roundMatches[0];
+        const champUid = finalMatch?.winnerUid || "";
+        const champ = playersList.find((p) => p.uid === champUid);
+        if (champ) {
+          await updateDoc(doc(db, "players", `${currentGameCode}_${champUid}`), {
+            trophies: (champ.trophies || 0) + 1
+          });
+        }
+        await updateDoc(doc(db, "games", currentGameCode), {
+          status: "finished",
+          championUid: champUid
+        });
+        return;
+      }
+
+      // Move to 15-second Intermission before next bracket round
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "intermission",
+        interEndsAt: Date.now() + INTERMISSION_MS,
+        interPaused: false,
+        interRemainingMs: INTERMISSION_MS
+      });
+    }
+
+    async function launchNextBracketRound() {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "intermission") return;
+      const curRound = currentGame.currentRound || 0;
+      const nextRound = curRound + 1;
+      const prevMatches = getRoundMatches(currentGame.matches, curRound);
+      const turnSec = currentGame.turnSeconds || 0;
+
+      const patch = {
+        status: "playing",
+        currentRound: nextRound,
+        interEndsAt: 0,
+        interPaused: false
+      };
+
+      const nextCount = Math.floor(prevMatches.length / 2);
+      for (let s = 0; s < nextCount; s++) {
+        const w1 = prevMatches[s * 2]?.winnerUid || "";
+        const w2 = prevMatches[s * 2 + 1]?.winnerUid || "";
+        const newMatch = createMatchObj(nextRound, s, w1, w2, turnSec);
+        patch[`matches.${newMatch.id}`] = newMatch;
+      }
+
+      await updateDoc(doc(db, "games", currentGameCode), patch);
+    }
+
+    $("btn-start-next-round").addEventListener("click", launchNextBracketRound);
+
+    $("btn-pause-inter").addEventListener("click", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "intermission") return;
+      if (currentGame.interPaused) {
+        const rem = Math.max(1000, currentGame.interRemainingMs || INTERMISSION_MS);
+        await updateDoc(doc(db, "games", currentGameCode), {
+          interPaused: false,
+          interEndsAt: Date.now() + rem
+        });
+      } else {
+        const rem = Math.max(1000, (currentGame.interEndsAt || Date.now()) - Date.now());
+        await updateDoc(doc(db, "games", currentGameCode), {
+          interPaused: true,
+          interRemainingMs: rem
+        });
+      }
+    });
+
+    // ==================== BOARD & BUTTON INTERACTIONS ====================
+    function getFocusedMatch() {
+      if (!currentGame || currentGame.status !== "playing") return null;
+      const roundMatches = getRoundMatches(currentGame.matches, currentGame.currentRound || 0);
+      const myActive = roundMatches.find(
+        (m) => (m.p1 === currentUser?.uid || m.p2 === currentUser?.uid) && m.status !== "done"
+      );
+      if (myActive) return { match: myActive, isSpectating: false };
+
+      if (spectateMatchId) {
+        const spec = (currentGame.matches || {})[spectateMatchId];
+        if (spec && spec.round === currentGame.currentRound) {
+          return { match: spec, isSpectating: true };
+        }
+      }
+      return null;
+    }
+
+    $("ttt-board").addEventListener("click", (e) => {
+      const cell = e.target.closest(".ttt-cell");
+      if (!cell || cell.disabled) return;
+      const focus = getFocusedMatch();
+      if (!focus || focus.isSpectating) return;
+      placeMove(focus.match.id, Number(cell.dataset.cellIdx), false);
+    });
+
+    $("btn-next-subgame").addEventListener("click", () => {
+      const focus = getFocusedMatch();
+      if (!focus || focus.match.status !== "sub_pause") return;
+      startNextSubGame(focus.match.id);
+    });
+
+    $("btn-host-automove").addEventListener("click", () => {
+      if (currentGame?.hostId !== currentUser?.uid) return;
+      const focus = getFocusedMatch();
+      if (!focus || focus.match.status !== "playing") return;
+      const empties = focus.match.board.map((v, i) => (v === "" ? i : -1)).filter((i) => i !== -1);
+      if (empties.length) {
+        placeMove(focus.match.id, empties[Math.floor(Math.random() * empties.length)], true);
+      }
+    });
+
+    $("btn-stop-spectate").addEventListener("click", () => {
+      spectateMatchId = null;
+      renderState();
+    });
+
+    $("bracket-grid").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-watch-match]");
+      if (!btn) return;
+      spectateMatchId = btn.dataset.watchMatch;
+      renderState();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    // ==================== GLOBAL TIMER TICK ====================
+    function onGlobalTick() {
+      if (!currentGame) return;
+      const isHost = currentGame.hostId === currentUser?.uid;
+      const now = Date.now();
+
+      // 1. Intermission Countdown
+      if (currentGame.status === "intermission") {
+        if (currentGame.interPaused) {
+          const rem = currentGame.interRemainingMs || INTERMISSION_MS;
+          $("inter-timer-label").textContent = "⏸️ Paused by host";
+          $("inter-timer-secs").textContent = `${Math.ceil(rem / 1000)}s`;
+          $("inter-timer-fill").style.width = `${Math.max(0, Math.min(100, (rem / INTERMISSION_MS) * 100))}%`;
+          $("inter-timer-fill").classList.remove("danger");
+        } else {
+          const left = Math.max(0, (currentGame.interEndsAt || 0) - now);
+          const secs = Math.ceil(left / 1000);
+          const pct = Math.max(0, Math.min(100, (left / INTERMISSION_MS) * 100));
+          const nextName = getRoundLabel((currentGame.currentRound || 0) + 1, currentGame.totalRounds || 1);
+          $("inter-timer-label").textContent = `⏭️ ${nextName} starting in...`;
+          $("inter-timer-secs").textContent = `${secs}s`;
+          $("inter-timer-fill").style.width = `${pct}%`;
+          $("inter-timer-fill").classList.toggle("danger", secs <= 4);
+
+          const lockKey = `inter_${currentGame.tournamentNum}_${currentGame.currentRound}`;
+          if (left <= 0 && isHost && !autoLocks.has(lockKey)) {
+            autoLocks.add(lockKey);
+            launchNextBracketRound();
+          }
+        }
+        return;
+      }
+
+      if (currentGame.status !== "playing") return;
+
+      const curRound = currentGame.currentRound || 0;
+      const roundMatches = getRoundMatches(currentGame.matches, curRound);
+      const turnSec = currentGame.turnSeconds || 0;
+
+      // 2. Host checks for sub-game pause completion & move timeouts across ALL parallel matches
+      for (const m of roundMatches) {
+        if (m.status === "sub_pause" && m.subPauseEndsAt > 0 && now >= m.subPauseEndsAt) {
+          const isMatchOwner = m.p1 === currentUser?.uid || (isHost && now >= m.subPauseEndsAt + 900);
+          const lockKey = `sub_${currentGame.tournamentNum}_${m.id}_g${m.gameNum}`;
+          if (isMatchOwner && !autoLocks.has(lockKey)) {
+            autoLocks.add(lockKey);
+            startNextSubGame(m.id);
+          }
+        }
+        if (m.status === "playing" && turnSec > 0 && m.turnEndsAt > 0 && now >= m.turnEndsAt) {
+          const lockKey = `to_${currentGame.tournamentNum}_${m.id}_g${m.gameNum}_${m.board.join("")}_${m.turnUid}`;
+          if (isHost && !autoLocks.has(lockKey)) {
+            autoLocks.add(lockKey);
+            const empties = m.board.map((v, i) => (v === "" ? i : -1)).filter((i) => i !== -1);
+            if (empties.length) {
+              placeMove(m.id, empties[Math.floor(Math.random() * empties.length)], true);
+            }
+          }
+        }
+      }
+
+      // 3. Update active arena timer bar
+      const focus = getFocusedMatch();
+      if (focus && focus.match.status === "playing" && turnSec > 0 && focus.match.turnEndsAt > 0) {
+        const totalMs = turnSec * 1000;
+        const left = Math.max(0, focus.match.turnEndsAt - now);
+        const secs = Math.ceil(left / 1000);
+        const pct = Math.max(0, Math.min(100, (left / totalMs) * 100));
+        $("arena-timer-secs").textContent = `${secs}s`;
+        $("arena-timer-fill").style.width = `${pct}%`;
+        $("arena-timer-fill").classList.toggle("danger", secs <= 4);
+      }
+    }
+
+    // ==================== RENDER BRACKET HTML ====================
+    function renderBracketHtml(targetElId, allowWatch) {
+      const playerMap = Object.fromEntries(playersList.map((p) => [p.uid, p]));
+      const totalRounds = currentGame.totalRounds || 1;
+      const bracketSize = currentGame.bracketSize || 2;
+      const curRound = currentGame.currentRound || 0;
+      const matchesMap = currentGame.matches || {};
+      const winsNeeded = Math.ceil((currentGame.bestOf || 3) / 2);
+
+      const colsHtml = [];
+      for (let r = 0; r < totalRounds; r++) {
+        const expectedCount = bracketSize / Math.pow(2, r + 1);
+        const rTitle = getRoundLabel(r, totalRounds);
+        const cards = [];
+
+        for (let s = 0; s < expectedCount; s++) {
+          const id = `r${r}_m${s}`;
+          const m = matchesMap[id];
+
+          if (!m) {
+            // Upcoming round slot — peek at previous round winners if already decided
+            const prev1 = matchesMap[`r${r - 1}_m${s * 2}`];
+            const prev2 = matchesMap[`r${r - 1}_m${s * 2 + 1}`];
+            const n1 = prev1?.winnerUid ? escapeHtml(playerMap[prev1.winnerUid]?.name || "Winner") : "TBD";
+            const n2 = prev2?.winnerUid ? escapeHtml(playerMap[prev2.winnerUid]?.name || "Winner") : "TBD";
+
+            cards.push(`
+              <div class="b-match">
+                <div class="b-slot ${prev1?.winnerUid ? "" : "tbd"}"><span>${n1}</span><span>—</span></div>
+                <div class="b-slot ${prev2?.winnerUid ? "" : "tbd"}"><span>${n2}</span><span>—</span></div>
+                <div class="b-meta"><span>Upcoming</span><span>Best of ${currentGame.bestOf || 3}</span></div>
+              </div>
+            `);
+            continue;
+          }
+
+          const p1Name = m.p1 ? escapeHtml(playerMap[m.p1]?.name || "Player") : "BYE";
+          const p2Name = m.p2 ? escapeHtml(playerMap[m.p2]?.name || "Player") : "BYE";
+          const isMine = m.p1 === currentUser?.uid || m.p2 === currentUser?.uid;
+          const isLive = m.status !== "done";
+
+          const p1Cls = m.status === "done" ? (m.winnerUid === m.p1 ? "winner" : "loser") : "";
+          const p2Cls = m.isBye ? "tbd" : (m.status === "done" ? (m.winnerUid === m.p2 ? "winner" : "loser") : "");
+
+          let metaRight = "";
+          if (m.isBye) {
+            metaRight = `<span>🎟️ Auto-Advance</span>`;
+          } else if (m.status === "done") {
+            metaRight = `<span style="color:#4ade80;">✅ Final</span>`;
+          } else if (allowWatch && r === curRound && !isMine) {
+            const watching = spectateMatchId === m.id;
+            metaRight = `<button type="button" class="btn btn-ghost btn-sm" style="padding:3px 8px; font-size:0.72rem;" data-watch-match="${m.id}">${watching ? "👀 Watching" : "👀 Watch Live"}</button>`;
+          } else {
+            metaRight = `<span style="color:#38bdf8;">🔴 Live • G${m.gameNum}</span>`;
+          }
+
+          cards.push(`
+            <div class="b-match ${isLive ? "live" : "done"} ${isMine ? "mine" : ""}">
+              <div class="b-slot ${p1Cls}">
+                <span>${m.winnerUid === m.p1 ? "🏆 " : ""}${p1Name}</span>
+                <span>${m.isBye ? "BYE" : m.p1Wins}</span>
+              </div>
+              <div class="b-slot ${p2Cls}">
+                <span>${m.winnerUid === m.p2 ? "🏆 " : ""}${p2Name}</span>
+                <span>${m.isBye ? "—" : m.p2Wins}</span>
+              </div>
+              <div class="b-meta">
+                <span>${m.isBye ? "Round BYE" : `First to ${winsNeeded}`}</span>
+                ${metaRight}
+              </div>
+            </div>
+          `);
+        }
+
+        colsHtml.push(`
+          <div class="bracket-round">
+            <div class="bracket-round-title">${rTitle}</div>
+            <div class="bracket-matches-col">${cards.join("")}</div>
+          </div>
+        `);
+      }
+
+      $(targetElId).innerHTML = colsHtml.join("");
+    }
+
+    // ==================== RENDER MAIN STATE ====================
+    function renderState() {
+      if (!currentGame) return;
+      const isHost = currentGame.hostId === currentUser?.uid;
+      const playerMap = Object.fromEntries(playersList.map((p) => [p.uid, p]));
+
+      // ---- LOBBY ----
+      if (currentGame.status === "lobby") {
+        showView("view-lobby");
+        $("lobby-code").textContent = currentGame.code;
+        const joinUrl = `${window.location.origin}${window.location.pathname}?code=${currentGame.code}`;
+        const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(joinUrl)}`;
+        if ($("lobby-qr").src !== qrSrc) $("lobby-qr").src = qrSrc;
+
+        $("lobby-player-count").textContent = playersList.length;
+        const bo = currentGame.bestOf || 3;
+        const modeTxt = currentGame.mode === "infinity" ? "⚡ Infinity" : "Classic";
+        const tSec = currentGame.turnSeconds ?? 15;
+        const summary = `Best of ${bo} • ${modeTxt} • ${tSec > 0 ? `${tSec}s` : "No Timer"}`;
+        $("lobby-rules-summary").textContent = summary;
+        $("guest-lobby-summary").textContent = summary;
+
+        $("lobby-players").innerHTML = playersList.map((p) => `
+          <span class="chip ${p.uid === currentGame.hostId ? "host" : ""}">
+            ${p.uid === currentGame.hostId ? "👑" : "⚔️"} ${escapeHtml(p.name)}
+            ${p.trophies ? `<span style="color:#fde047;">(${p.trophies}🏆)</span>` : ""}
+          </span>
+        `).join("");
+
+        $("host-lobby-controls").classList.toggle("hidden", !isHost);
+        $("guest-lobby-wait").classList.toggle("hidden", isHost);
+        if (isHost) {
+          $("setting-best-of").value = String(bo);
+          $("setting-mode").value = currentGame.mode || "classic";
+          $("setting-turn-sec").value = String(tSec);
+          $("btn-start-game").disabled = playersList.length < 2;
+        }
+        return;
+      }
+
+      // ---- PLAYING & INTERMISSION ----
+      if (currentGame.status === "playing" || currentGame.status === "intermission") {
+        showView("view-play");
+        const curRound = currentGame.currentRound || 0;
+        const totalRounds = currentGame.totalRounds || 1;
+        const roundName = getRoundLabel(curRound, totalRounds);
+        const roundMatches = getRoundMatches(currentGame.matches, curRound);
+        const doneCount = roundMatches.filter((m) => m.status === "done").length;
+
+        $("bracket-progress-text").textContent = currentGame.status === "intermission"
+          ? `${roundName} complete! Next round up soon`
+          : `${roundName} • ${doneCount} / ${roundMatches.length} matches finished`;
+
+        // Host auto-detects when all matches in the round finish
+        if (currentGame.status === "playing" && isHost && roundMatches.length > 0 && doneCount === roundMatches.length) {
+          const endLock = `round_end_${currentGame.tournamentNum}_${curRound}`;
+          if (!autoLocks.has(endLock)) {
+            autoLocks.add(endLock);
+            handleRoundComplete();
+          }
+        }
+
+        const focus = currentGame.status === "playing" ? getFocusedMatch() : null;
+        $("arena-card").classList.toggle("hidden", !focus);
+        $("status-card").classList.toggle("hidden", Boolean(focus));
+
+        if (focus) {
+          const { match: m, isSpectating } = focus;
+          const winsNeeded = Math.ceil((currentGame.bestOf || 3) / 2);
+          const isInfinity = currentGame.mode === "infinity";
+          const xName = playerMap[m.xUid]?.name || "Player X";
+          const oName = playerMap[m.oUid]?.name || "Player O";
+          const xWins = m.xUid === m.p1 ? m.p1Wins : m.p2Wins;
+          const oWins = m.oUid === m.p1 ? m.p1Wins : m.p2Wins;
+          const isMyTurn = !isSpectating && m.status === "playing" && m.turnUid === currentUser?.uid;
+
+          $("arena-round-badge").textContent = `${roundName} • Best of ${currentGame.bestOf || 3}`;
+          $("arena-mode-badge").textContent = isInfinity ? "⚡ Infinity Mode" : "Classic 3×3";
+          $("btn-stop-spectate").classList.toggle("hidden", !isSpectating);
+
+          $("fighter-x-name").textContent = xName;
+          $("fighter-o-name").textContent = oName;
+          $("fighter-x-pips").textContent = "🟢".repeat(xWins) + "⚪".repeat(Math.max(0, winsNeeded - xWins));
+          $("fighter-o-pips").textContent = "🟢".repeat(oWins) + "⚪".repeat(Math.max(0, winsNeeded - oWins));
+          $("fighter-x").classList.toggle("active", m.status === "playing" && m.turnUid === m.xUid);
+          $("fighter-o").classList.toggle("active", m.status === "playing" && m.turnUid === m.oUid);
+
+          $("arena-game-num").textContent = `Game ${m.gameNum}`;
+          $("arena-first-to").textContent = `First to ${winsNeeded}`;
+
+          const pill = $("arena-turn-pill");
+          pill.className = "turn-pill";
+          if (m.status === "sub_pause") {
+            pill.classList.add("sub-win");
+            if (m.subResult?.winnerUid) {
+              const swName = playerMap[m.subResult.winnerUid]?.name || "Player";
+              pill.textContent = `🎉 ${swName} takes Game ${m.gameNum}! Starting next game...`;
+            } else {
+              pill.textContent = `🤝 Draw! Swapping starters for Game ${m.gameNum + 1}...`;
+            }
+          } else if (isSpectating) {
+            pill.classList.add("spec-pill");
+            const turnName = playerMap[m.turnUid]?.name || "Player";
+            pill.textContent = `👀 Spectating Live — ${turnName}'s turn (${m.turnUid === m.xUid ? "X" : "O"})`;
+          } else if (isMyTurn) {
+            pill.classList.add("my-turn");
+            pill.textContent = `🎯 YOUR TURN! Tap an empty square to place ${m.turnUid === m.xUid ? "X" : "O"}`;
+          } else {
+            const turnName = playerMap[m.turnUid]?.name || "Opponent";
+            pill.textContent = `⏳ Waiting for ${turnName} (${m.turnUid === m.xUid ? "X" : "O"})...`;
+          }
+
+          const showTimer = m.status === "playing" && (currentGame.turnSeconds || 0) > 0;
+          $("arena-timer-wrap").classList.toggle("hidden", !showTimer);
+          if (showTimer) {
+            $("arena-timer-label").textContent = isMyTurn ? "🎯 Make your move!" : `⏳ ${playerMap[m.turnUid]?.name || "Player"}'s move`;
+          }
+
+          // Determine which mark will vanish next in Infinity Mode
+          let vanishingIdx = -1;
+          if (isInfinity && m.status === "playing") {
+            const activeQueue = m.turnUid === m.xUid ? (m.xQueue || []) : (m.oQueue || []);
+            if (activeQueue.length >= 3) vanishingIdx = activeQueue[0];
+          }
+          const winSet = new Set(m.subResult?.winLine || []);
+
+          $("ttt-board").innerHTML = (m.board || []).map((val, idx) => {
+            const isWin = winSet.has(idx);
+            const isVanish = idx === vanishingIdx;
+            const disabled = !isMyTurn || val !== "" || m.status !== "playing";
+            return `
+              <button type="button" class="ttt-cell ${val ? `val-${val}` : ""} ${isWin ? "win-cell" : ""} ${isVanish ? "vanishing" : ""}"
+                data-cell-idx="${idx}" ${disabled ? "disabled" : ""}>
+                ${val}
+              </button>
+            `;
+          }).join("");
+
+          $("infinity-hint").classList.toggle("hidden", !isInfinity);
+          $("btn-next-subgame").classList.toggle("hidden", !(m.status === "sub_pause" && (!isSpectating || isHost)));
+          $("btn-host-automove").classList.toggle("hidden", !(isHost && m.status === "playing" && !isMyTurn));
+        } else {
+          // Show Status / Intermission Card
+          const isInter = currentGame.status === "intermission";
+          $("intermission-timer-box").classList.toggle("hidden", !isInter);
+          $("host-inter-btns").classList.toggle("hidden", !(isInter && isHost));
+
+          if (isInter) {
+            const nextName = getRoundLabel(curRound + 1, totalRounds);
+            $("status-emoji").textContent = "🔥";
+            $("status-title").textContent = `${roundName} Complete!`;
+            $("status-sub").textContent = `Check out the updated matchups below for the ${nextName}!`;
+            if (isHost) {
+              $("btn-pause-inter").textContent = currentGame.interPaused ? "▶️ Resume" : "⏸️ Pause";
+              $("btn-start-next-round").textContent = `➡️ Start ${nextName} Now`;
+            }
+          } else {
+            const myMatch = roundMatches.find((m) => m.p1 === currentUser?.uid || m.p2 === currentUser?.uid);
+            if (myMatch?.isBye) {
+              $("status-emoji").textContent = "🎟️";
+              $("status-title").textContent = `You Have a ${roundName} BYE!`;
+              $("status-sub").textContent = "You automatically advance to the next round. Tap '👀 Watch Live' on any match below to spectate!";
+            } else if (myMatch && myMatch.winnerUid === currentUser?.uid) {
+              $("status-emoji").textContent = "🎉";
+              $("status-title").textContent = "You Won Your Match!";
+              $("status-sub").textContent = "You're advancing! Tap '👀 Watch Live' below to scout your next opponent.";
+            } else {
+              $("status-emoji").textContent = "👀";
+              $("status-title").textContent = "Spectating the Tournament";
+              $("status-sub").textContent = "You've been knocked out of this bracket — tap '👀 Watch Live' on any match below to cheer on the survivors!";
+            }
+          }
+        }
+
+        renderBracketHtml("bracket-grid", currentGame.status === "playing");
+        return;
+      }
+
+      // ---- FINISHED ----
+      if (currentGame.status === "finished") {
+        showView("view-finished");
+        const champ = playerMap[currentGame.championUid] || playersList[0];
+        $("champ-headline").textContent = `${champ?.name || "Champion"} is the Tic Tac Champion!`;
+        $("champ-sub").textContent = `Conquered the ${currentGame.totalRounds}-round bracket (Best of ${currentGame.bestOf || 3} • ${currentGame.mode === "infinity" ? "Infinity Mode" : "Classic 3×3"}).`;
+
+        const sorted = [...playersList].sort((a, b) => {
+          if (a.uid === currentGame.championUid) return -1;
+          if (b.uid === currentGame.championUid) return 1;
+          return (b.trophies || 0) - (a.trophies || 0) || (b.matchWins || 0) - (a.matchWins || 0);
+        });
+
+        $("final-standings").innerHTML = sorted.map((p, i) => `
+          <div class="standing-row ${p.uid === currentGame.championUid ? "champ" : ""}">
+            <span>${p.uid === currentGame.championUid ? "👑" : `#${i + 1}`} ${escapeHtml(p.name)}</span>
+            <span>${p.trophies ? `🏆 ${p.trophies} Title${p.trophies === 1 ? "" : "s"} • ` : ""}${p.matchWins || 0} Match Win${p.matchWins === 1 ? "" : "s"}</span>
+          </div>
+        `).join("");
+
+        $("btn-instant-rematch").classList.toggle("hidden", !isHost);
+        $("btn-play-again").classList.toggle("hidden", !isHost);
+        renderBracketHtml("final-bracket-grid", false);
+      }
+    }
+
+    ensureAuth().catch(() => {});
+  </script>
+
+  <script src="games-menu.js"></script>
+</body>
+</html>
