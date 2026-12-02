@@ -118,6 +118,13 @@ window.PARTY_GAMES = [
     icon: "♠️",
     players: "4 Players (2v2)",
     desc: "Classic 4-player 2v2 Euchre with Right & Left Bowers, Going Alone, Stick the Dealer & optional bots."
+  },
+  {
+    name: "Texas Hold'em",
+    file: "holdem.html",
+    icon: "♠️",
+    players: "2–8 Players",
+    desc: "Drop-in poker tables with $100,000 chip stacks! Join or leave any open table anytime."
   }
 ];
 
