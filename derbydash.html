@@ -1,0 +1,1696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DerbyDash — Live Mascot Race &amp; Betting</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1c2842;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --accent: #f59e0b;
+      --gold: #facc15;
+      --green: #22c55e;
+      --red: #ef4444;
+      --cyan: #38bdf8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #14532d 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px;
+      padding-bottom: 90px;
+    }
+
+    .hidden { display: none !important; }
+    .container { width: 100%; max-width: 840px; margin: 0 auto; }
+
+    /* Topbar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      background: rgba(19, 28, 49, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      backdrop-filter: blur(10px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      font-size: 1.2rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--green), var(--accent));
+      color: #052e16;
+      padding: 3px 9px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .room-pill {
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Cards & Controls */
+    .card {
+      background: rgba(19, 28, 49, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+      margin-bottom: 16px;
+    }
+
+    h1 { font-size: 2rem; font-weight: 900; margin-bottom: 8px; }
+    h2 { font-size: 1.3rem; font-weight: 800; margin-bottom: 10px; }
+    h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 8px; }
+    p.sub { color: var(--muted); font-size: 0.94rem; line-height: 1.45; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 20px;
+      border-radius: 14px;
+      border: none;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+      user-select: none;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; transform: none; }
+
+    .btn-primary { background: linear-gradient(135deg, var(--primary), #8b5cf6); }
+    .btn-green { background: linear-gradient(135deg, #16a34a, var(--green)); }
+    .btn-amber { background: linear-gradient(135deg, var(--accent), #ea580c); }
+    .btn-red { background: linear-gradient(135deg, #dc2626, var(--red)); }
+    .btn-ghost { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 8px 13px; font-size: 0.86rem; border-radius: 10px; }
+    .btn-block { width: 100%; }
+
+    input, select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 600;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--green); }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .mt-12 { margin-top: 12px; }
+    .mt-16 { margin-top: 16px; }
+    .mt-20 { margin-top: 20px; }
+
+    /* Error, Toast, Confetti */
+    #error-banner {
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid var(--red);
+      color: #fecaca;
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.92rem;
+    }
+
+    #toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      border: 1px solid var(--green);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      z-index: 10000;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9990;
+    }
+
+    /* Lobby */
+    .join-code-big {
+      font-size: 2.6rem;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      color: var(--gold);
+      text-align: center;
+      margin: 6px 0;
+    }
+
+    .qr-wrap {
+      display: flex;
+      background: #fff;
+      padding: 12px;
+      border-radius: 16px;
+      width: fit-content;
+      margin: 12px auto;
+    }
+    .qr-wrap img { width: 170px; height: 170px; display: block; }
+
+    .player-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .chip.host { border-color: var(--gold); color: #fde68a; }
+
+    /* Timer */
+    .timer-wrap { margin-bottom: 14px; }
+    .timer-meta { display: flex; justify-content: space-between; font-size: 0.9rem; font-weight: 700; margin-bottom: 6px; }
+    .timer-track { width: 100%; height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+    .timer-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--green), var(--accent)); transition: width 0.18s linear; }
+    .timer-fill.danger { background: linear-gradient(90deg, #f97316, var(--red)); }
+
+    /* Announcer Ticker */
+    .announcer-bar {
+      text-align: center;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: rgba(250, 204, 21, 0.14);
+      border: 2px solid rgba(250, 204, 21, 0.4);
+      color: #fef08a;
+      font-weight: 900;
+      font-size: 1rem;
+      margin-bottom: 14px;
+    }
+    .announcer-bar.locked {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: var(--red);
+      color: #fecaca;
+    }
+
+    /* Racetrack */
+    .track-wrap {
+      position: relative;
+      background: linear-gradient(180deg, #14532d 0%, #166534 100%);
+      border: 3px solid rgba(255, 255, 255, 0.22);
+      border-radius: 18px;
+      padding: 10px 8px;
+      margin-bottom: 16px;
+      overflow: hidden;
+      box-shadow: inset 0 4px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    .lock-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 56%;
+      width: 3px;
+      border-left: 3px dashed rgba(239, 68, 68, 0.85);
+      z-index: 2;
+      pointer-events: none;
+    }
+    .lock-line-tag {
+      position: absolute;
+      top: 4px;
+      left: 56%;
+      transform: translateX(-50%);
+      background: #dc2626;
+      color: #fff;
+      font-size: 0.62rem;
+      font-weight: 900;
+      padding: 2px 6px;
+      border-radius: 6px;
+      letter-spacing: 0.04em;
+      z-index: 3;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .finish-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 90%;
+      width: 12px;
+      background-image:
+        linear-gradient(45deg, #fff 25%, #0f172a 25%, #0f172a 75%, #fff 75%, #fff),
+        linear-gradient(45deg, #fff 25%, #0f172a 25%, #0f172a 75%, #fff 75%, #fff);
+      background-size: 12px 12px;
+      background-position: 0 0, 6px 6px;
+      z-index: 2;
+      opacity: 0.9;
+      pointer-events: none;
+    }
+
+    .track-lane {
+      position: relative;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.22);
+    }
+    .track-lane:last-child { border-bottom: none; }
+
+    .lane-badge {
+      position: absolute;
+      left: 4px;
+      font-size: 0.72rem;
+      font-weight: 900;
+      padding: 2px 6px;
+      border-radius: 6px;
+      color: #fff;
+      z-index: 1;
+      opacity: 0.9;
+    }
+
+    .racer-sprite {
+      position: absolute;
+      left: 6%;
+      transform: translateX(-50%);
+      font-size: 1.95rem;
+      line-height: 1;
+      z-index: 4;
+      transition: left 0.82s cubic-bezier(0.22, 0.85, 0.35, 1);
+      filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.55));
+      user-select: none;
+    }
+    .racer-sprite .emoji-inner {
+      display: inline-block;
+    }
+    .racer-sprite.flip .emoji-inner {
+      transform: scaleX(-1);
+    }
+    .racer-sprite.turbo .emoji-inner {
+      animation: turboShake 0.35s ease infinite alternate;
+    }
+    @keyframes turboShake {
+      from { transform: scaleX(var(--sx, 1)) translateY(0) scale(1.06); }
+      to { transform: scaleX(var(--sx, 1)) translateY(-4px) scale(1.14); }
+    }
+
+    .finish-medal {
+      position: absolute;
+      right: 6px;
+      z-index: 5;
+      font-size: 1.25rem;
+      font-weight: 900;
+    }
+
+    /* Betting Tokens */
+    .tokens-bar {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .token-btn {
+      padding: 10px 18px;
+      border-radius: 999px;
+      border: 3px solid rgba(250, 204, 21, 0.45);
+      background: linear-gradient(145deg, #422006, #1c1917);
+      color: #fde047;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.12s, border-color 0.14s, box-shadow 0.14s, opacity 0.14s;
+    }
+    .token-btn:hover:not(:disabled) { transform: translateY(-2px); border-color: #fde047; }
+    .token-btn.selected {
+      border-color: #fff;
+      background: linear-gradient(135deg, #f59e0b, #eab308);
+      color: #1c1917;
+      box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.45);
+      transform: scale(1.06);
+    }
+    .token-btn.used {
+      opacity: 0.4;
+      text-decoration: line-through;
+      cursor: not-allowed;
+    }
+
+    /* Betting Board Grid */
+    .bet-board {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 10px;
+    }
+
+    .racer-bet-card {
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .rb-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .rb-name {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 900;
+      font-size: 1.02rem;
+    }
+    .rb-tier {
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #e2e8f0;
+    }
+    .rb-tier.fav { background: rgba(34, 197, 94, 0.22); color: #86efac; }
+    .rb-tier.long { background: rgba(245, 158, 11, 0.24); color: #fde68a; }
+
+    .rb-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .bet-tap-btn {
+      padding: 10px 8px;
+      border-radius: 12px;
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      background: rgba(11, 17, 32, 0.65);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.86rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: transform 0.1s, border-color 0.15s, background 0.15s;
+    }
+    .bet-tap-btn:hover:not(:disabled) {
+      border-color: var(--gold);
+      background: rgba(250, 204, 21, 0.14);
+      transform: translateY(-2px);
+    }
+    .bet-tap-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .bet-tap-btn.has-bet {
+      border-color: var(--green);
+      background: rgba(34, 197, 94, 0.2);
+      opacity: 1;
+    }
+    .bet-mult { font-size: 1rem; color: var(--gold); font-weight: 900; }
+    .bet-mine-tag { font-size: 0.72rem; color: #86efac; font-weight: 800; }
+
+    /* Reveal Podium & Payouts */
+    .podium-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 14px 0 16px;
+    }
+    .podium-card {
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 8px;
+      text-align: center;
+    }
+    .podium-card.first {
+      border-color: var(--gold);
+      background: rgba(250, 204, 21, 0.16);
+      transform: translateY(-4px);
+    }
+    .podium-card.second {
+      border-color: #cbd5e1;
+      background: rgba(203, 213, 225, 0.12);
+    }
+
+    .payout-list, .standings-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .standing-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface-2);
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-weight: 700;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .standing-row.champ { border-color: var(--gold); background: rgba(250, 204, 21, 0.18); }
+    .standing-row.won-bet { border-color: var(--green); background: rgba(34, 197, 94, 0.13); }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas" class="hidden"></canvas>
+  <div id="toast" class="hidden"></div>
+
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <span>🏁 DerbyDash</span>
+        <span class="badge">Live Race</span>
+      </div>
+      <div id="header-room" class="room-pill hidden">
+        <span>ROOM: <strong id="header-code">------</strong></span>
+        <button id="btn-leave-top" class="btn btn-ghost btn-sm" style="padding:4px 10px;">Leave</button>
+      </div>
+    </header>
+
+    <div id="error-banner" class="hidden">
+      <span id="error-text"></span>
+      <button id="btn-close-error" class="btn btn-ghost btn-sm">Dismiss</button>
+    </div>
+
+    <!-- ==================== VIEW: HOME ==================== -->
+    <section id="view-home">
+      <div class="card" style="text-align:center; padding: 30px 24px;">
+        <div style="font-size: 3rem; margin-bottom: 6px;">🦖🦈🦄🏁</div>
+        <h1>DerbyDash</h1>
+        <p class="sub" style="max-width: 550px; margin: 0 auto;">
+          6 wild mascots sprint for the finish! Place your 3 tokens on <strong>WIN</strong> or <strong>TOP 2</strong> before the gates open—or bet live mid-race before the leader crosses the red lock line!
+        </p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>🎤 Host a Derby</h2>
+          <p class="sub">Start a track for 2–10 players, pick how many races, and share the QR code.</p>
+          <div class="mt-16">
+            <label for="host-name-input">Your Screen Name</label>
+            <input id="host-name-input" type="text" maxlength="18" placeholder="e.g. Bryan" />
+          </div>
+          <button id="btn-host-game" class="btn btn-green btn-block mt-16">Open Racetrack</button>
+        </div>
+
+        <div class="card">
+          <h2>🎟️ Join a Derby</h2>
+          <p class="sub">Enter the 6-letter room code or scan the host's QR code.</p>
+          <div class="mt-16">
+            <label for="join-code-input">Room Code</label>
+            <input id="join-code-input" type="text" maxlength="6" placeholder="ABCDEF" style="text-transform:uppercase; letter-spacing:0.15em;" />
+          </div>
+          <div class="mt-12">
+            <label for="join-name-input">Your Screen Name</label>
+            <input id="join-name-input" type="text" maxlength="18" placeholder="Your name" />
+          </div>
+          <button id="btn-join-game" class="btn btn-primary btn-block mt-16">Join Track</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: LOBBY ==================== -->
+    <section id="view-lobby" class="hidden">
+      <div class="card" style="text-align:center;">
+        <p class="sub" style="text-transform:uppercase; font-weight:800; letter-spacing:0.08em;">Join Code</p>
+        <div id="lobby-code" class="join-code-big">------</div>
+        <div class="qr-wrap"><img id="lobby-qr" alt="Scan to join DerbyDash" /></div>
+        <div class="row" style="justify-content:center; margin-top:8px;">
+          <button id="btn-copy-link" class="btn btn-ghost btn-sm">📋 Copy Join Link</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <h2>Bettors (<span id="lobby-player-count">0</span> / 10 max)</h2>
+          <span class="sub" id="lobby-rules-summary" style="font-weight:700; color:#86efac;">4 Races • 15s Pre-Race Window</span>
+        </div>
+        <div id="lobby-players" class="player-chips"></div>
+      </div>
+
+      <div id="host-lobby-controls" class="card hidden">
+        <h2>⚙️ Derby Settings</h2>
+        <div class="grid-2 mt-12">
+          <div>
+            <label for="setting-races">Races in the Cup</label>
+            <select id="setting-races">
+              <option value="3">3 Races (Quick)</option>
+              <option value="4" selected>4 Races (Classic Cup)</option>
+              <option value="5">5 Races (Championship)</option>
+            </select>
+          </div>
+          <div>
+            <label for="setting-gate-sec">Pre-Race Betting Window</label>
+            <select id="setting-gate-sec">
+              <option value="10">10 Seconds (Fast)</option>
+              <option value="15" selected>15 Seconds (Standard)</option>
+              <option value="20">20 Seconds (Kid-Friendly)</option>
+            </select>
+          </div>
+        </div>
+        <button id="btn-start-game" class="btn btn-green btn-block mt-20">🏁 Start Race 1</button>
+      </div>
+
+      <div id="guest-lobby-wait" class="card hidden" style="text-align:center;">
+        <h3>Waiting for the host to start the Derby...</h3>
+        <p class="sub" id="guest-lobby-summary">3 free tokens every race — pick your favorite mascots!</p>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: LIVE RACE & BETTING ==================== -->
+    <section id="view-race" class="hidden">
+      <div class="card" style="padding:18px;">
+        <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+          <span class="chip" id="race-badge">🏁 Race 1 of 4</span>
+          <div class="row" style="gap:8px;">
+            <span class="chip" id="my-bank-badge" style="border-color:var(--gold); color:#fde68a;">💰 0 pts</span>
+            <button id="btn-open-gates-now" class="btn btn-amber btn-sm hidden" type="button">🏁 Start Race Now</button>
+          </div>
+        </div>
+
+        <!-- Gate Countdown Bar (Pre-race) -->
+        <div id="gate-timer-wrap" class="timer-wrap hidden">
+          <div class="timer-meta">
+            <span>🚦 Gates open in... (Betting stays open mid-race too!)</span>
+            <span id="gate-timer-secs">15s</span>
+          </div>
+          <div class="timer-track"><div id="gate-timer-fill" class="timer-fill"></div></div>
+        </div>
+
+        <!-- Live Announcer Bar -->
+        <div id="announcer-bar" class="announcer-bar">🚦 Place your opening bets!</div>
+
+        <!-- 6-Lane Racetrack -->
+        <div class="track-wrap">
+          <div class="lock-line"></div>
+          <div class="lock-line-tag">🔒 BETS LOCK</div>
+          <div class="finish-line"></div>
+          <div id="track-lanes"></div>
+        </div>
+
+        <!-- My 3 Betting Tokens -->
+        <div style="text-align:center; margin-bottom:6px;">
+          <span id="betting-status-hint" class="sub" style="font-weight:700; color:#e2e8f0;">
+            Tap a token, then tap 🏆 WIN or 🥈 TOP 2 on any mascot!
+          </span>
+        </div>
+        <div id="tokens-bar" class="tokens-bar"></div>
+
+        <!-- 6 Mascot Betting Cards -->
+        <div id="bet-board" class="bet-board"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: RACE REVEAL ==================== -->
+    <section id="view-reveal" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+          <span class="chip" id="reveal-race-badge">Race 1 Photo Finish</span>
+          <span class="sub" style="font-weight:700; color:#fde68a;">🏆 Win &amp; 🥈 Top 2 Paid Out!</span>
+        </div>
+
+        <div id="reveal-podium" class="podium-grid"></div>
+
+        <h3>💰 Race Payouts &amp; Standings</h3>
+        <div id="reveal-payouts" class="payout-list"></div>
+
+        <!-- Auto-advance Countdown Bar -->
+        <div class="timer-wrap mt-20">
+          <div class="timer-meta">
+            <span id="reveal-timer-label">Next race in...</span>
+            <span id="reveal-timer-secs">15s</span>
+          </div>
+          <div class="timer-track"><div id="reveal-timer-fill" class="timer-fill"></div></div>
+        </div>
+
+        <div id="host-reveal-controls" class="row mt-12 hidden">
+          <button id="btn-pause-reveal" class="btn btn-ghost" type="button">⏸️ Pause</button>
+          <button id="btn-next-race" class="btn btn-primary" style="flex:1;" type="button">➡️ Next Race Now</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: FINISHED ==================== -->
+    <section id="view-finished" class="hidden">
+      <div class="card" style="text-align:center;">
+        <div style="font-size:4rem;">🏆🐎</div>
+        <h1 id="champ-headline">Derby Champion!</h1>
+        <p id="champ-sub" class="sub"></p>
+
+        <div id="final-standings" class="standings-list mt-20"></div>
+
+        <div class="row mt-20" style="justify-content:center;">
+          <button id="btn-instant-rematch" class="btn btn-green hidden">⚡ Instant Rematch (New Cup)</button>
+          <button id="btn-play-again" class="btn btn-primary hidden">🔄 Play Again (Back to Lobby)</button>
+          <button id="btn-back-home" class="btn btn-ghost">🏠 Back to DerbyDash Home</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot,
+      collection, query, where, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAdZ5auDDA3El1UReu52GcMv88L7MVjyM4",
+      authDomain: "bwtrivia.firebaseapp.com",
+      projectId: "bwtrivia",
+      storageBucket: "bwtrivia.firebasestorage.app",
+      messagingSenderId: "905208729759",
+      appId: "1:905208729759:web:07633ff00736c3a387d2aa",
+      measurementId: "G-QKW9L9WHMZ"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const MAX_PLAYERS = 10;
+    const TRACK_LEN = 10;
+    const LOCK_POS = 6;
+    const TICK_MS = 920;
+    const FINISH_HOLD_MS = 2200;
+    const REVEAL_AUTO_MS = 15000;
+    const TOKENS = [100, 200, 300];
+
+    const MASCOTS = [
+      { id: 0, name: "Rex",     emoji: "🦖", color: "#16a34a", flip: true },
+      { id: 1, name: "Chomp",   emoji: "🦈", color: "#2563eb", flip: true },
+      { id: 2, name: "Sparkle", emoji: "🦄", color: "#db2777", flip: true },
+      { id: 3, name: "Taco",    emoji: "🌮", color: "#d97706", flip: false },
+      { id: 4, name: "Zoom",    emoji: "🚀", color: "#7c3aed", flip: false },
+      { id: 5, name: "Quack",   emoji: "🦆", color: "#dc2626", flip: true }
+    ];
+
+    const ODDS_TIERS = [
+      { tier: "Favorite",  tierCls: "fav",  weight: 22, winMult: 2, top2Mult: 1.5 },
+      { tier: "Favorite",  tierCls: "fav",  weight: 22, winMult: 2, top2Mult: 1.5 },
+      { tier: "Contender", tierCls: "mid",  weight: 17, winMult: 3, top2Mult: 2 },
+      { tier: "Contender", tierCls: "mid",  weight: 17, winMult: 3, top2Mult: 2 },
+      { tier: "Longshot",  tierCls: "long", weight: 11, winMult: 5, top2Mult: 3 },
+      { tier: "Longshot",  tierCls: "long", weight: 11, winMult: 5, top2Mult: 3 }
+    ];
+
+    let currentUser = null;
+    let currentGameCode = null;
+    let currentGame = null;
+    let playersList = [];
+    let unsubGame = null;
+    let unsubPlayers = null;
+    let mainLoopInterval = null;
+
+    let selectedTokenIdx = 0;
+    let lastRaceSetupKey = "";
+    let lastDrawnTick = -2;
+    let autoLocks = new Set();
+    let isSubmitting = false;
+    let confettiActive = false;
+
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(t._tid);
+      t._tid = setTimeout(() => t.classList.add("hidden"), 2500);
+    }
+
+    function showError(msg) {
+      $("error-text").textContent = msg;
+      $("error-banner").classList.remove("hidden");
+    }
+    $("btn-close-error").addEventListener("click", () => $("error-banner").classList.add("hidden"));
+
+    function showView(id) {
+      ["view-home", "view-lobby", "view-race", "view-reveal", "view-finished"].forEach((v) => {
+        $(v).classList.toggle("hidden", v !== id);
+      });
+      $("header-room").classList.toggle("hidden", id === "view-home");
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function genCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let c = "";
+      for (let i = 0; i < 6; i++) c += chars[Math.floor(Math.random() * chars.length)];
+      return c;
+    }
+
+    async function ensureAuth() {
+      if (auth.currentUser) { currentUser = auth.currentUser; return currentUser; }
+      try {
+        const cred = await signInAnonymously(auth);
+        currentUser = cred.user;
+        return currentUser;
+      } catch (err) {
+        showError(`Firebase Auth error (${err.code || err.message}). Ensure Anonymous Sign-In is enabled.`);
+        throw err;
+      }
+    }
+    onAuthStateChanged(auth, (u) => { if (u) currentUser = u; });
+
+    const urlCode = new URLSearchParams(window.location.search).get("code");
+    if (urlCode) {
+      $("join-code-input").value = urlCode.toUpperCase().slice(0, 6);
+      setTimeout(() => $("join-name-input").focus(), 100);
+    }
+
+    // ==================== PROCEDURAL RACE GENERATOR ====================
+    function buildRaceOdds() {
+      const shuffledTiers = shuffle(ODDS_TIERS);
+      return MASCOTS.map((m, idx) => ({
+        id: m.id,
+        tier: shuffledTiers[idx].tier,
+        tierCls: shuffledTiers[idx].tierCls,
+        weight: shuffledTiers[idx].weight,
+        winMult: shuffledTiers[idx].winMult,
+        top2Mult: shuffledTiers[idx].top2Mult
+      }));
+    }
+
+    function pickWeightedRacer(oddsList, excludeSet) {
+      const avail = oddsList.filter((o) => !excludeSet.has(o.id));
+      if (!avail.length) return null;
+      const totalW = avail.reduce((s, o) => s + o.weight, 0);
+      let r = Math.random() * totalW;
+      for (const o of avail) {
+        r -= o.weight;
+        if (r <= 0) return o.id;
+      }
+      return avail[avail.length - 1].id;
+    }
+
+    function simulateFullRace(oddsList) {
+      const pos = [0, 0, 0, 0, 0, 0];
+      const finishOrder = [];
+      const events = [];
+      let lockTick = -1;
+
+      let safety = 0;
+      while (finishOrder.length < 2 && safety < 55) {
+        safety++;
+        const finishedSet = new Set(finishOrder);
+        const r1 = pickWeightedRacer(oddsList, finishedSet);
+        if (r1 === null) break;
+
+        const isTurbo = Math.random() < 0.28;
+        const step1 = isTurbo ? 2 : 1;
+        pos[r1] = Math.min(TRACK_LEN, pos[r1] + step1);
+        if (pos[r1] >= TRACK_LEN && !finishOrder.includes(r1)) {
+          finishOrder.push(r1);
+        }
+
+        // Second racer also moves on the same tick to keep races tight and lively
+        const excl2 = new Set([...finishOrder, r1]);
+        let r2 = -1;
+        if (finishOrder.length < 2) {
+          const picked2 = pickWeightedRacer(oddsList, excl2);
+          if (picked2 !== null) {
+            r2 = picked2;
+            pos[r2] = Math.min(TRACK_LEN, pos[r2] + 1);
+            if (pos[r2] >= TRACK_LEN && !finishOrder.includes(r2)) {
+              finishOrder.push(r2);
+            }
+          }
+        }
+
+        const justLocked = lockTick === -1 && pos.some((p) => p >= LOCK_POS);
+        if (justLocked) lockTick = events.length;
+
+        const m1 = MASCOTS[r1];
+        const m2 = r2 >= 0 ? MASCOTS[r2] : null;
+        let msg = "";
+        if (finishOrder.length >= 2) {
+          msg = `🏁 PHOTO FINISH! ${MASCOTS[finishOrder[0]].emoji} ${MASCOTS[finishOrder[0]].name} takes 1st & ${MASCOTS[finishOrder[1]].emoji} ${MASCOTS[finishOrder[1]].name} takes 2nd!`;
+        } else if (finishOrder.length === 1 && pos[r1] === TRACK_LEN) {
+          msg = `🏆 ${m1.emoji} ${m1.name} CROSSES THE FINISH LINE FIRST! Battle for 2nd!`;
+        } else if (justLocked) {
+          msg = `🔒 RED LINE CROSSED! NO MORE BETS!`;
+        } else if (isTurbo) {
+          msg = `⚡ TURBO BOOST! ${m1.emoji} ${m1.name} rockets ahead +2!`;
+        } else if (m2) {
+          msg = `💨 ${m1.emoji} ${m1.name} & ${m2.emoji} ${m2.name} surge forward!`;
+        } else {
+          msg = `💨 ${m1.emoji} ${m1.name} pushes ahead!`;
+        }
+
+        events.push({
+          pos: [...pos],
+          turbo: isTurbo ? r1 : -1,
+          fin: [...finishOrder],
+          msg
+        });
+      }
+
+      // Rank 3rd place cleanly by highest remaining position
+      const remaining = MASCOTS.map((m) => m.id)
+        .filter((id) => !finishOrder.includes(id))
+        .sort((a, b) => pos[b] - pos[a]);
+      const podium = [...finishOrder, ...remaining].slice(0, 3);
+
+      return { events, lockTick: lockTick === -1 ? events.length : lockTick, podium };
+    }
+
+    // ==================== CREATE / JOIN ROOM ====================
+    $("btn-host-game").addEventListener("click", async () => {
+      const name = $("host-name-input").value.trim();
+      if (!name) { showToast("Enter your screen name first."); return; }
+      $("btn-host-game").disabled = true;
+      try {
+        const user = await ensureAuth();
+        const code = genCode();
+        await setDoc(doc(db, "games", code), {
+          gameType: "derby_dash",
+          code,
+          hostId: user.uid,
+          status: "lobby",
+          totalRaces: 4,
+          gateSeconds: 15,
+          cupNumber: 0,
+          raceNumber: 0,
+          odds: [],
+          bets: {},
+          gateEndsAt: 0,
+          raceStartsAt: 0,
+          raceEvents: [],
+          lockTick: 0,
+          podium: [],
+          lastPayouts: {},
+          revealEndsAt: 0,
+          revealPaused: false,
+          revealRemainingMs: REVEAL_AUTO_MS,
+          createdAt: serverTimestamp()
+        });
+        await setDoc(doc(db, "players", `${code}_${user.uid}`), {
+          gameCode: code,
+          uid: user.uid,
+          name,
+          score: 0,
+          wins: 0,
+          joinedAt: Date.now()
+        });
+        enterRoom(code);
+      } catch (err) {
+        showError(`Could not open track: ${err.message}`);
+      } finally {
+        $("btn-host-game").disabled = false;
+      }
+    });
+
+    $("btn-join-game").addEventListener("click", async () => {
+      const code = $("join-code-input").value.trim().toUpperCase();
+      const name = $("join-name-input").value.trim();
+      if (code.length < 4) { showToast("Enter a valid room code."); return; }
+      if (!name) { showToast("Enter your screen name."); return; }
+      $("btn-join-game").disabled = true;
+      try {
+        const user = await ensureAuth();
+        const snap = await getDoc(doc(db, "games", code));
+        if (!snap.exists() || snap.data().gameType !== "derby_dash") {
+          showToast("DerbyDash room not found.");
+          return;
+        }
+        const pRef = doc(db, "players", `${code}_${user.uid}`);
+        const existing = await getDoc(pRef);
+        if (!existing.exists()) {
+          if (snap.data().status !== "lobby") {
+            showToast("Derby already in progress! Join when the track returns to the lobby.");
+            return;
+          }
+          await setDoc(pRef, {
+            gameCode: code,
+            uid: user.uid,
+            name,
+            score: 0,
+            wins: 0,
+            joinedAt: Date.now()
+          });
+        } else {
+          await updateDoc(pRef, { name });
+        }
+        enterRoom(code);
+      } catch (err) {
+        showError(`Could not join track: ${err.message}`);
+      } finally {
+        $("btn-join-game").disabled = false;
+      }
+    });
+
+    function enterRoom(code) {
+      cleanup();
+      currentGameCode = code;
+      $("header-code").textContent = code;
+
+      unsubGame = onSnapshot(doc(db, "games", code), (snap) => {
+        if (!snap.exists()) { leaveRoom(); return; }
+        currentGame = snap.data();
+        renderState();
+      }, (err) => showError(`Sync error: ${err.message}`));
+
+      const pq = query(collection(db, "players"), where("gameCode", "==", code));
+      unsubPlayers = onSnapshot(pq, (snap) => {
+        playersList = snap.docs
+          .map((d) => d.data())
+          .sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0))
+          .slice(0, MAX_PLAYERS);
+        renderState();
+      });
+
+      mainLoopInterval = setInterval(onGlobalTick, 120);
+    }
+
+    function cleanup() {
+      if (unsubGame) { unsubGame(); unsubGame = null; }
+      if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
+      clearInterval(mainLoopInterval);
+      mainLoopInterval = null;
+      stopConfetti();
+    }
+
+    function leaveRoom() {
+      cleanup();
+      currentGameCode = null;
+      currentGame = null;
+      playersList = [];
+      lastRaceSetupKey = "";
+      lastDrawnTick = -2;
+      autoLocks.clear();
+      showView("view-home");
+    }
+
+    $("btn-leave-top").addEventListener("click", leaveRoom);
+    $("btn-back-home").addEventListener("click", leaveRoom);
+
+    $("btn-copy-link").addEventListener("click", async () => {
+      const url = `${window.location.origin}${window.location.pathname}?code=${currentGameCode}`;
+      try { await navigator.clipboard.writeText(url); showToast("Join link copied!"); }
+      catch { showToast(`Room code: ${currentGameCode}`); }
+    });
+
+    ["setting-races", "setting-gate-sec"].forEach((id) => {
+      $(id).addEventListener("change", () => {
+        if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+        updateDoc(doc(db, "games", currentGameCode), {
+          totalRaces: Number($("setting-races").value),
+          gateSeconds: Number($("setting-gate-sec").value)
+        });
+      });
+    });
+
+    // ==================== RACE LIFECYCLE (HOST) ====================
+    async function openGateForRace(raceNum, totalRaces, gateSeconds, cupNumber) {
+      const odds = buildRaceOdds();
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "gate",
+        totalRaces,
+        gateSeconds,
+        cupNumber,
+        raceNumber: raceNum,
+        odds,
+        bets: {},
+        gateEndsAt: Date.now() + gateSeconds * 1000,
+        raceStartsAt: 0,
+        raceEvents: [],
+        lockTick: 0,
+        podium: [],
+        lastPayouts: {},
+        revealEndsAt: 0,
+        revealPaused: false
+      });
+    }
+
+    async function startNewCup(fromLobby) {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      if (playersList.length < 1) return;
+
+      const totalRaces = fromLobby ? (Number($("setting-races").value) || 4) : (currentGame.totalRaces || 4);
+      const gateSeconds = fromLobby ? (Number($("setting-gate-sec").value) || 15) : (currentGame.gateSeconds || 15);
+      const nextCup = (currentGame.cupNumber || 0) + 1;
+
+      for (const p of playersList) {
+        await updateDoc(doc(db, "players", `${currentGameCode}_${p.uid}`), { score: 0 });
+      }
+      autoLocks.clear();
+      await openGateForRace(1, totalRaces, gateSeconds, nextCup);
+    }
+
+    $("btn-start-game").addEventListener("click", async () => {
+      $("btn-start-game").disabled = true;
+      try { await startNewCup(true); }
+      catch (err) { showError(`Could not start Derby: ${err.message}`); }
+      finally { $("btn-start-game").disabled = false; }
+    });
+
+    $("btn-instant-rematch").addEventListener("click", async () => {
+      $("btn-instant-rematch").disabled = true;
+      try { await startNewCup(false); }
+      catch (err) { showError(`Rematch failed: ${err.message}`); }
+      finally { $("btn-instant-rematch").disabled = false; }
+    });
+
+    $("btn-play-again").addEventListener("click", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "lobby",
+        raceNumber: 0,
+        bets: {},
+        raceEvents: [],
+        podium: []
+      });
+    });
+
+    async function launchSprint() {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "gate") return;
+      const { events, lockTick, podium } = simulateFullRace(currentGame.odds || buildRaceOdds());
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "racing",
+        raceStartsAt: Date.now() + 450,
+        raceEvents: events,
+        lockTick,
+        podium
+      });
+    }
+
+    $("btn-open-gates-now").addEventListener("click", launchSprint);
+
+    async function finishRaceAndPayout() {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "racing") return;
+      const podium = currentGame.podium || [0, 1, 2];
+      const winnerId = podium[0];
+      const secondId = podium[1];
+      const oddsMap = Object.fromEntries((currentGame.odds || []).map((o) => [o.id, o]));
+      const allBets = currentGame.bets || {};
+      const payouts = {};
+
+      for (const p of playersList) {
+        const myBetsObj = allBets[p.uid] || {};
+        let wonTotal = 0;
+        Object.values(myBetsObj).forEach((b) => {
+          if (!b) return;
+          const o = oddsMap[b.racerId];
+          if (!o) return;
+          if (b.type === "win" && b.racerId === winnerId) {
+            wonTotal += Math.round(b.amount * o.winMult);
+          } else if (b.type === "top2" && (b.racerId === winnerId || b.racerId === secondId)) {
+            wonTotal += Math.round(b.amount * o.top2Mult);
+          }
+        });
+        payouts[p.uid] = wonTotal;
+        if (wonTotal > 0) {
+          await updateDoc(doc(db, "players", `${currentGameCode}_${p.uid}`), {
+            score: (p.score || 0) + wonTotal
+          });
+        }
+      }
+
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "reveal",
+        lastPayouts: payouts,
+        revealEndsAt: Date.now() + REVEAL_AUTO_MS,
+        revealPaused: false,
+        revealRemainingMs: REVEAL_AUTO_MS
+      });
+    }
+
+    async function advanceFromReveal() {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "reveal") return;
+      if (currentGame.raceNumber >= currentGame.totalRaces) {
+        const sorted = [...playersList].sort((a, b) => (b.score || 0) - (a.score || 0));
+        const champ = sorted[0];
+        if (champ) {
+          await updateDoc(doc(db, "players", `${currentGameCode}_${champ.uid}`), {
+            wins: (champ.wins || 0) + 1
+          });
+        }
+        await updateDoc(doc(db, "games", currentGameCode), {
+          status: "finished",
+          revealEndsAt: 0
+        });
+      } else {
+        await openGateForRace(
+          currentGame.raceNumber + 1,
+          currentGame.totalRaces,
+          currentGame.gateSeconds || 15,
+          currentGame.cupNumber || 1
+        );
+      }
+    }
+
+    $("btn-next-race").addEventListener("click", advanceFromReveal);
+
+    $("btn-pause-reveal").addEventListener("click", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "reveal") return;
+      if (currentGame.revealPaused) {
+        const rem = Math.max(1000, currentGame.revealRemainingMs || REVEAL_AUTO_MS);
+        await updateDoc(doc(db, "games", currentGameCode), {
+          revealPaused: false,
+          revealEndsAt: Date.now() + rem
+        });
+      } else {
+        const rem = Math.max(1000, (currentGame.revealEndsAt || Date.now()) - Date.now());
+        await updateDoc(doc(db, "games", currentGameCode), {
+          revealPaused: true,
+          revealRemainingMs: rem
+        });
+      }
+    });
+
+    // ==================== PLAYER BETTING INTERACTIONS ====================
+    function isBettingOpenNow() {
+      if (!currentGame) return false;
+      if (currentGame.status === "gate") return true;
+      if (currentGame.status === "racing") {
+        const lockAt = (currentGame.raceStartsAt || 0) + (currentGame.lockTick || 0) * TICK_MS;
+        return Date.now() < lockAt;
+      }
+      return false;
+    }
+
+    function getMyBetsObj() {
+      return (currentGame?.bets || {})[currentUser?.uid] || {};
+    }
+
+    function syncSelectedToken() {
+      const myBets = getMyBetsObj();
+      if (myBets[selectedTokenIdx]) {
+        const nextOpen = TOKENS.findIndex((_, i) => !myBets[i]);
+        selectedTokenIdx = nextOpen; // -1 if all 3 placed
+      }
+    }
+
+    $("tokens-bar").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-token-idx]");
+      if (!btn || btn.disabled) return;
+      selectedTokenIdx = Number(btn.dataset.tokenIdx);
+      renderBettingPanel();
+    });
+
+    $("bet-board").addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-bet-racer]");
+      if (!btn || btn.disabled || isSubmitting) return;
+      if (!isBettingOpenNow()) {
+        showToast("🔒 Bets are locked for this race!");
+        renderBettingPanel();
+        return;
+      }
+
+      syncSelectedToken();
+      if (selectedTokenIdx === -1) {
+        showToast("All 3 tokens placed! Cheer on your mascots!");
+        return;
+      }
+
+      const racerId = Number(btn.dataset.betRacer);
+      const betType = btn.dataset.betType;
+      const amount = TOKENS[selectedTokenIdx];
+      const tokIdx = selectedTokenIdx;
+
+      isSubmitting = true;
+      try {
+        await updateDoc(doc(db, "games", currentGameCode), {
+          [`bets.${currentUser.uid}.${tokIdx}`]: {
+            racerId,
+            type: betType,
+            amount
+          }
+        });
+        const m = MASCOTS[racerId];
+        showToast(`🪙 Bet ${amount} on ${m.emoji} ${m.name} (${betType === "win" ? "WIN" : "TOP 2"})!`);
+      } catch (err) {
+        showError(`Bet failed: ${err.message}`);
+      } finally {
+        isSubmitting = false;
+      }
+    });
+
+    // ==================== TRACK & BETTING UI RENDERERS ====================
+    function buildTrackLanesDOM() {
+      $("track-lanes").innerHTML = MASCOTS.map((m) => `
+        <div class="track-lane">
+          <span class="lane-badge" style="background:${m.color};">#${m.id + 1}</span>
+          <div id="racer-sprite-${m.id}" class="racer-sprite ${m.flip ? "flip" : ""}" style="--sx:${m.flip ? -1 : 1}; left:6%;">
+            <span class="emoji-inner">${m.emoji}</span>
+          </div>
+          <span id="racer-medal-${m.id}" class="finish-medal"></span>
+        </div>
+      `).join("");
+    }
+
+    function updateTrackSprites(posArr, turboId, finOrder) {
+      const medals = ["🥇", "🥈", "🥉"];
+      MASCOTS.forEach((m) => {
+        const el = $(`racer-sprite-${m.id}`);
+        if (!el) return;
+        const p = posArr[m.id] || 0;
+        const leftPct = 6 + (p / TRACK_LEN) * 84;
+        el.style.left = `${leftPct}%`;
+        el.classList.toggle("turbo", turboId === m.id);
+
+        const medEl = $(`racer-medal-${m.id}`);
+        const finIdx = (finOrder || []).indexOf(m.id);
+        if (medEl) medEl.textContent = finIdx !== -1 ? (medals[finIdx] || "") : "";
+      });
+    }
+
+    function renderBettingPanel() {
+      if (!currentGame || (currentGame.status !== "gate" && currentGame.status !== "racing")) return;
+      const open = isBettingOpenNow();
+      const myBets = getMyBetsObj();
+      syncSelectedToken();
+
+      // Hint Line
+      if (!open) {
+        $("betting-status-hint").textContent = "🔒 Bets are LOCKED! Cheer for your mascots to cross the finish line!";
+      } else if (selectedTokenIdx === -1) {
+        $("betting-status-hint").textContent = "✅ All 3 tokens placed! Watch the track and cheer!";
+      } else {
+        $("betting-status-hint").textContent = `🪙 Token ${TOKENS[selectedTokenIdx]} selected — tap 🏆 WIN or 🥈 TOP 2 on any mascot!`;
+      }
+
+      // Token Chips
+      $("tokens-bar").innerHTML = TOKENS.map((amt, idx) => {
+        const placed = Boolean(myBets[idx]);
+        const isSel = open && !placed && idx === selectedTokenIdx;
+        return `
+          <button type="button" class="token-btn ${isSel ? "selected" : ""} ${placed ? "used" : ""}"
+            data-token-idx="${idx}" ${placed || !open ? "disabled" : ""}>
+            🪙 ${amt}${placed ? " ✓" : ""}
+          </button>
+        `;
+      }).join("");
+
+      // Mascot Betting Cards
+      const odds = currentGame.odds || [];
+      $("bet-board").innerHTML = odds.map((o) => {
+        const m = MASCOTS[o.id];
+        const myWinSum = Object.values(myBets)
+          .filter((b) => b && b.racerId === o.id && b.type === "win")
+          .reduce((s, b) => s + b.amount, 0);
+        const myTop2Sum = Object.values(myBets)
+          .filter((b) => b && b.racerId === o.id && b.type === "top2")
+          .reduce((s, b) => s + b.amount, 0);
+
+        const canClick = open && selectedTokenIdx !== -1;
+        return `
+          <div class="racer-bet-card" style="border-left: 5px solid ${m.color};">
+            <div class="rb-head">
+              <div class="rb-name">
+                <span style="font-size:1.45rem;">${m.emoji}</span>
+                <span>${m.name}</span>
+              </div>
+              <span class="rb-tier ${o.tierCls}">${o.tier}</span>
+            </div>
+            <div class="rb-actions">
+              <button type="button" class="bet-tap-btn ${myWinSum > 0 ? "has-bet" : ""}"
+                data-bet-racer="${o.id}" data-bet-type="win" ${canClick ? "" : "disabled"}>
+                <span>🏆 WIN</span>
+                <span class="bet-mult">${o.winMult}×</span>
+                ${myWinSum > 0 ? `<span class="bet-mine-tag">Bet: 🪙${myWinSum}</span>` : ""}
+              </button>
+              <button type="button" class="bet-tap-btn ${myTop2Sum > 0 ? "has-bet" : ""}"
+                data-bet-racer="${o.id}" data-bet-type="top2" ${canClick ? "" : "disabled"}>
+                <span>🥈 TOP 2</span>
+                <span class="bet-mult">${o.top2Mult}×</span>
+                ${myTop2Sum > 0 ? `<span class="bet-mine-tag">Bet: 🪙${myTop2Sum}</span>` : ""}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // ==================== GLOBAL ANIMATION & TIMER TICK ====================
+    function onGlobalTick() {
+      if (!currentGame) return;
+      const isHost = currentGame.hostId === currentUser?.uid;
+      const now = Date.now();
+
+      // 1. Pre-Race Gate Countdown
+      if (currentGame.status === "gate") {
+        const totalMs = (currentGame.gateSeconds || 15) * 1000;
+        const left = Math.max(0, (currentGame.gateEndsAt || 0) - now);
+        const secs = Math.ceil(left / 1000);
+        const pct = Math.max(0, Math.min(100, (left / totalMs) * 100));
+        $("gate-timer-secs").textContent = `${secs}s`;
+        $("gate-timer-fill").style.width = `${pct}%`;
+        $("gate-timer-fill").classList.toggle("danger", secs <= 4);
+
+        const gateLock = `gate_${currentGame.cupNumber}_${currentGame.raceNumber}`;
+        if (left <= 0 && isHost && !autoLocks.has(gateLock)) {
+          autoLocks.add(gateLock);
+          launchSprint();
+        }
+        return;
+      }
+
+      // 2. Live Synchronized Race Animation
+      if (currentGame.status === "racing") {
+        const events = currentGame.raceEvents || [];
+        if (!events.length) return;
+        const elapsed = now - (currentGame.raceStartsAt || now);
+        const tickIdx = Math.floor(elapsed / TICK_MS);
+        const clamped = Math.min(events.length - 1, tickIdx);
+
+        if (clamped >= 0 && clamped !== lastDrawnTick) {
+          const prevWasLocked = lastDrawnTick >= (currentGame.lockTick || 0);
+          lastDrawnTick = clamped;
+          const ev = events[clamped];
+          updateTrackSprites(ev.pos, ev.turbo, ev.fin);
+
+          const isNowLocked = clamped >= (currentGame.lockTick || 0);
+          const ann = $("announcer-bar");
+          ann.textContent = ev.msg;
+          ann.classList.toggle("locked", isNowLocked);
+
+          // Immediately lock betting buttons on every screen the instant the red line is crossed
+          if (isNowLocked && !prevWasLocked) {
+            renderBettingPanel();
+          }
+        }
+
+        const raceFinishAt = (currentGame.raceStartsAt || now) + events.length * TICK_MS + FINISH_HOLD_MS;
+        const endLock = `end_${currentGame.cupNumber}_${currentGame.raceNumber}`;
+        if (now >= raceFinishAt && isHost && !autoLocks.has(endLock)) {
+          autoLocks.add(endLock);
+          finishRaceAndPayout();
+        }
+        return;
+      }
+
+      // 3. Reveal 15-Second Auto-Advance Bar
+      if (currentGame.status === "reveal") {
+        const isLast = currentGame.raceNumber >= currentGame.totalRaces;
+        const nextLabel = isLast ? "Final Championship Podium" : `Race ${currentGame.raceNumber + 1}`;
+
+        if (currentGame.revealPaused) {
+          const rem = currentGame.revealRemainingMs || REVEAL_AUTO_MS;
+          $("reveal-timer-label").textContent = "⏸️ Paused by host";
+          $("reveal-timer-secs").textContent = `${Math.ceil(rem / 1000)}s`;
+          $("reveal-timer-fill").style.width = `${Math.max(0, Math.min(100, (rem / REVEAL_AUTO_MS) * 100))}%`;
+          $("reveal-timer-fill").classList.remove("danger");
+        } else {
+          const left = Math.max(0, (currentGame.revealEndsAt || 0) - now);
+          const secs = Math.ceil(left / 1000);
+          const pct = Math.max(0, Math.min(100, (left / REVEAL_AUTO_MS) * 100));
+          $("reveal-timer-label").textContent = `⏭️ ${nextLabel} in...`;
+          $("reveal-timer-secs").textContent = `${secs}s`;
+          $("reveal-timer-fill").style.width = `${pct}%`;
+          $("reveal-timer-fill").classList.toggle("danger", secs <= 4);
+
+          const revLock = `rev_${currentGame.cupNumber}_${currentGame.raceNumber}`;
+          if (left <= 0 && isHost && !autoLocks.has(revLock)) {
+            autoLocks.add(revLock);
+            advanceFromReveal();
+          }
+        }
+      }
+    }
+
+    // ==================== RENDER MAIN STATE ====================
+    function renderState() {
+      if (!currentGame) return;
+      const isHost = currentGame.hostId === currentUser?.uid;
+      const playerMap = Object.fromEntries(playersList.map((p) => [p.uid, p]));
+      const me = playerMap[currentUser?.uid];
+
+      // ---- LOBBY ----
+      if (currentGame.status === "lobby") {
+        stopConfetti();
+        lastRaceSetupKey = "";
+        lastDrawnTick = -2;
+        showView("view-lobby");
+
+        $("lobby-code").textContent = currentGame.code;
+        const joinUrl = `${window.location.origin}${window.location.pathname}?code=${currentGame.code}`;
+        const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(joinUrl)}`;
+        if ($("lobby-qr").src !== qrSrc) $("lobby-qr").src = qrSrc;
+
+        $("lobby-player-count").textContent = playersList.length;
+        const rCount = currentGame.totalRaces || 4;
+        const gSec = currentGame.gateSeconds || 15;
+        const summary = `${rCount} Races • ${gSec}s Pre-Race Window`;
+        $("lobby-rules-summary").textContent = summary;
+        $("guest-lobby-summary").textContent = `${summary} • 3 free tokens every race!`;
+
+        $("lobby-players").innerHTML = playersList.map((p) => `
+          <span class="chip ${p.uid === currentGame.hostId ? "host" : ""}">
+            ${p.uid === currentGame.hostId ? "👑" : "🎟️"} ${escapeHtml(p.name)}
+            ${p.wins ? `<span style="color:#fde047;">(${p.wins}🏆)</span>` : ""}
+          </span>
+        `).join("");
+
+        $("host-lobby-controls").classList.toggle("hidden", !isHost);
+        $("guest-lobby-wait").classList.toggle("hidden", isHost);
+        if (isHost) {
+          $("setting-races").value = String(rCount);
+          $("setting-gate-sec").value = String(gSec);
+          $("btn-start-game").disabled = playersList.length < 1;
+        }
+        return;
+      }
+
+      // ---- GATE & RACING ----
+      if (currentGame.status === "gate" || currentGame.status === "racing") {
+        stopConfetti();
+        showView("view-race");
+
+        $("race-badge").textContent = `🏁 Race ${currentGame.raceNumber} of ${currentGame.totalRaces}`;
+        $("my-bank-badge").textContent = `💰 ${(me?.score || 0).toLocaleString()} pts`;
+
+        const isGate = currentGame.status === "gate";
+        $("gate-timer-wrap").classList.toggle("hidden", !isGate);
+        $("btn-open-gates-now").classList.toggle("hidden", !(isGate && isHost));
+
+        const setupKey = `${currentGame.cupNumber}_${currentGame.raceNumber}`;
+        if (lastRaceSetupKey !== setupKey) {
+          lastRaceSetupKey = setupKey;
+          lastDrawnTick = -2;
+          selectedTokenIdx = 0;
+          buildTrackLanesDOM();
+        }
+
+        if (isGate) {
+          lastDrawnTick = -1;
+          updateTrackSprites([0, 0, 0, 0, 0, 0], -1, []);
+          $("announcer-bar").classList.remove("locked");
+          $("announcer-bar").textContent = "🚦 Racers are at the gate! Place your bets!";
+        }
+
+        renderBettingPanel();
+        return;
+      }
+
+      // ---- REVEAL ----
+      if (currentGame.status === "reveal") {
+        showView("view-reveal");
+        $("reveal-race-badge").textContent = `🏁 Race ${currentGame.raceNumber} of ${currentGame.totalRaces} Results`;
+
+        const podium = currentGame.podium || [0, 1, 2];
+        const oddsMap = Object.fromEntries((currentGame.odds || []).map((o) => [o.id, o]));
+        const pMeta = [
+          { cls: "first",  medal: "🥇 1st Place", multKey: "winMult",  multLabel: "WIN" },
+          { cls: "second", medal: "🥈 2nd Place", multKey: "top2Mult", multLabel: "TOP 2" },
+          { cls: "",       medal: "🥉 3rd Place", multKey: null,       multLabel: "" }
+        ];
+
+        $("reveal-podium").innerHTML = podium.slice(0, 3).map((rId, i) => {
+          const m = MASCOTS[rId];
+          const o = oddsMap[rId];
+          const pm = pMeta[i];
+          const oddsInfo = pm.multKey && o ? `${pm.multLabel} paid ${o[pm.multKey]}×` : "Just missed Top 2";
+          return `
+            <div class="podium-card ${pm.cls}">
+              <div style="font-size:0.78rem; font-weight:800; color:#fde68a;">${pm.medal}</div>
+              <div style="font-size:2.4rem; margin:6px 0;">${m.emoji}</div>
+              <div style="font-weight:900; font-size:1.05rem;">${m.name}</div>
+              <div class="sub" style="font-size:0.76rem; margin-top:4px;">${oddsInfo}</div>
+            </div>
+          `;
+        }).join("");
+
+        const payouts = currentGame.lastPayouts || {};
+        const sorted = [...playersList].sort((a, b) => (b.score || 0) - (a.score || 0));
+        $("reveal-payouts").innerHTML = sorted.map((p, i) => {
+          const won = payouts[p.uid] || 0;
+          return `
+            <div class="standing-row ${won > 0 ? "won-bet" : ""}">
+              <span>#${i + 1} ${escapeHtml(p.name)}</span>
+              <span>
+                ${won > 0 ? `<strong style="color:#4ade80;">+${won.toLocaleString()}</strong> &nbsp;•&nbsp; ` : `<span class="sub">+0</span> &nbsp;•&nbsp; `}
+                💰 ${(p.score || 0).toLocaleString()} pts
+              </span>
+            </div>
+          `;
+        }).join("");
+
+        const isLast = currentGame.raceNumber >= currentGame.totalRaces;
+        $("host-reveal-controls").classList.toggle("hidden", !isHost);
+        if (isHost) {
+          $("btn-pause-reveal").textContent = currentGame.revealPaused ? "▶️ Resume" : "⏸️ Pause";
+          $("btn-next-race").textContent = isLast ? "🏆 Crown Champion Now" : `➡️ Race ${currentGame.raceNumber + 1} Now`;
+        }
+        return;
+      }
+
+      // ---- FINISHED ----
+      if (currentGame.status === "finished") {
+        showView("view-finished");
+        const sorted = [...playersList].sort((a, b) => (b.score || 0) - (a.score || 0));
+        const champ = sorted[0];
+
+        $("champ-headline").textContent = `${champ?.name || "Champion"} Wins the Derby Cup!`;
+        $("champ-sub").textContent = `Finished on top with ${(champ?.score || 0).toLocaleString()} points across ${currentGame.totalRaces} races!`;
+
+        const medals = ["🥇", "🥈", "🥉"];
+        $("final-standings").innerHTML = sorted.map((p, i) => `
+          <div class="standing-row ${i === 0 ? "champ" : ""}">
+            <span>${medals[i] || `#${i + 1}`} ${escapeHtml(p.name)} ${p.wins ? `(${p.wins}🏆)` : ""}</span>
+            <span>💰 ${(p.score || 0).toLocaleString()} pts</span>
+          </div>
+        `).join("");
+
+        $("btn-instant-rematch").classList.toggle("hidden", !isHost);
+        $("btn-play-again").classList.toggle("hidden", !isHost);
+        startConfetti();
+      }
+    }
+
+    // ==================== CONFETTI ====================
+    function startConfetti() {
+      if (confettiActive) return;
+      confettiActive = true;
+      const c = $("confetti-canvas");
+      c.classList.remove("hidden");
+      const cctx = c.getContext("2d");
+      c.width = window.innerWidth;
+      c.height = window.innerHeight;
+
+      const palette = ["#facc15", "#22c55e", "#38bdf8", "#ec4899", "#f97316", "#ffffff"];
+      const pieces = Array.from({ length: 120 }, () => ({
+        x: Math.random() * c.width,
+        y: Math.random() * -c.height,
+        w: 7 + Math.random() * 6,
+        h: 10 + Math.random() * 8,
+        col: palette[Math.floor(Math.random() * palette.length)],
+        vy: 2.2 + Math.random() * 3.5,
+        vx: (Math.random() - 0.5) * 2.4,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 0.16
+      }));
+
+      function frame() {
+        if (!confettiActive) return;
+        cctx.clearRect(0, 0, c.width, c.height);
+        for (const p of pieces) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vr;
+          if (p.y > c.height + 20) {
+            p.y = -20;
+            p.x = Math.random() * c.width;
+          }
+          cctx.save();
+          cctx.translate(p.x, p.y);
+          cctx.rotate(p.rot);
+          cctx.fillStyle = p.col;
+          cctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          cctx.restore();
+        }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
+
+    function stopConfetti() {
+      confettiActive = false;
+      $("confetti-canvas").classList.add("hidden");
+    }
+
+    ensureAuth().catch(() => {});
+  </script>
+
+  <script src="games-menu.js"></script>
+</body>
+</html>
