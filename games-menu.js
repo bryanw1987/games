@@ -77,6 +77,12 @@ window.PARTY_GAMES = [
     file: "tictacchampions.html",
     icon: "❌",
     desc: "Knockout Tic-Tac-Toe bracket tournament (Best of 1/3/5 + Infinity Mode)."
+  },
+  {
+    name: "DoodleChain",
+    file: "doodlechain.html",
+    icon: "🔗",
+    desc: "Telestrations-style draw & guess telephone with 120+ prompts and Weird Combos."
   }
 ];
 
