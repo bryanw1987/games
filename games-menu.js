@@ -104,6 +104,13 @@ window.PARTY_GAMES = [
     icon: "🏁",
     players: "2–10 Players",
     desc: "Live mascot racing! Bet your 3 tokens before the leader hits the lock line."
+  },
+  {
+    name: "SpinWord",
+    file: "spinword.html",
+    icon: "🎡",
+    players: "2–8 Players",
+    desc: "Spin the wheel, guess letters, buy vowels, and solve 80+ puzzles before you hit Bankrupt."
   }
 ];
 
