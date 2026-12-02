@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WireTap — Co-Op Bomb Defusal</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1c2842;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --accent: #f59e0b;
+      --green: #22c55e;
+      --red: #ef4444;
+      --cyan: #38bdf8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #450a0a 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      padding-bottom: 90px;
+    }
+
+    .hidden { display: none !important; }
+    .container { width: 100%; max-width: 800px; margin: 0 auto; }
+
+    /* Topbar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      background: rgba(19, 28, 49, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      backdrop-filter: blur(10px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      font-size: 1.2rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--red), #ea580c);
+      color: #fff;
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .room-pill {
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Cards & Controls */
+    .card {
+      background: rgba(19, 28, 49, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+      margin-bottom: 16px;
+    }
+
+    h1 { font-size: 2rem; font-weight: 900; margin-bottom: 8px; }
+    h2 { font-size: 1.35rem; font-weight: 800; margin-bottom: 12px; }
+    h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 8px; }
+    p.sub { color: var(--muted); font-size: 0.95rem; line-height: 1.45; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 20px;
+      border-radius: 14px;
+      border: none;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+      user-select: none;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    .btn-primary { background: linear-gradient(135deg, var(--primary), #8b5cf6); }
+    .btn-red { background: linear-gradient(135deg, #dc2626, var(--red)); }
+    .btn-green { background: linear-gradient(135deg, #16a34a, var(--green)); }
+    .btn-amber { background: linear-gradient(135deg, var(--accent), #ea580c); }
+    .btn-ghost { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 8px 13px; font-size: 0.86rem; border-radius: 10px; }
+    .btn-block { width: 100%; }
+
+    input, select {
+      width: 100%;
+      padding: 13px 15px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 600;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--red); }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .mt-12 { margin-top: 12px; }
+    .mt-16 { margin-top: 16px; }
+    .mt-20 { margin-top: 20px; }
+
+    /* Error & Toast */
+    #error-banner {
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid var(--red);
+      color: #fecaca;
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.92rem;
+    }
+
+    #toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      border: 1px solid var(--red);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      z-index: 10000;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Lobby */
+    .join-code-big {
+      font-size: 2.6rem;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      color: var(--accent);
+      text-align: center;
+      margin: 6px 0;
+    }
+
+    .qr-wrap {
+      display: flex;
+      background: #fff;
+      padding: 12px;
+      border-radius: 16px;
+      width: fit-content;
+      margin: 12px auto;
+    }
+    .qr-wrap img { width: 170px; height: 170px; display: block; }
+
+    .player-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .chip.host { border-color: var(--accent); color: #fde68a; }
+
+    /* Bomb HUD */
+    .bomb-hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 16px 20px;
+      background: #090e1a;
+      border: 2px solid rgba(239, 68, 68, 0.45);
+      border-radius: 16px;
+      margin-bottom: 16px;
+    }
+
+    .clock-display {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 2.3rem;
+      font-weight: 900;
+      color: #ef4444;
+      letter-spacing: 0.06em;
+      text-shadow: 0 0 14px rgba(239, 68, 68, 0.55);
+    }
+
+    .strikes-box {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      font-size: 1.4rem;
+    }
+
+    .bomb-meta-bar {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+      padding: 10px 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 16px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.95rem;
+      font-weight: 800;
+    }
+
+    .meta-pill {
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: #0f172a;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+
+    /* Module Cards */
+    .module-card {
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 14px;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .module-card.solved {
+      border-color: var(--green);
+      background: rgba(34, 197, 94, 0.1);
+    }
+    .module-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .led {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #475569;
+      box-shadow: inset 0 0 4px rgba(0,0,0,0.6);
+    }
+    .module-card.solved .led {
+      background: var(--green);
+      box-shadow: 0 0 12px var(--green);
+    }
+
+    /* Wires */
+    .wire-list { display: flex; flex-direction: column; gap: 10px; }
+    .wire-btn {
+      width: 100%;
+      height: 36px;
+      border-radius: 999px;
+      border: 2px solid rgba(255,255,255,0.22);
+      font-weight: 800;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      transition: transform 0.1s, opacity 0.15s;
+    }
+    .wire-btn:hover:not(:disabled) { transform: scale(1.01); }
+    .wire-btn.cut { opacity: 0.3; text-decoration: line-through; cursor: not-allowed; }
+    .w-red { background: #dc2626; color: #fff; }
+    .w-blue { background: #2563eb; color: #fff; }
+    .w-yellow { background: #eab308; color: #1c1917; }
+    .w-green { background: #16a34a; color: #fff; }
+    .w-white { background: #f1f5f9; color: #0f172a; }
+
+    /* Big Button */
+    .big-bomb-btn {
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      border: 6px solid rgba(255,255,255,0.25);
+      font-size: 1.25rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: 8px auto;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.5);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+    .big-bomb-btn:active:not(:disabled) { transform: scale(0.94); }
+
+    /* Symbols */
+    .symbol-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    .sym-btn {
+      aspect-ratio: 1 / 1;
+      border-radius: 14px;
+      background: #0f172a;
+      border: 2px solid var(--border);
+      font-size: 2rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .sym-btn.pressed { border-color: var(--green); background: rgba(34, 197, 94, 0.22); }
+
+    /* Keypad */
+    .keypad-screen {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 1.8rem;
+      font-weight: 900;
+      letter-spacing: 0.3em;
+      text-align: center;
+      padding: 10px;
+      background: #090e1a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--cyan);
+      margin-bottom: 10px;
+    }
+    .keypad-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      max-width: 240px;
+      margin: 0 auto;
+    }
+    .kp-btn {
+      padding: 12px;
+      border-radius: 10px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: #fff;
+      font-size: 1.1rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .kp-btn:active { background: var(--primary); }
+
+    /* Expert Manual */
+    .manual-page {
+      background: #f8fafc;
+      color: #0f172a;
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 14px;
+      border-left: 6px solid var(--accent);
+    }
+    .manual-page h3 {
+      color: #0f172a;
+      font-size: 1.1rem;
+      margin-bottom: 8px;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 6px;
+    }
+    .manual-page ul {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.94rem;
+      line-height: 1.4;
+    }
+    .cipher-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+      gap: 6px;
+      margin-top: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-weight: 800;
+      text-align: center;
+    }
+    .cipher-cell {
+      background: #e2e8f0;
+      padding: 6px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+    }
+
+    .role-banner {
+      text-align: center;
+      padding: 12px 16px;
+      border-radius: 14px;
+      font-weight: 800;
+      margin-bottom: 14px;
+    }
+    .role-defuser { background: rgba(239, 68, 68, 0.2); border: 1px solid var(--red); color: #fecaca; }
+    .role-expert { background: rgba(56, 189, 248, 0.18); border: 1px solid var(--cyan); color: #bae6fd; }
+  </style>
+</head>
+<body>
+  <div id="toast" class="hidden"></div>
+
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <span>💣 WireTap</span>
+        <span class="badge">Co-Op</span>
+      </div>
+      <div id="header-room" class="room-pill hidden">
+        <span>ROOM: <strong id="header-code">------</strong></span>
+        <button id="btn-leave-top" class="btn btn-ghost btn-sm" style="padding:4px 10px;">Leave</button>
+      </div>
+    </header>
+
+    <div id="error-banner" class="hidden">
+      <span id="error-text"></span>
+      <button id="btn-close-error" class="btn btn-ghost btn-sm">Dismiss</button>
+    </div>
+
+    <!-- ==================== VIEW: HOME ==================== -->
+    <section id="view-home">
+      <div class="card" style="text-align:center; padding: 30px 24px;">
+        <div style="font-size: 3rem; margin-bottom: 6px;">💣✂️📖</div>
+        <h1>WireTap</h1>
+        <p class="sub" style="max-width: 540px; margin: 0 auto;">
+          One player holds the bomb. Everyone else holds a different piece of the defusal manual.
+          Talk fast, cross-reference clues, and defuse every module before time runs out!
+        </p>
+        <p class="sub mt-12" style="color:#fde68a; font-weight:700;">Requires 3+ players (1 Defuser + 2+ Experts)</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>🎤 Host a Room</h2>
+          <p class="sub">Create a bomb squad lobby and share the QR code with your team.</p>
+          <div class="mt-16">
+            <label for="host-name-input">Your Screen Name</label>
+            <input id="host-name-input" type="text" maxlength="18" placeholder="e.g. Bryan" />
+          </div>
+          <button id="btn-host-game" class="btn btn-red btn-block mt-16">Create Squad Room</button>
+        </div>
+
+        <div class="card">
+          <h2>🎟️ Join a Squad</h2>
+          <p class="sub">Enter the 6-letter room code or scan the host's QR code.</p>
+          <div class="mt-16">
+            <label for="join-code-input">Room Code</label>
+            <input id="join-code-input" type="text" maxlength="6" placeholder="ABCDEF" style="text-transform:uppercase; letter-spacing:0.15em;" />
+          </div>
+          <div class="mt-12">
+            <label for="join-name-input">Your Screen Name</label>
+            <input id="join-name-input" type="text" maxlength="18" placeholder="Your name" />
+          </div>
+          <button id="btn-join-game" class="btn btn-primary btn-block mt-16">Join Squad</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: LOBBY ==================== -->
+    <section id="view-lobby" class="hidden">
+      <div class="card" style="text-align:center;">
+        <p class="sub" style="text-transform:uppercase; font-weight:800; letter-spacing:0.08em;">Join Code</p>
+        <div id="lobby-code" class="join-code-big">------</div>
+        <div class="qr-wrap"><img id="lobby-qr" alt="Scan to join WireTap" /></div>
+        <div class="row" style="justify-content:center; margin-top:8px;">
+          <button id="btn-copy-link" class="btn btn-ghost btn-sm">📋 Copy Join Link</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <h2>Bomb Squad (<span id="lobby-player-count">0</span> / 3+ min)</h2>
+          <span class="sub" id="lobby-min-badge" style="font-weight:700; color:#fca5a5;">Need 3+ players</span>
+        </div>
+        <div id="lobby-players" class="player-chips"></div>
+      </div>
+
+      <div id="host-lobby-controls" class="card hidden">
+        <h2>⚙️ Mission Difficulty</h2>
+        <div class="mt-12">
+          <label for="setting-difficulty">Bomb Complexity &amp; Timer</label>
+          <select id="setting-difficulty">
+            <option value="standard" selected>🟡 Standard — 3 Modules • 3:00 Timer</option>
+            <option value="intense">🟠 Intense — 4 Modules • 3:30 Timer</option>
+            <option value="panic">🔴 Panic Mode — 4 Modules • 2:30 Timer</option>
+          </select>
+        </div>
+        <button id="btn-start-game" class="btn btn-green btn-block mt-20" disabled>💣 Arm Bomb &amp; Start</button>
+      </div>
+
+      <div id="guest-lobby-wait" class="card hidden" style="text-align:center;">
+        <h3>Waiting for the host to arm the bomb...</h3>
+        <p class="sub">Remember: don't show your screen to the Defuser! Communicate out loud only.</p>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: PLAYING ==================== -->
+    <section id="view-play" class="hidden">
+      <!-- Shared Live HUD -->
+      <div class="bomb-hud">
+        <div>
+          <div style="font-size:0.75rem; font-weight:800; color:var(--muted); text-transform:uppercase;">Countdown</div>
+          <div id="hud-clock" class="clock-display">03:00</div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:0.75rem; font-weight:800; color:var(--muted); text-transform:uppercase;">Modules</div>
+          <div id="hud-modules" style="font-size:1.35rem; font-weight:900; color:var(--green);">0 / 3</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:0.75rem; font-weight:800; color:var(--muted); text-transform:uppercase;">Strikes (3 = Boom)</div>
+          <div id="hud-strikes" class="strikes-box">⚪⚪⚪</div>
+        </div>
+      </div>
+
+      <!-- DEFUSER VIEW -->
+      <div id="defuser-panel" class="hidden">
+        <div class="role-banner role-defuser">
+          💣 YOU ARE THE DEFUSER — Describe the bomb out loud! Don't let Experts look at your screen.
+        </div>
+
+        <div class="bomb-meta-bar">
+          <span class="meta-pill">SERIAL: <strong id="bomb-serial" style="color:#fde047;">----</strong></span>
+          <span class="meta-pill">LIGHT: <strong id="bomb-light" style="color:#38bdf8;">----</strong></span>
+        </div>
+
+        <div id="defuser-modules"></div>
+      </div>
+
+      <!-- EXPERT VIEW -->
+      <div id="expert-panel" class="hidden">
+        <div class="role-banner role-expert">
+          📖 YOU ARE AN EXPERT — Defuser is <strong id="expert-defuser-name">---</strong>. You only have PART of the manual!
+        </div>
+        <div id="expert-manual-pages"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: FINISHED ==================== -->
+    <section id="view-finished" class="hidden">
+      <div class="card" style="text-align:center;">
+        <div id="end-emoji" style="font-size:4.5rem;">🎉</div>
+        <h1 id="end-headline">Bomb Defused!</h1>
+        <p id="end-sub" class="sub" style="font-size:1.05rem;"></p>
+
+        <div class="row mt-20" style="justify-content:center;">
+          <button id="btn-play-again" class="btn btn-green hidden">🔄 Play Again (Same Room • New Defuser)</button>
+          <button id="btn-back-home" class="btn btn-ghost">🏠 Back to WireTap Home</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot,
+      collection, query, where, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAdZ5auDDA3El1UReu52GcMv88L7MVjyM4",
+      authDomain: "bwtrivia.firebaseapp.com",
+      projectId: "bwtrivia",
+      storageBucket: "bwtrivia.firebasestorage.app",
+      messagingSenderId: "905208729759",
+      appId: "1:905208729759:web:07633ff00736c3a387d2aa",
+      measurementId: "G-QKW9L9WHMZ"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const MIN_PLAYERS = 3;
+    const MAX_STRIKES = 3;
+    const DIFF_CONFIG = {
+      standard: { moduleCount: 3, seconds: 180 },
+      intense:  { moduleCount: 4, seconds: 210 },
+      panic:    { moduleCount: 4, seconds: 150 }
+    };
+
+    const WIRE_COLORS = ["Red", "Blue", "Yellow", "Green", "White"];
+    const BUTTON_LABELS = ["ABORT", "DETONATE", "HOLD", "PRESS"];
+    const LIGHT_STATES = ["STEADY", "BLINKING", "OFF"];
+    const ALL_SYMBOLS = ["☢️", "⚡", "⚓", "🧲", "👁️", "🔑", "💀", "🧭"];
+    const CIPHER_CHARS = ["A", "B", "C", "D", "E", "F", "G", "H"];
+
+    let currentUser = null;
+    let currentGameCode = null;
+    let currentGame = null;
+    let playersList = [];
+    let unsubGame = null;
+    let unsubPlayers = null;
+    let clockInterval = null;
+    let localKeypadInput = "";
+    let localSymbolProgress = [];
+    let btnHoldTimer = null;
+    let btnTapCount = 0;
+    let btnTapReset = null;
+    let boomTriggered = false;
+
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(t._tid);
+      t._tid = setTimeout(() => t.classList.add("hidden"), 2600);
+    }
+
+    function showError(msg) {
+      $("error-text").textContent = msg;
+      $("error-banner").classList.remove("hidden");
+    }
+    $("btn-close-error").addEventListener("click", () => $("error-banner").classList.add("hidden"));
+
+    function showView(id) {
+      ["view-home", "view-lobby", "view-play", "view-finished"].forEach((v) => {
+        $(v).classList.toggle("hidden", v !== id);
+      });
+      $("header-room").classList.toggle("hidden", id === "view-home");
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function genCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let c = "";
+      for (let i = 0; i < 6; i++) c += chars[Math.floor(Math.random() * chars.length)];
+      return c;
+    }
+
+    async function ensureAuth() {
+      if (auth.currentUser) { currentUser = auth.currentUser; return currentUser; }
+      try {
+        const cred = await signInAnonymously(auth);
+        currentUser = cred.user;
+        return currentUser;
+      } catch (err) {
+        showError(`Firebase Auth error (${err.code || err.message}). Ensure Anonymous Sign-In is enabled.`);
+        throw err;
+      }
+    }
+    onAuthStateChanged(auth, (u) => { if (u) currentUser = u; });
+
+    const urlCode = new URLSearchParams(window.location.search).get("code");
+    if (urlCode) {
+      $("join-code-input").value = urlCode.toUpperCase().slice(0, 6);
+      setTimeout(() => $("join-name-input").focus(), 100);
+    }
+
+    // ==================== PROCEDURAL BOMB GENERATOR ====================
+    function generateBomb(moduleCount) {
+      // Serial: 2 letters from A-H + 2 digits (e.g. "B7E4")
+      const l1 = CIPHER_CHARS[Math.floor(Math.random() * CIPHER_CHARS.length)];
+      const l2 = CIPHER_CHARS[Math.floor(Math.random() * CIPHER_CHARS.length)];
+      const d1 = Math.floor(Math.random() * 10);
+      const d2 = Math.floor(Math.random() * 10);
+      const serial = `${l1}${d1}${l2}${d2}`;
+      const serialOdd = (d2 % 2) === 1;
+      const light = LIGHT_STATES[Math.floor(Math.random() * LIGHT_STATES.length)];
+
+      // 1. WIRES MODULE
+      const wires = Array.from({ length: 5 }, () => WIRE_COLORS[Math.floor(Math.random() * WIRE_COLORS.length)]);
+      const redCount = wires.filter((w) => w === "Red").length;
+      const blueCount = wires.filter((w) => w === "Blue").length;
+      let correctWireIndex = 0;
+      if (redCount >= 2 && serialOdd) correctWireIndex = wires.lastIndexOf("Red");
+      else if (wires[4] === "White" && blueCount === 0) correctWireIndex = 0;
+      else if (blueCount === 1) correctWireIndex = wires.indexOf("Blue");
+      else if (wires.includes("Yellow")) correctWireIndex = wires.indexOf("Yellow");
+      else correctWireIndex = 3; // 4th wire
+
+      const wiresModule = {
+        type: "wires",
+        title: "✂️ Wire Array",
+        solved: false,
+        wires,
+        cutIndices: [],
+        correctIndex: correctWireIndex
+      };
+
+      // 2. BIG BUTTON MODULE
+      const btnColor = WIRE_COLORS[Math.floor(Math.random() * 4)]; // Red, Blue, Yellow, Green
+      const btnLabel = BUTTON_LABELS[Math.floor(Math.random() * BUTTON_LABELS.length)];
+      let requiredAction = "TAP"; // TAP | DOUBLE | HOLD
+      if (btnLabel === "ABORT" && btnColor === "Red") requiredAction = "HOLD";
+      else if (light === "BLINKING" && (btnLabel === "DETONATE" || btnColor === "Yellow")) requiredAction = "DOUBLE";
+      else if (btnLabel === "HOLD" || light === "OFF") requiredAction = "HOLD";
+      else if (btnColor === "Blue") requiredAction = "DOUBLE";
+      else requiredAction = "TAP";
+
+      const buttonModule = {
+        type: "button",
+        title: "🔴 The Big Button",
+        solved: false,
+        color: btnColor,
+        label: btnLabel,
+        requiredAction
+      };
+
+      // 3. SYMBOL SEQUENCE MODULE
+      const masterOrder = shuffle(ALL_SYMBOLS);
+      const picked4 = shuffle(masterOrder.slice(0, 4));
+      const correctSeq = [...picked4].sort((a, b) => masterOrder.indexOf(a) - masterOrder.indexOf(b));
+
+      const symbolModule = {
+        type: "symbols",
+        title: "🔣 Symbol Pad",
+        solved: false,
+        symbols: picked4,
+        correctSeq,
+        masterOrder
+      };
+
+      // 4. OVERRIDE KEYPAD MODULE
+      const cipher = {};
+      CIPHER_CHARS.forEach((ch) => { cipher[ch] = Math.floor(Math.random() * 10); });
+      const codeDigits = `${cipher[l1]}${d1}${cipher[l2]}${d2}`;
+
+      const keypadModule = {
+        type: "keypad",
+        title: "🔢 Override Keypad",
+        solved: false,
+        correctCode: codeDigits,
+        cipher
+      };
+
+      const allMods = [wiresModule, buttonModule, symbolModule, keypadModule];
+      const modules = allMods.slice(0, moduleCount);
+
+      return { serial, light, modules };
+    }
+
+    // ==================== ROOM CREATE / JOIN ====================
+    $("btn-host-game").addEventListener("click", async () => {
+      const name = $("host-name-input").value.trim();
+      if (!name) { showToast("Enter your screen name first."); return; }
+      $("btn-host-game").disabled = true;
+      try {
+        const user = await ensureAuth();
+        const code = genCode();
+        await setDoc(doc(db, "games", code), {
+          gameType: "wiretap",
+          code,
+          hostId: user.uid,
+          status: "lobby",
+          difficulty: "standard",
+          defuserUid: "",
+          lastDefuserIdx: -1,
+          expertAssignments: {},
+          bomb: null,
+          strikes: 0,
+          endsAt: 0,
+          outcome: "",
+          timeRemainingSec: 0,
+          createdAt: serverTimestamp()
+        });
+        await setDoc(doc(db, "players", `${code}_${user.uid}`), {
+          gameCode: code,
+          uid: user.uid,
+          name,
+          joinedAt: Date.now()
+        });
+        enterRoom(code);
+      } catch (err) {
+        showError(`Could not create room: ${err.message}`);
+      } finally {
+        $("btn-host-game").disabled = false;
+      }
+    });
+
+    $("btn-join-game").addEventListener("click", async () => {
+      const code = $("join-code-input").value.trim().toUpperCase();
+      const name = $("join-name-input").value.trim();
+      if (code.length < 4) { showToast("Enter a valid room code."); return; }
+      if (!name) { showToast("Enter your screen name."); return; }
+      $("btn-join-game").disabled = true;
+      try {
+        const user = await ensureAuth();
+        const snap = await getDoc(doc(db, "games", code));
+        if (!snap.exists() || snap.data().gameType !== "wiretap") {
+          showToast("WireTap room not found.");
+          return;
+        }
+        const pRef = doc(db, "players", `${code}_${user.uid}`);
+        const existing = await getDoc(pRef);
+        if (!existing.exists()) {
+          await setDoc(pRef, { gameCode: code, uid: user.uid, name, joinedAt: Date.now() });
+        } else {
+          await updateDoc(pRef, { name });
+        }
+        enterRoom(code);
+      } catch (err) {
+        showError(`Could not join room: ${err.message}`);
+      } finally {
+        $("btn-join-game").disabled = false;
+      }
+    });
+
+    function enterRoom(code) {
+      cleanup();
+      currentGameCode = code;
+      $("header-code").textContent = code;
+
+      unsubGame = onSnapshot(doc(db, "games", code), (snap) => {
+        if (!snap.exists()) { leaveRoom(); return; }
+        currentGame = snap.data();
+        renderState();
+      }, (err) => showError(`Sync error: ${err.message}`));
+
+      const pq = query(collection(db, "players"), where("gameCode", "==", code));
+      unsubPlayers = onSnapshot(pq, (snap) => {
+        playersList = snap.docs.map((d) => d.data()).sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
+        renderState();
+      });
+    }
+
+    function cleanup() {
+      if (unsubGame) { unsubGame(); unsubGame = null; }
+      if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
+      clearInterval(clockInterval);
+      clockInterval = null;
+    }
+
+    function leaveRoom() {
+      cleanup();
+      currentGameCode = null;
+      currentGame = null;
+      playersList = [];
+      localKeypadInput = "";
+      localSymbolProgress = [];
+      boomTriggered = false;
+      showView("view-home");
+    }
+
+    $("btn-leave-top").addEventListener("click", leaveRoom);
+    $("btn-back-home").addEventListener("click", leaveRoom);
+
+    $("btn-copy-link").addEventListener("click", async () => {
+      const url = `${window.location.origin}${window.location.pathname}?code=${currentGameCode}`;
+      try { await navigator.clipboard.writeText(url); showToast("Join link copied!"); }
+      catch { showToast(`Room code: ${currentGameCode}`); }
+    });
+
+    $("setting-difficulty").addEventListener("change", () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      updateDoc(doc(db, "games", currentGameCode), { difficulty: $("setting-difficulty").value });
+    });
+
+    // ==================== START MISSION (HOST) ====================
+    $("btn-start-game").addEventListener("click", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      if (playersList.length < MIN_PLAYERS) {
+        showToast(`Need at least ${MIN_PLAYERS} players (1 Defuser + 2 Experts)!`);
+        return;
+      }
+
+      $("btn-start-game").disabled = true;
+      try {
+        const diff = $("setting-difficulty").value || "standard";
+        const cfg = DIFF_CONFIG[diff] || DIFF_CONFIG.standard;
+        const bomb = generateBomb(cfg.moduleCount);
+
+        // Rotate Defuser each game in the same room
+        const nextIdx = ((currentGame.lastDefuserIdx ?? -1) + 1) % playersList.length;
+        const defuserUid = playersList[nextIdx].uid;
+        const experts = shuffle(playersList.filter((p) => p.uid !== defuserUid).map((p) => p.uid));
+
+        // Split modules across Experts round-robin so every expert gets a unique piece of the manual
+        const expertAssignments = {};
+        experts.forEach((uid) => { expertAssignments[uid] = []; });
+        bomb.modules.forEach((mod, i) => {
+          const targetExpert = experts[i % experts.length];
+          expertAssignments[targetExpert].push(mod.type);
+        });
+        // If there are more experts than modules, give remaining experts a shared copy of a module
+        experts.forEach((uid, idx) => {
+          if (expertAssignments[uid].length === 0) {
+            expertAssignments[uid].push(bomb.modules[idx % bomb.modules.length].type);
+          }
+        });
+
+        await updateDoc(doc(db, "games", currentGameCode), {
+          status: "playing",
+          difficulty: diff,
+          defuserUid,
+          lastDefuserIdx: nextIdx,
+          expertAssignments,
+          bomb,
+          strikes: 0,
+          endsAt: Date.now() + cfg.seconds * 1000,
+          outcome: "",
+          timeRemainingSec: cfg.seconds
+        });
+      } catch (err) {
+        showError(`Could not start mission: ${err.message}`);
+      } finally {
+        $("btn-start-game").disabled = false;
+      }
+    });
+
+    // ==================== DEFUSER ACTIONS ====================
+    async function recordStrike(reason) {
+      if (!currentGame || currentGame.status !== "playing") return;
+      const newStrikes = (currentGame.strikes || 0) + 1;
+      showToast(`💥 STRIKE ${newStrikes}/${MAX_STRIKES}! ${reason}`);
+
+      if (newStrikes >= MAX_STRIKES) {
+        await updateDoc(doc(db, "games", currentGameCode), {
+          strikes: newStrikes,
+          status: "finished",
+          outcome: "exploded_strikes"
+        });
+      } else {
+        await updateDoc(doc(db, "games", currentGameCode), { strikes: newStrikes });
+      }
+    }
+
+    async function solveModule(modIndex, extraPatch = {}) {
+      if (!currentGame || currentGame.status !== "playing") return;
+      const mods = JSON.parse(JSON.stringify(currentGame.bomb.modules));
+      mods[modIndex] = { ...mods[modIndex], ...extraPatch, solved: true };
+
+      const allSolved = mods.every((m) => m.solved);
+      const timeLeftSec = Math.max(0, Math.ceil((currentGame.endsAt - Date.now()) / 1000));
+
+      if (allSolved) {
+        await updateDoc(doc(db, "games", currentGameCode), {
+          "bomb.modules": mods,
+          status: "finished",
+          outcome: "defused",
+          timeRemainingSec: timeLeftSec
+        });
+      } else {
+        showToast(`✅ ${mods[modIndex].title} Defused!`);
+        await updateDoc(doc(db, "games", currentGameCode), {
+          "bomb.modules": mods
+        });
+      }
+    }
+
+    // Play Again (Same Room, Host)
+    $("btn-play-again").addEventListener("click", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "lobby",
+        bomb: null,
+        strikes: 0,
+        outcome: ""
+      });
+    });
+
+    // ==================== RENDER STATE ====================
+    function renderState() {
+      if (!currentGame) return;
+      const isHost = currentGame.hostId === currentUser?.uid;
+      const playerMap = Object.fromEntries(playersList.map((p) => [p.uid, p]));
+
+      // ---- LOBBY ----
+      if (currentGame.status === "lobby") {
+        clearInterval(clockInterval);
+        boomTriggered = false;
+        localKeypadInput = "";
+        localSymbolProgress = [];
+        showView("view-lobby");
+
+        $("lobby-code").textContent = currentGame.code;
+        const joinUrl = `${window.location.origin}${window.location.pathname}?code=${currentGame.code}`;
+        const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(joinUrl)}`;
+        if ($("lobby-qr").src !== qrSrc) $("lobby-qr").src = qrSrc;
+
+        $("lobby-player-count").textContent = playersList.length;
+        const ready = playersList.length >= MIN_PLAYERS;
+        $("lobby-min-badge").textContent = ready
+          ? "✅ Squad Ready!"
+          : `Need ${MIN_PLAYERS - playersList.length} more player${MIN_PLAYERS - playersList.length > 1 ? "s" : ""}`;
+        $("lobby-min-badge").style.color = ready ? "#4ade80" : "#fca5a5";
+
+        $("lobby-players").innerHTML = playersList.map((p) => `
+          <span class="chip ${p.uid === currentGame.hostId ? "host" : ""}">
+            ${p.uid === currentGame.hostId ? "👑" : "🎧"} ${escapeHtml(p.name)}
+          </span>
+        `).join("");
+
+        $("host-lobby-controls").classList.toggle("hidden", !isHost);
+        $("guest-lobby-wait").classList.toggle("hidden", isHost);
+        if (isHost) {
+          $("setting-difficulty").value = currentGame.difficulty || "standard";
+          $("btn-start-game").disabled = !ready;
+        }
+        return;
+      }
+
+      // ---- PLAYING ----
+      if (currentGame.status === "playing") {
+        showView("view-play");
+        const bomb = currentGame.bomb;
+        if (!bomb) return;
+
+        const solvedCount = bomb.modules.filter((m) => m.solved).length;
+        $("hud-modules").textContent = `${solvedCount} / ${bomb.modules.length}`;
+        const st = currentGame.strikes || 0;
+        $("hud-strikes").textContent = "❌".repeat(st) + "⚪".repeat(Math.max(0, MAX_STRIKES - st));
+
+        startBombClock(isHost);
+
+        const isDefuser = currentGame.defuserUid === currentUser?.uid;
+        $("defuser-panel").classList.toggle("hidden", !isDefuser);
+        $("expert-panel").classList.toggle("hidden", isDefuser);
+
+        if (isDefuser) {
+          $("bomb-serial").textContent = bomb.serial;
+          $("bomb-light").textContent = bomb.light;
+          renderDefuserModules(bomb.modules);
+        } else {
+          const defuserName = playerMap[currentGame.defuserUid]?.name || "Defuser";
+          $("expert-defuser-name").textContent = defuserName;
+          const myAssigned = (currentGame.expertAssignments || {})[currentUser?.uid] || bomb.modules.map((m) => m.type);
+          renderExpertManual(bomb, myAssigned);
+        }
+        return;
+      }
+
+      // ---- FINISHED ----
+      if (currentGame.status === "finished") {
+        clearInterval(clockInterval);
+        showView("view-finished");
+        const won = currentGame.outcome === "defused";
+        $("end-emoji").textContent = won ? "🎉✂️" : "💥☠️";
+        $("end-headline").textContent = won ? "BOMB DEFUSED!" : "KABOOM!";
+
+        if (won) {
+          const secs = currentGame.timeRemainingSec || 0;
+          const mm = String(Math.floor(secs / 60)).padStart(2, "0");
+          const ss = String(secs % 60).padStart(2, "0");
+          $("end-sub").textContent = `Squad survived with ${mm}:${ss} left on the clock and ${currentGame.strikes || 0} strike(s)!`;
+        } else if (currentGame.outcome === "exploded_strikes") {
+          $("end-sub").textContent = "Too many strikes! The bomb detonated.";
+        } else {
+          $("end-sub").textContent = "Time ran out! The bomb detonated.";
+        }
+
+        $("btn-play-again").classList.toggle("hidden", !isHost);
+      }
+    }
+
+    function startBombClock(isHost) {
+      clearInterval(clockInterval);
+      function tick() {
+        if (!currentGame || currentGame.status !== "playing") {
+          clearInterval(clockInterval);
+          return;
+        }
+        const leftMs = Math.max(0, (currentGame.endsAt || 0) - Date.now());
+        const totalSecs = Math.ceil(leftMs / 1000);
+        const mm = String(Math.floor(totalSecs / 60)).padStart(2, "0");
+        const ss = String(totalSecs % 60).padStart(2, "0");
+        $("hud-clock").textContent = `${mm}:${ss}`;
+
+        if (leftMs <= 0 && isHost && !boomTriggered) {
+          boomTriggered = true;
+          clearInterval(clockInterval);
+          updateDoc(doc(db, "games", currentGameCode), {
+            status: "finished",
+            outcome: "exploded_time"
+          });
+        }
+      }
+      tick();
+      clockInterval = setInterval(tick, 250);
+    }
+
+    // ==================== DEFUSER MODULES UI ====================
+    function renderDefuserModules(modules) {
+      const wrap = $("defuser-modules");
+      wrap.innerHTML = modules.map((mod, idx) => {
+        let body = "";
+
+        if (mod.type === "wires") {
+          body = `<div class="wire-list">` + mod.wires.map((color, wi) => {
+            const isCut = (mod.cutIndices || []).includes(wi);
+            return `
+              <button type="button" class="wire-btn w-${color.toLowerCase()} ${isCut ? "cut" : ""}"
+                data-wire-mod="${idx}" data-wire-idx="${wi}" ${mod.solved || isCut ? "disabled" : ""}>
+                <span>Wire #${wi + 1} (${color})</span>
+                <span>${isCut ? "✂️ CUT" : "✂️ Cut"}</span>
+              </button>
+            `;
+          }).join("") + `</div>`;
+        }
+
+        if (mod.type === "button") {
+          body = `
+            <p class="sub" style="text-align:center; margin-bottom:8px;">Tap Once, Double-Tap, or Hold 2 Seconds</p>
+            <button type="button" class="big-bomb-btn w-${mod.color.toLowerCase()}" id="big-btn-${idx}"
+              data-bigbtn-mod="${idx}" ${mod.solved ? "disabled" : ""}>
+              <span>${mod.label}</span>
+              <span id="big-btn-hint-${idx}" style="font-size:0.75rem; opacity:0.85; margin-top:4px;">${mod.solved ? "DISARMED" : mod.color.toUpperCase()}</span>
+            </button>
+          `;
+        }
+
+        if (mod.type === "symbols") {
+          body = `
+            <p class="sub" style="margin-bottom:10px;">Tap all 4 symbols in the exact manual order:</p>
+            <div class="symbol-grid">
+              ${mod.symbols.map((sym) => {
+                const pressed = mod.solved || localSymbolProgress.includes(sym);
+                return `<button type="button" class="sym-btn ${pressed ? "pressed" : ""}" data-sym-mod="${idx}" data-sym="${sym}" ${mod.solved || pressed ? "disabled" : ""}>${sym}</button>`;
+              }).join("")}
+            </div>
+          `;
+        }
+
+        if (mod.type === "keypad") {
+          const disp = mod.solved ? mod.correctCode : localKeypadInput.padEnd(4, "_");
+          body = `
+            <div class="keypad-screen">${disp}</div>
+            <div class="keypad-grid">
+              ${[1,2,3,4,5,6,7,8,9,"CLR",0,"OK"].map((k) => `
+                <button type="button" class="kp-btn" data-kp-mod="${idx}" data-kp-key="${k}" ${mod.solved ? "disabled" : ""}>${k}</button>
+              `).join("")}
+            </div>
+          `;
+        }
+
+        return `
+          <div class="module-card ${mod.solved ? "solved" : ""}">
+            <div class="module-head">
+              <h3>${mod.title}</h3>
+              <div class="led"></div>
+            </div>
+            ${body}
+          </div>
+        `;
+      }).join("");
+
+      bindDefuserInteractions(modules);
+    }
+
+    function bindDefuserInteractions(modules) {
+      // Wires
+      document.querySelectorAll("[data-wire-mod]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const mi = Number(btn.dataset.wireMod);
+          const wi = Number(btn.dataset.wireIdx);
+          const mod = modules[mi];
+          if (mod.solved) return;
+          if (wi === mod.correctIndex) {
+            await solveModule(mi, { cutIndices: [...(mod.cutIndices || []), wi] });
+          } else {
+            const mods = JSON.parse(JSON.stringify(currentGame.bomb.modules));
+            mods[mi].cutIndices = [...(mods[mi].cutIndices || []), wi];
+            await updateDoc(doc(db, "games", currentGameCode), { "bomb.modules": mods });
+            await recordStrike("Wrong wire!");
+          }
+        });
+      });
+
+      // Big Button (supports Tap, Double-Tap, Hold 1.8s)
+      document.querySelectorAll("[data-bigbtn-mod]").forEach((btn) => {
+        const mi = Number(btn.dataset.bigbtnMod);
+        const mod = modules[mi];
+        if (mod.solved) return;
+        let heldLongEnough = false;
+
+        const onDown = (e) => {
+          e.preventDefault();
+          heldLongEnough = false;
+          clearTimeout(btnHoldTimer);
+          const hint = $(`big-btn-hint-${mi}`);
+          if (hint) hint.textContent = "HOLDING...";
+          btnHoldTimer = setTimeout(async () => {
+            heldLongEnough = true;
+            if (mod.requiredAction === "HOLD") {
+              await solveModule(mi);
+            } else {
+              await recordStrike("You shouldn't have held the button!");
+            }
+          }, 1600);
+        };
+
+        const onUp = () => {
+          clearTimeout(btnHoldTimer);
+          const hint = $(`big-btn-hint-${mi}`);
+          if (hint && !mod.solved) hint.textContent = mod.color.toUpperCase();
+          if (heldLongEnough) return;
+
+          btnTapCount++;
+          clearTimeout(btnTapReset);
+          btnTapReset = setTimeout(async () => {
+            const taps = btnTapCount;
+            btnTapCount = 0;
+            if (taps === 1 && mod.requiredAction === "TAP") {
+              await solveModule(mi);
+            } else if (taps >= 2 && mod.requiredAction === "DOUBLE") {
+              await solveModule(mi);
+            } else {
+              await recordStrike(taps >= 2 ? "Wrong action (Double-Tap)!" : "Wrong action (Single Tap)!");
+            }
+          }, 420);
+        };
+
+        btn.addEventListener("mousedown", onDown);
+        btn.addEventListener("mouseup", onUp);
+        btn.addEventListener("touchstart", onDown, { passive: false });
+        btn.addEventListener("touchend", onUp);
+      });
+
+      // Symbols
+      document.querySelectorAll("[data-sym-mod]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const mi = Number(btn.dataset.symMod);
+          const sym = btn.dataset.sym;
+          const mod = modules[mi];
+          if (mod.solved) return;
+
+          const expected = mod.correctSeq[localSymbolProgress.length];
+          if (sym === expected) {
+            localSymbolProgress.push(sym);
+            if (localSymbolProgress.length === mod.correctSeq.length) {
+              localSymbolProgress = [];
+              await solveModule(mi);
+            } else {
+              renderDefuserModules(currentGame.bomb.modules);
+            }
+          } else {
+            localSymbolProgress = [];
+            renderDefuserModules(currentGame.bomb.modules);
+            await recordStrike("Wrong symbol order!");
+          }
+        });
+      });
+
+      // Keypad
+      document.querySelectorAll("[data-kp-mod]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const mi = Number(btn.dataset.kpMod);
+          const key = btn.dataset.kpKey;
+          const mod = modules[mi];
+          if (mod.solved) return;
+
+          if (key === "CLR") {
+            localKeypadInput = "";
+          } else if (key === "OK") {
+            if (localKeypadInput === mod.correctCode) {
+              localKeypadInput = "";
+              await solveModule(mi);
+              return;
+            } else {
+              localKeypadInput = "";
+              renderDefuserModules(currentGame.bomb.modules);
+              await recordStrike("Wrong keypad code!");
+              return;
+            }
+          } else if (localKeypadInput.length < 4) {
+            localKeypadInput += key;
+          }
+          renderDefuserModules(currentGame.bomb.modules);
+        });
+      });
+    }
+
+    // ==================== EXPERT MANUAL UI ====================
+    function renderExpertManual(bomb, assignedTypes) {
+      const container = $("expert-manual-pages");
+      const pages = [];
+
+      if (assignedTypes.includes("wires")) {
+        pages.push(`
+          <div class="manual-page">
+            <h3>✂️ Wire Array Manual (5 Wires)</h3>
+            <ul>
+              <li><strong>Rule 1:</strong> If there are <strong>2 or more Red wires</strong> AND the last digit of the Serial Code is <strong>ODD</strong>, cut the <strong>last Red wire</strong>.</li>
+              <li><strong>Rule 2:</strong> Otherwise, if the <strong>5th wire is White</strong> AND there are <strong>no Blue wires</strong>, cut the <strong>1st wire</strong>.</li>
+              <li><strong>Rule 3:</strong> Otherwise, if there is <strong>exactly 1 Blue wire</strong>, cut that <strong>Blue wire</strong>.</li>
+              <li><strong>Rule 4:</strong> Otherwise, if there is any <strong>Yellow wire</strong>, cut the <strong>first Yellow wire</strong>.</li>
+              <li><strong>Rule 5:</strong> Otherwise, cut the <strong>4th wire</strong>.</li>
+            </ul>
+          </div>
+        `);
+      }
+
+      if (assignedTypes.includes("button")) {
+        pages.push(`
+          <div class="manual-page">
+            <h3>🔴 The Big Button Manual</h3>
+            <ul>
+              <li><strong>Rule 1:</strong> If the button is <strong>Red</strong> and says <strong>ABORT</strong> → <strong>HOLD for 2 seconds</strong>.</li>
+              <li><strong>Rule 2:</strong> Otherwise, if the Indicator Light is <strong>BLINKING</strong> AND the button is <strong>Yellow</strong> or says <strong>DETONATE</strong> → <strong>DOUBLE-TAP</strong>.</li>
+              <li><strong>Rule 3:</strong> Otherwise, if the button says <strong>HOLD</strong> OR the Indicator Light is <strong>OFF</strong> → <strong>HOLD for 2 seconds</strong>.</li>
+              <li><strong>Rule 4:</strong> Otherwise, if the button is <strong>Blue</strong> → <strong>DOUBLE-TAP</strong>.</li>
+              <li><strong>Rule 5:</strong> Otherwise → <strong>TAP ONCE</strong>.</li>
+            </ul>
+          </div>
+        `);
+      }
+
+      if (assignedTypes.includes("symbols")) {
+        const symMod = bomb.modules.find((m) => m.type === "symbols");
+        if (symMod) {
+          pages.push(`
+            <div class="manual-page">
+              <h3>🔣 Symbol Pad Manual</h3>
+              <p style="font-size:0.92rem; margin-bottom:8px;">Tell the Defuser to press their 4 symbols in the order they appear from <strong>left to right</strong> below:</p>
+              <div style="font-size:1.7rem; letter-spacing:0.25em; text-align:center; background:#e2e8f0; padding:12px; border-radius:10px;">
+                ${symMod.masterOrder.join(" ")}
+              </div>
+            </div>
+          `);
+        }
+      }
+
+      if (assignedTypes.includes("keypad")) {
+        const kpMod = bomb.modules.find((m) => m.type === "keypad");
+        if (kpMod) {
+          pages.push(`
+            <div class="manual-page">
+              <h3>🔢 Override Keypad Cipher</h3>
+              <p style="font-size:0.92rem;">Convert the 4-character <strong>Serial Code</strong> into 4 digits. Keep numbers as-is, and replace letters using this table:</p>
+              <div class="cipher-grid">
+                ${Object.entries(kpMod.cipher).map(([ch, num]) => `<div class="cipher-cell">${ch} = ${num}</div>`).join("")}
+              </div>
+            </div>
+          `);
+        }
+      }
+
+      container.innerHTML = pages.join("");
+    }
+
+    ensureAuth().catch(() => {});
+  </script>
+
+  <script src="games-menu.js"></script>
+</body>
+</html>
