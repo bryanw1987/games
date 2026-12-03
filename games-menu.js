@@ -139,7 +139,14 @@ window.PARTY_GAMES = [
     icon: "🚢",
     players: "1–2 Players",
     desc: "Classic Battleship! Deploy your fleet, hunt enemy ships 1v1 or solo vs. Admiral Bot."
-  }
+  },
+  {
+  name: "FlipMatch",
+  file: "flipmatch.html",
+  icon: "🧠",
+  players: "1–6 Players",
+  desc: "Live multiplayer memory matching! Flip tiles to find pairs and earn bonus turns."
+}
 ];
 
 (function initGamesMenu() {
