@@ -125,6 +125,13 @@ window.PARTY_GAMES = [
     icon: "♠️",
     players: "2–8 Players",
     desc: "Drop-in poker tables with $100,000 chip stacks! Join or leave any open table anytime."
+  },
+  {
+    name: "BingoBash",
+    file: "bingobash.html",
+    icon: "🎱",
+    players: "2–20 Players",
+    desc: "Live multiplayer Bingo with auto-caller, 4 win patterns, voice announcements & verified cards."
   }
 ];
 
