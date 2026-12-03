@@ -1,4 +1,4 @@
-// games-menu.js — Shared game list + floating Home/Active/Games bar + Host Join Approval + Live Heartbeat + Auto-Join
+// games-menu.js — Shared game list + floating Home/Active/Games bar + Host Join Approval + Live Heartbeat + Auto-Join + Leave Cleanup
 window.PARTY_GAMES = [
   {
     name: "TriviaPulse",
@@ -61,7 +61,7 @@ window.PARTY_GAMES = [
     file: "appleclash.html",
     icon: "🍏",
     players: "3+ Players",
-    desc: "Match hilarious Red Cards to the Judge's Green Prompt — 350 built-in cards."
+    desc: "Match hilarious Red Cards to the Judge's Green Prompt — 650 built-in cards."
   },
   {
     name: "Liar's Bluff",
@@ -315,7 +315,7 @@ window.PARTY_GAMES = [
     };
   }
 
-  // 3. Global Host Approval Listener + Live Room Heartbeat
+  // 3. Global Host Approval Listener + Live Room Heartbeat + Leave Cleanup
   const reqStack = document.createElement("div");
   reqStack.id = "gm-req-stack";
   document.body.appendChild(reqStack);
@@ -346,6 +346,7 @@ window.PARTY_GAMES = [
       let hbInterval = null;
       let activeUser = null;
       let lastHeartbeatedId = null;
+      let lastJoinedRoomCode = null;
 
       const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -371,6 +372,50 @@ window.PARTY_GAMES = [
         try {
           await fsMod.updateDoc(fsMod.doc(db, "games", oldId), { hostHeartbeat: -1 });
         } catch {}
+      }
+
+      // Remove player from Firestore when they explicitly click Leave
+      async function removePlayerFromRoom(code) {
+        if (!code || !activeUser || currentFile === "holdem.html") return;
+        if (lastJoinedRoomCode === code) lastJoinedRoomCode = null;
+
+        // 1. Delete player doc from `players` collection
+        try {
+          await fsMod.deleteDoc(fsMod.doc(db, "players", `${code}_${activeUser.uid}`));
+        } catch {}
+
+        // 2. If this game uses a `seats` array (e.g. Euchre) and is in lobby, free their seat
+        try {
+          const gRef = fsMod.doc(db, "games", code);
+          const snap = await fsMod.getDoc(gRef);
+          if (snap.exists()) {
+            const g = snap.data();
+            if (g.status === "lobby" && Array.isArray(g.seats)) {
+              const idx = g.seats.findIndex((s) => s && s.uid === activeUser.uid);
+              if (idx !== -1) {
+                const updated = [...g.seats];
+                updated[idx] = null;
+                await fsMod.updateDoc(gRef, { seats: updated });
+              }
+            }
+          }
+        } catch {}
+
+        // 3. If they were the host, clear heartbeat immediately
+        if (lastHeartbeatedId === code) {
+          await clearLastHeartbeat();
+        }
+      }
+
+      // Capture-phase listener so we grab the room code BEFORE the game's Leave handler clears the DOM
+      if (currentFile !== "index.html" && currentFile !== "activegames.html" && currentFile !== "holdem.html") {
+        document.addEventListener("click", (e) => {
+          const leaveBtn = e.target.closest("#btn-leave-top, #btn-back-home, #btn-finished-home, [data-leave-room]");
+          if (leaveBtn) {
+            const code = detectActiveRoomCode() || lastJoinedRoomCode;
+            if (code) removePlayerFromRoom(code);
+          }
+        }, true);
       }
 
       async function sendHeartbeat() {
@@ -400,6 +445,8 @@ window.PARTY_GAMES = [
           await clearLastHeartbeat();
           return;
         }
+
+        lastJoinedRoomCode = code;
 
         try {
           const ref = fsMod.doc(db, "games", code);
@@ -498,13 +545,11 @@ window.PARTY_GAMES = [
     const name = (params.get("name") || "").trim();
     const tableId = (params.get("table") || "").trim();
 
-    // Remove autojoin from URL immediately so refreshing or leaving won't re-trigger it
     const cleanUrl = code
       ? `${window.location.pathname}?code=${encodeURIComponent(code)}`
       : window.location.pathname;
     try { window.history.replaceState({}, "", cleanUrl); } catch {}
 
-    // Hold'em drop-in table auto-sit
     if (currentFile === "holdem.html") {
       const nameIn = document.querySelector("#player-name-input");
       if (nameIn && name) {
@@ -526,7 +571,6 @@ window.PARTY_GAMES = [
       return;
     }
 
-    // Standard room-code games
     setTimeout(() => {
       const codeIn = document.querySelector("#join-code-input, #join-code");
       const nameIn = document.querySelector("#join-name-input, #join-name");
