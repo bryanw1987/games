@@ -36,7 +36,6 @@
     .hidden { display: none !important; }
     .container { width: 100%; max-width: 900px; margin: 0 auto; }
 
-    /* Topbar */
     .topbar {
       display: flex;
       justify-content: space-between;
@@ -131,14 +130,11 @@
     }
 
     .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-    .mt-12 { margin-top: 12px; }
 
-    /* Filter Pills */
     .filter-tabs {
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
-      margin-bottom: 14px;
     }
     .tab-btn {
       padding: 7px 14px;
@@ -156,7 +152,6 @@
       color: #fff;
     }
 
-    /* Active Game Row */
     .room-card {
       display: flex;
       justify-content: space-between;
@@ -213,7 +208,6 @@
     }
     .status-pill.open { background: rgba(34, 197, 94, 0.22); color: #86efac; }
     .status-pill.playing { background: rgba(56, 189, 248, 0.2); color: #bae6fd; }
-    .status-pill.waiting { background: rgba(250, 204, 21, 0.2); color: #fde68a; }
 
     #toast {
       position: fixed;
@@ -258,12 +252,11 @@
 
     <div id="error-banner" class="hidden"></div>
 
-    <!-- Header & Player Name -->
     <div class="card">
       <div class="row" style="justify-content:space-between; align-items:flex-end;">
         <div style="flex:1; min-width:230px;">
           <h1>Live Rooms &amp; Tables</h1>
-          <p class="sub">See who is hosting right now. Tap <strong>Request to Join</strong> on any open lobby—the host gets an instant popup to allow you in.</p>
+          <p class="sub">Only rooms with an active host right now are shown. Tap <strong>Request to Join</strong> on any open lobby—the host gets an instant popup to allow you in.</p>
         </div>
         <div style="min-width:210px; flex:0.65;">
           <label for="guest-name-input">Your Screen Name</label>
@@ -272,11 +265,10 @@
       </div>
     </div>
 
-    <!-- Live Games List -->
     <div class="card">
       <div class="row" style="justify-content:space-between; margin-bottom:10px;">
         <h2>Live Rooms (<span id="rooms-count">0</span>)</h2>
-        <div class="filter-tabs" style="margin-bottom:0;">
+        <div class="filter-tabs">
           <button type="button" class="tab-btn active" data-filter="all">All Live</button>
           <button type="button" class="tab-btn" data-filter="open">🟢 Open to Join</button>
           <button type="button" class="tab-btn" data-filter="playing">🎮 In Progress</button>
@@ -289,8 +281,7 @@
     </div>
   </div>
 
-  <!-- Load shared PARTY_GAMES list + Host Approval listener -->
-  <script src="games-menu.js?v=3"></script>
+  <script src="games-menu.js?v=4"></script>
 
   <script type="module">
     import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -314,9 +305,9 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    const FRESH_MS = 2 * 60 * 60 * 1000; // Show games active within the last 2 hours
+    const HEARTBEAT_TIMEOUT_MS = 65 * 1000; // Hide room if host hasn't pinged in 65s
+    const NEW_ROOM_GRACE_MS = 45 * 1000;    // Grace period before first heartbeat arrives
 
-    // Explicit gameType -> file/name mapping (plus fuzzy fallback against window.PARTY_GAMES)
     const TYPE_MAP = {
       trivia:            { name: "TriviaPulse",       file: "triviapulse.html",     icon: "⚡" },
       sketch_bluff:      { name: "SketchBluff",       file: "draw_and_bluff.html",  icon: "🎨" },
@@ -342,14 +333,13 @@
 
     let currentUser = null;
     let activeFilter = "all";
-    let rawGames = [];
-    let roomMetaCache = {}; // { gameId: { hostName, playerCount } }
-    let myRequests = {};    // { gameId: requestDoc }
+    let allGamesSnap = [];
+    let roomMetaCache = {};
+    let myRequests = {};
     let redirectedIds = new Set();
 
     const $ = (id) => document.getElementById(id);
 
-    // Load/save screen name
     const savedName = localStorage.getItem("bg_player_name") || localStorage.getItem("holdem_name") || "";
     if (savedName) $("guest-name-input").value = savedName;
     $("guest-name-input").addEventListener("input", () => {
@@ -383,18 +373,34 @@
           return { name: item.name, file: item.file, icon: item.icon };
         }
       }
-      return { name: g.quizTitle || g.tableName || "Party Game", file: "index.html", icon: "🎮" };
+      return null;
     }
 
     function getCreatedMs(g) {
-      if (g.lastActivityAt) return g.lastActivityAt;
       if (g.createdAt && typeof g.createdAt.toMillis === "function") return g.createdAt.toMillis();
       if (g.createdAt && g.createdAt.seconds) return g.createdAt.seconds * 1000;
+      if (g.lastActivityAt) return g.lastActivityAt;
       return 0;
     }
 
+    function isRoomLiveNow(g, now) {
+      if (!g || g.status === "finished") return false;
+      if (!resolveGameInfo(g)) return false;
+      if (g.gameType === "holdem" && Array.isArray(g.seats) && g.seats.filter(Boolean).length === 0) return false;
+
+      const hb = g.hostHeartbeat;
+      if (hb === -1) return false; // Host explicitly left
+      if (hb && (now - hb) < HEARTBEAT_TIMEOUT_MS) return true;
+
+      // Short grace window right after creation before the first heartbeat fires
+      const created = getCreatedMs(g);
+      if (!hb && created > 0 && (now - created) < NEW_ROOM_GRACE_MS) return true;
+
+      return false;
+    }
+
     function fmtAgo(ms) {
-      if (!ms) return "Active now";
+      if (!ms) return "Just started";
       const mins = Math.max(0, Math.floor((Date.now() - ms) / 60000));
       if (mins < 1) return "Just started";
       if (mins === 1) return "1 min ago";
@@ -423,6 +429,17 @@
         return seats.filter(Boolean).length < (g.maxSeats || seats.length || 8);
       }
       return g.status === "lobby";
+    }
+
+    function getLiveGames() {
+      const now = Date.now();
+      return allGamesSnap
+        .filter((g) => isRoomLiveNow(g, now))
+        .sort((a, b) => {
+          const ja = isJoinableRoom(a) ? 1 : 0;
+          const jb = isJoinableRoom(b) ? 1 : 0;
+          return jb - ja || getCreatedMs(b) - getCreatedMs(a);
+        });
     }
 
     async function refreshPlayersMeta(games) {
@@ -454,7 +471,8 @@
 
     function renderRooms() {
       const now = Date.now();
-      const filtered = rawGames.filter((g) => {
+      const liveGames = getLiveGames();
+      const filtered = liveGames.filter((g) => {
         if (activeFilter === "open") return isJoinableRoom(g);
         if (activeFilter === "playing") return !isJoinableRoom(g);
         return true;
@@ -465,8 +483,8 @@
 
       if (!filtered.length) {
         list.innerHTML = `
-          <div style="text-align:center; padding:26px 12px;">
-            <p class="sub" style="margin-bottom:14px;">No active games matching this view right now.</p>
+          <div style="text-align:center; padding:28px 12px;">
+            <p class="sub" style="margin-bottom:14px;">No active games running right now.</p>
             <a href="./index.html" class="btn btn-primary btn-sm">🎮 Pick a Game to Host</a>
           </div>
         `;
@@ -490,7 +508,11 @@
         if (isHoldem && joinable) statusBadge = `<span class="status-pill open">♠️ Drop-In Open</span>`;
         else if (joinable) statusBadge = `<span class="status-pill open">🟢 Open Lobby</span>`;
 
-        const subtitle = g.tableName ? ` — ${escapeHtml(g.tableName)}` : (g.quizTitle ? ` — ${escapeHtml(g.quizTitle)}` : "");  let actionHtml = ""; if (isMyRoom) { const href = isHoldem ? `./${info.file}` : `./${info.file}?code=${encodeURIComponent(g.code || g.id)}`;
+        const subtitle = g.tableName ? ` — ${escapeHtml(g.tableName)}` : (g.quizTitle ? ` — ${escapeHtml(g.quizTitle)}` : "");
+
+        let actionHtml = "";
+        if (isMyRoom) {
+          const href = isHoldem ? `./${info.file}` : `./${info.file}?code=${encodeURIComponent(g.code || g.id)}`;
           actionHtml = `<a class="btn btn-gold btn-sm" href="${href}">👑 Resume Hosting</a>`;
         } else if (!joinable) {
           actionHtml = `<button type="button" class="btn btn-ghost btn-sm" disabled>🎮 Game Started</button>`;
@@ -517,7 +539,8 @@
               <div class="rc-icon">${info.icon}</div>
               <div>
                 <div class="rc-title">
-                  <span>${escapeHtml(info.name)}${subtitle}</span>${statusBadge}
+                  <span>${escapeHtml(info.name)}${subtitle}</span>
+                  ${statusBadge}
                 </div>
                 <div class="rc-meta">
                   <span>👑 Host: <strong>${escapeHtml(meta.hostName)}</strong></span>
@@ -532,7 +555,6 @@
       }).join("");
     }
 
-    // Filter tabs
     document.querySelectorAll("[data-filter]").forEach((btn) => {
       btn.addEventListener("click", () => {
         activeFilter = btn.dataset.filter;
@@ -541,7 +563,6 @@
       });
     });
 
-    // Request to Join / Cancel click handler
     $("active-rooms-list").addEventListener("click", async (e) => {
       const reqBtn = e.target.closest("[data-req-join]");
       const cancelBtn = e.target.closest("[data-cancel-req]");
@@ -563,10 +584,9 @@
           return;
         }
         const gId = reqBtn.dataset.reqJoin;
-        const g = rawGames.find((x) => x.id === gId);
+        const g = allGamesSnap.find((x) => x.id === gId);
         if (!g || !currentUser) return;
 
-        // Enforce 2-minute cooldown check
         const existing = myRequests[gId];
         if (existing && existing.status === "denied" && (existing.deniedUntil || 0) > Date.now()) {
           showToast(`Please wait ${fmtCountdown(existing.deniedUntil - Date.now())} before requesting again.`);
@@ -599,31 +619,16 @@
     });
 
     function startListeners(user) {
-      // 1. Listen to all active games
       onSnapshot(collection(db, "games"), (snap) => {
-        const now = Date.now();
-        rawGames = snap.docs
-          .map((d) => ({ id: d.id, ...d.data() }))
-          .filter((g) => {
-            if (g.status === "finished") return false;
-            if (g.gameType === "holdem" && Array.isArray(g.seats) && g.seats.filter(Boolean).length === 0) return false;
-            const ts = getCreatedMs(g);
-            return ts === 0 || (now - ts) < FRESH_MS;
-          })
-          .sort((a, b) => {
-            const ja = isJoinableRoom(a) ? 1 : 0;
-            const jb = isJoinableRoom(b) ? 1 : 0;
-            return jb - ja || getCreatedMs(b) - getCreatedMs(a);
-          });
-
+        allGamesSnap = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        const live = getLiveGames();
         renderRooms();
-        refreshPlayersMeta(rawGames);
+        refreshPlayersMeta(live);
       }, (err) => {
         $("error-banner").textContent = `Sync error: ${err.message}`;
         $("error-banner").classList.remove("hidden");
       });
 
-      // 2. Listen to my own outgoing join requests
       const reqQ = query(collection(db, "joinRequests"), where("requesterUid", "==", user.uid));
       onSnapshot(reqQ, (snap) => {
         myRequests = {};
@@ -631,10 +636,11 @@
           const data = d.data();
           myRequests[data.gameId] = data;
 
-          // Auto-redirect the instant the host clicks Allow!
           if (data.status === "approved" && !redirectedIds.has(data.gameId) && (Date.now() - (data.resolvedAt || data.createdAt || 0)) < 60000) {
             redirectedIds.add(data.gameId);
-            showToast(`✅ Approved! Joining ${data.gameName}...`); const targetUrl = data.gameFile === "holdem.html" ? `./${data.gameFile}`
+            showToast(`✅ Approved! Joining ${data.gameName}...`);
+            const targetUrl = data.gameFile === "holdem.html"
+              ? `./${data.gameFile}`
               : `./${data.gameFile}?code=${encodeURIComponent(data.code)}`;
             setTimeout(() => { window.location.href = targetUrl; }, 700);
           }
@@ -642,13 +648,8 @@
         renderRooms();
       });
 
-      // 3. Tick every second to update 2-minute deny countdowns smoothly
-      setInterval(() => {
-        const hasActiveDeny = Object.values(myRequests).some(
-          (r) => r.status === "denied" && (r.deniedUntil || 0) > Date.now()
-        );
-        if (hasActiveDeny) renderRooms();
-      }, 1000);
+      // Re-evaluate live rooms & deny countdowns every 2 seconds
+      setInterval(renderRooms, 2000);
     }
 
     onAuthStateChanged(auth, (u) => {
