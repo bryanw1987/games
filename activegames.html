@@ -281,7 +281,7 @@
     </div>
   </div>
 
-  <script src="games-menu.js?v=5"></script>
+  <script src="games-menu.js?v=6"></script>
 
   <script type="module">
     import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -640,9 +640,11 @@
             if (!redirectedIds.has(data.gameId) && age < 60000) {
               redirectedIds.add(data.gameId);
               showToast(`✅ Approved! Joining ${data.gameName}...`);
+              const guestName = encodeURIComponent(data.requesterName || "");
               const targetUrl = data.gameFile === "holdem.html"
-                ? `./${data.gameFile}`
-                : `./${data.gameFile}?code=${encodeURIComponent(data.code)}`;
+                ? `./${data.gameFile}?table=${encodeURIComponent(data.gameId)}&name=${guestName}&autojoin=1`
+                : `./${data.gameFile}?code=${encodeURIComponent(data.code)}&name=${guestName}&autojoin=1`;
+
               // Consume the one-time approval before redirecting
               deleteDoc(doc(db, "joinRequests", d.id))
                 .catch(() => {})
