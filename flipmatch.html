@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FlipMatch — Live Multiplayer Memory Matching</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1c2842;
+      --border: rgba(255, 255, 255, 0.11);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --cyan: #38bdf8;
+      --gold: #facc15;
+      --green: #22c55e;
+      --red: #ef4444;
+      --pink: #ec4899;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #1e1b4b 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px;
+      padding-bottom: 90px;
+    }
+
+    .hidden { display: none !important; }
+    .container { width: 100%; max-width: 840px; margin: 0 auto; }
+
+    /* Topbar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 16px;
+      margin-bottom: 14px;
+      background: rgba(19, 28, 49, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      backdrop-filter: blur(10px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      font-size: 1.2rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand .badge {
+      font-size: 0.7rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--primary), var(--pink));
+      color: #fff;
+      padding: 3px 9px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .room-pill {
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Cards & Controls */
+    .card {
+      background: rgba(19, 28, 49, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+      margin-bottom: 14px;
+    }
+
+    h1 { font-size: 2rem; font-weight: 900; margin-bottom: 8px; }
+    h2 { font-size: 1.28rem; font-weight: 800; margin-bottom: 10px; }
+    h3 { font-size: 1.02rem; font-weight: 800; margin-bottom: 8px; }
+    p.sub { color: var(--muted); font-size: 0.92rem; line-height: 1.45; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 12px 18px;
+      border-radius: 14px;
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+      color: #fff;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+      user-select: none;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    .btn-primary { background: linear-gradient(135deg, var(--primary), #8b5cf6); }
+    .btn-green { background: linear-gradient(135deg, #16a34a, var(--green)); }
+    .btn-gold { background: linear-gradient(135deg, #eab308, #d97706); color: #1c1917; font-weight: 900; }
+    .btn-ghost { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 8px 12px; font-size: 0.84rem; border-radius: 10px; }
+    .btn-block { width: 100%; }
+
+    input, select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 600;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--cyan); }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .mt-12 { margin-top: 12px; }
+    .mt-16 { margin-top: 16px; }
+    .mt-20 { margin-top: 20px; }
+
+    #error-banner {
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid var(--red);
+      color: #fecaca;
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.9rem;
+    }
+
+    #toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      border: 1px solid var(--cyan);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      z-index: 10000;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9990;
+    }
+
+    /* Lobby */
+    .join-code-big {
+      font-size: 2.6rem;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      color: var(--gold);
+      text-align: center;
+      margin: 6px 0;
+    }
+
+    .qr-wrap {
+      display: flex;
+      background: #fff;
+      padding: 12px;
+      border-radius: 16px;
+      width: fit-content;
+      margin: 12px auto;
+    }
+    .qr-wrap img { width: 165px; height: 165px; display: block; }
+
+    .player-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .chip.host { border-color: var(--gold); color: #fde68a; }
+    .chip.active-turn {
+      border-color: var(--green);
+      background: rgba(34, 197, 94, 0.18);
+      color: #bbf7d0;
+      box-shadow: 0 0 14px rgba(34, 197, 94, 0.25);
+    }
+
+    /* Status & Scoreboard */
+    .status-banner {
+      text-align: center;
+      padding: 11px 14px;
+      border-radius: 14px;
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      font-weight: 800;
+      font-size: 0.96rem;
+      margin-bottom: 12px;
+    }
+    .status-banner.my-turn {
+      border-color: var(--green);
+      background: rgba(34, 197, 94, 0.16);
+      color: #bbf7d0;
+    }
+
+    /* Memory Board */
+    .match-board {
+      display: grid;
+      gap: 8px;
+      max-width: 520px;
+      margin: 14px auto 4px;
+      user-select: none;
+    }
+
+    .tile-btn {
+      aspect-ratio: 1 / 1;
+      border-radius: 14px;
+      border: 2px solid rgba(129, 140, 248, 0.35);
+      background: linear-gradient(145deg, #1e293b, #0f172a);
+      color: #f8fafc;
+      font-size: clamp(1.35rem, 5vw, 2.2rem);
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+    }
+    .tile-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      border-color: var(--gold);
+    }
+    .tile-btn:active:not(:disabled) { transform: scale(0.95); }
+    .tile-btn:disabled { cursor: default; }
+
+    .tile-btn.face-down .tile-back {
+      font-size: 1.05rem;
+      color: #818cf8;
+      opacity: 0.85;
+    }
+    .tile-btn.revealed {
+      background: linear-gradient(145deg, #2563eb, #4f46e5);
+      border-color: #fde047;
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.35);
+    }
+    .tile-btn.matched {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: rgba(34, 197, 94, 0.55);
+      opacity: 0.88;
+      box-shadow: none;
+    }
+
+    .standing-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface-2);
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-weight: 700;
+      margin-top: 8px;
+    }
+    .standing-row.champ { border-color: var(--gold); background: rgba(250, 204, 21, 0.16); }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas" class="hidden"></canvas>
+  <div id="toast" class="hidden"></div>
+
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <span>🧠 FlipMatch</span>
+        <span class="badge">1–6 Players</span>
+      </div>
+      <div id="header-room" class="room-pill hidden">
+        <span>ROOM: <strong id="header-code">------</strong></span>
+        <button id="btn-leave-top" class="btn btn-ghost btn-sm" style="padding:4px 10px;">Leave</button>
+      </div>
+    </header>
+
+    <div id="error-banner" class="hidden">
+      <span id="error-text"></span>
+      <button id="btn-close-error" class="btn btn-ghost btn-sm">Dismiss</button>
+    </div>
+
+    <!-- ==================== VIEW: HOME ==================== -->
+    <section id="view-home">
+      <div class="card" style="text-align:center; padding: 28px 22px;">
+        <div style="font-size: 3rem; margin-bottom: 6px;">🧠✨🎯</div>
+        <h1>FlipMatch</h1>
+        <p class="sub" style="max-width: 540px; margin: 0 auto;">
+          Flip two tiles on the shared board to find matching pairs! Every match scores a point and earns a <strong>bonus turn</strong>—highest score when the board is cleared wins.
+        </p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>🎤 Host a Match</h2>
+          <p class="sub">Pick your board size and emoji theme, then invite friends or play solo.</p>
+          <div class="mt-16">
+            <label for="host-name-input">Your Screen Name</label>
+            <input id="host-name-input" type="text" maxlength="18" placeholder="e.g. Bryan" />
+          </div>
+          <button id="btn-host-game" class="btn btn-primary btn-block mt-16">Create Match Room</button>
+        </div>
+
+        <div class="card">
+          <h2>🎟️ Join a Match</h2>
+          <p class="sub">Enter the 6-letter room code or scan the host's QR code.</p>
+          <div class="mt-16">
+            <label for="join-code-input">Room Code</label>
+            <input id="join-code-input" type="text" maxlength="6" placeholder="ABCDEF" style="text-transform:uppercase; letter-spacing:0.15em;" />
+          </div>
+          <div class="mt-12">
+            <label for="join-name-input">Your Screen Name</label>
+            <input id="join-name-input" type="text" maxlength="18" placeholder="Your name" />
+          </div>
+          <button id="btn-join-game" class="btn btn-green btn-block mt-16">Join Room</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: LOBBY ==================== -->
+    <section id="view-lobby" class="hidden">
+      <div class="card" style="text-align:center;">
+        <p class="sub" style="text-transform:uppercase; font-weight:800; letter-spacing:0.08em;">Join Code</p>
+        <div id="lobby-code" class="join-code-big">------</div>
+        <div class="qr-wrap"><img id="lobby-qr" alt="Scan to join FlipMatch" /></div>
+        <div class="row" style="justify-content:center; margin-top:8px;">
+          <button id="btn-copy-link" class="btn btn-ghost btn-sm">📋 Copy Join Link</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <h2>Players (<span id="lobby-player-count">0</span> / 6)</h2>
+          <span class="sub" id="lobby-rules-summary" style="font-weight:700; color:#fde68a;">6×4 Board (12 Pairs) • Arcade</span>
+        </div>
+        <div id="lobby-players" class="player-chips"></div>
+      </div>
+
+      <div id="host-lobby-controls" class="card hidden">
+        <h2>⚙️ Match Settings</h2>
+        <div class="grid-2 mt-12">
+          <div>
+            <label for="setting-board">Board Size</label>
+            <select id="setting-board">
+              <option value="4x4">4×4 Quick (8 Pairs)</option>
+              <option value="6x4" selected>6×4 Classic (12 Pairs)</option>
+              <option value="6x6">6×6 Big Board (18 Pairs)</option>
+            </select>
+          </div>
+          <div>
+            <label for="setting-theme">Emoji Theme</label>
+            <select id="setting-theme">
+              <option value="arcade" selected>🎮 Arcade &amp; Tech</option>
+              <option value="animals">🐾 Animals &amp; Nature</option>
+              <option value="food">🍕 Food &amp; Treats</option>
+            </select>
+          </div>
+        </div>
+        <button id="btn-start-game" class="btn btn-green btn-block mt-20">✨ Deal Tiles &amp; Start</button>
+      </div>
+
+      <div id="guest-lobby-wait" class="card hidden" style="text-align:center;">
+        <h3>Waiting for the host to start...</h3>
+        <p class="sub" id="guest-lobby-summary">6×4 Board • Match pairs for bonus turns!</p>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: PLAYING ==================== -->
+    <section id="view-play" class="hidden">
+      <div class="card" style="padding:16px;">
+        <div id="status-banner" class="status-banner">Flip two tiles to find a match!</div>
+
+        <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+          <div id="play-scores" class="player-chips" style="margin:0;"></div>
+          <span class="chip" id="pairs-counter">✨ 0 / 12 Pairs</span>
+        </div>
+
+        <div id="match-board" class="match-board"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: FINISHED ==================== -->
+    <section id="view-finished" class="hidden">
+      <div class="card" style="text-align:center;">
+        <div style="font-size:3.8rem; margin-bottom:4px;">🏆🧠✨</div>
+        <h1 id="win-headline">Board Cleared!</h1>
+        <p id="win-sub" class="sub"></p>
+
+        <div id="final-standings" class="mt-16"></div>
+
+        <div class="row mt-20" style="justify-content:center;">
+          <button id="btn-instant-rematch" class="btn btn-green hidden">⚡ Instant Rematch</button>
+          <button id="btn-play-again" class="btn btn-primary hidden">🔄 Back to Lobby</button>
+          <button id="btn-back-home" class="btn btn-ghost">🏠 Back to FlipMatch Home</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot,
+      collection, query, where, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAdZ5auDDA3El1UReu52GcMv88L7MVjyM4",
+      authDomain: "bwtrivia.firebaseapp.com",
+      projectId: "bwtrivia",
+      storageBucket: "bwtrivia.firebasestorage.app",
+      messagingSenderId: "905208729759",
+      appId: "1:905208729759:web:07633ff00736c3a387d2aa",
+      measurementId: "G-QKW9L9WHMZ"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const MAX_PLAYERS = 6;
+    const THEMES = {
+      arcade:  ["🎮", "🕹️", "👾", "🚀", "⚡", "🎲", "🏆", "💎", "🔥", "🎯", "🛸", "🎧", "📱", "💻", "🤖", "🧲", "🌈", "⭐"],
+      animals: ["🐶", "🐱", "🦊", "🐻", "🐼", "🐸", "🐙", "🦄", "🦉", "🐢", "🦖", "🐬", "🦁", "🐨", "🐝", "🦀", "🐧", "🦩"],
+      food:    ["🍕", "🍔", "🌮", "🍩", "🍦", "🍓", "🥑", "🥨", "🧇", "🍿", "🧁", "🍒", "🥐", "🍣", "🍪", "🍉", "🧀", "🍫"]
+    };
+
+    const BOARD_SPECS = {
+      "4x4": { cols: 4, pairs: 8,  label: "4×4 Quick (8 Pairs)" },
+      "6x4": { cols: 6, pairs: 12, label: "6×4 Classic (12 Pairs)" },
+      "6x6": { cols: 6, pairs: 18, label: "6×6 Big Board (18 Pairs)" }
+    };
+
+    let currentUser = null;
+    let currentGameCode = null;
+    let currentGame = null;
+    let playersList = [];
+    let unsubGame = null;
+    let unsubPlayers = null;
+
+    let isFlipping = false;
+    let mismatchResetTimer = null;
+    let mismatchResetKey = "";
+    let confettiActive = false;
+
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(t._tid);
+      t._tid = setTimeout(() => t.classList.add("hidden"), 2400);
+    }
+
+    function showError(msg) {
+      $("error-text").textContent = msg;
+      $("error-banner").classList.remove("hidden");
+    }
+    $("btn-close-error").addEventListener("click", () => $("error-banner").classList.add("hidden"));
+
+    function showView(id) {
+      ["view-home", "view-lobby", "view-play", "view-finished"].forEach((v) => {
+        $(v).classList.toggle("hidden", v !== id);
+      });
+      $("header-room").classList.toggle("hidden", id === "view-home");
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function genCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let c = "";
+      for (let i = 0; i < 6; i++) c += chars[Math.floor(Math.random() * chars.length)];
+      return c;
+    }
+
+    function buildDeck(boardKey, themeKey) {
+      const spec = BOARD_SPECS[boardKey] || BOARD_SPECS["6x4"];
+      const pool = shuffle(THEMES[themeKey] || THEMES.arcade).slice(0, spec.pairs);
+      return shuffle([...pool, ...pool]);
+    }
+
+    async function ensureAuth() {
+      if (auth.currentUser) { currentUser = auth.currentUser; return currentUser; }
+      try {
+        const cred = await signInAnonymously(auth);
+        currentUser = cred.user;
+        return currentUser;
+      } catch (err) {
+        showError(`Firebase Auth error (${err.code || err.message}). Ensure Anonymous Sign-In is enabled.`);
+        throw err;
+      }
+    }
+    onAuthStateChanged(auth, (u) => { if (u) currentUser = u; });
+
+    const urlCode = new URLSearchParams(window.location.search).get("code");
+    if (urlCode) {
+      $("join-code-input").value = urlCode.toUpperCase().slice(0, 6);
+      setTimeout(() => $("join-name-input").focus(), 100);
+    }
+
+    // ==================== CREATE / JOIN ROOM ====================
+    $("btn-host-game").addEventListener("click", async () => {
+      const name = $("host-name-input").value.trim();
+      if (!name) { showToast("Enter your screen name first."); return; }
+      $("btn-host-game").disabled = true;
+      try {
+        const user = await ensureAuth();
+        const code = genCode();
+        await setDoc(doc(db, "games", code), {
+          gameType: "flip_match",
+          code,
+          hostId: user.uid,
+          status: "lobby",
+          boardKey: "6x4",
+          themeKey: "arcade",
+          matchNum: 0,
+          turnOrder: [],
+          turnUid: "",
+          tiles: [],
+          revealed: [],
+          matched: [],
+          scores: {},
+          lastStatus: "",
+          winnerUid: "",
+          winnerName: "",
+          createdAt: serverTimestamp()
+        });
+        await setDoc(doc(db, "players", `${code}_${user.uid}`), {
+          gameCode: code,
+          uid: user.uid,
+          name,
+          wins: 0,
+          joinedAt: Date.now()
+        });
+        enterRoom(code);
+      } catch (err) {
+        showError(`Could not create room: ${err.message}`);
+      } finally {
+        $("btn-host-game").disabled = false;
+      }
+    });
+
+    $("btn-join-game").addEventListener("click", async () => {
+      const code = $("join-code-input").value.trim().toUpperCase();
+      const name = $("join-name-input").value.trim();
+      if (code.length < 4) { showToast("Enter a valid room code."); return; }
+      if (!name) { showToast("Enter your screen name."); return; }
+      $("btn-join-game").disabled = true;
+      try {
+        const user = await ensureAuth();
+        const snap = await getDoc(doc(db, "games", code));
+        if (!snap.exists() || snap.data().gameType !== "flip_match") {
+          showToast("FlipMatch room not found.");
+          return;
+        }
+        const pRef = doc(db, "players", `${code}_${user.uid}`);
+        const existing = await getDoc(pRef);
+        if (!existing.exists()) {
+          if (snap.data().status !== "lobby") {
+            showToast("Match already in progress! Join when it returns to the lobby.");
+            return;
+          }
+          await setDoc(pRef, {
+            gameCode: code,
+            uid: user.uid,
+            name,
+            wins: 0,
+            joinedAt: Date.now()
+          });
+        } else {
+          await updateDoc(pRef, { name });
+        }
+        enterRoom(code);
+      } catch (err) {
+        showError(`Could not join room: ${err.message}`);
+      } finally {
+        $("btn-join-game").disabled = false;
+      }
+    });
+
+    function enterRoom(code) {
+      cleanup();
+      currentGameCode = code;
+      $("header-code").textContent = code;
+
+      unsubGame = onSnapshot(doc(db, "games", code), (snap) => {
+        if (!snap.exists()) { leaveRoom(); return; }
+        currentGame = snap.data();
+        renderState();
+        scheduleMismatchFlipBack();
+      }, (err) => showError(`Sync error: ${err.message}`));
+
+      const pq = query(collection(db, "players"), where("gameCode", "==", code));
+      unsubPlayers = onSnapshot(pq, (snap) => {
+        playersList = snap.docs
+          .map((d) => d.data())
+          .sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0))
+          .slice(0, MAX_PLAYERS);
+        renderState();
+      });
+    }
+
+    function cleanup() {
+      if (unsubGame) { unsubGame(); unsubGame = null; }
+      if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
+      clearTimeout(mismatchResetTimer);
+      mismatchResetTimer = null;
+      stopConfetti();
+    }
+
+    function leaveRoom() {
+      cleanup();
+      currentGameCode = null;
+      currentGame = null;
+      playersList = [];
+      mismatchResetKey = "";
+      showView("view-home");
+    }
+
+    $("btn-leave-top").addEventListener("click", leaveRoom);
+    $("btn-back-home").addEventListener("click", leaveRoom);
+
+    $("btn-copy-link").addEventListener("click", async () => {
+      const url = `${window.location.origin}${window.location.pathname}?code=${currentGameCode}`;
+      try { await navigator.clipboard.writeText(url); showToast("Join link copied!"); }
+      catch { showToast(`Room code: ${currentGameCode}`); }
+    });
+
+    // ==================== LOBBY & START ====================
+    ["setting-board", "setting-theme"].forEach((id) => {
+      $(id).addEventListener("change", () => {
+        if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+        updateDoc(doc(db, "games", currentGameCode), {
+          boardKey: $("setting-board").value,
+          themeKey: $("setting-theme").value
+        });
+      });
+    });
+
+    async function startMatch(fromLobby) {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      const boardKey = fromLobby ? $("setting-board").value : (currentGame.boardKey || "6x4");
+      const themeKey = fromLobby ? $("setting-theme").value : (currentGame.themeKey || "arcade");
+      const tiles = buildDeck(boardKey, themeKey);
+      const turnOrder = playersList.map((p) => p.uid);
+      const scores = {};
+      turnOrder.forEach((uid) => { scores[uid] = 0; });
+
+      mismatchResetKey = "";
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "playing",
+        boardKey,
+        themeKey,
+        matchNum: (currentGame.matchNum || 0) + 1,
+        turnOrder,
+        turnUid: turnOrder[0] || currentUser.uid,
+        tiles,
+        revealed: [],
+        matched: [],
+        scores,
+        lastStatus: "✨ Pick two tiles to find a match!",
+        winnerUid: "",
+        winnerName: ""
+      });
+    }
+
+    $("btn-start-game").addEventListener("click", async () => {
+      $("btn-start-game").disabled = true;
+      try { await startMatch(true); }
+      catch (err) { showError(`Start failed: ${err.message}`); }
+      finally { $("btn-start-game").disabled = false; }
+    });
+
+    $("btn-instant-rematch").addEventListener("click", async () => {
+      $("btn-instant-rematch").disabled = true;
+      try { await startMatch(false); }
+      catch (err) { showError(`Rematch failed: ${err.message}`); }
+      finally { $("btn-instant-rematch").disabled = false; }
+    });
+
+    $("btn-play-again").addEventListener("click", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "lobby",
+        revealed: [],
+        matched: []
+      });
+    });
+
+    // ==================== TILE FLIPPING & MATCH RESOLUTION ====================
+    $("match-board").addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-tile-idx]");
+      if (!btn || isFlipping || !currentGame || currentGame.status !== "playing") return;
+      if (currentGame.turnUid !== currentUser?.uid) return;
+
+      const idx = Number(btn.dataset.tileIdx);
+      const revealed = currentGame.revealed || [];
+      const matchedSet = new Set(currentGame.matched || []);
+
+      if (matchedSet.has(idx) || revealed.includes(idx) || revealed.length >= 2) return;
+
+      isFlipping = true;
+      try {
+        const playerMap = Object.fromEntries(playersList.map((p) => [p.uid, p]));
+        const actorName = playerMap[currentUser.uid]?.name || "Player";
+        const tiles = currentGame.tiles || [];
+
+        if (revealed.length === 0) {
+          await updateDoc(doc(db, "games", currentGameCode), {
+            revealed: [idx],
+            lastStatus: `${actorName} flipped ${tiles[idx]} — pick a second tile!`
+          });
+          return;
+        }
+
+        // Second tile flipped — evaluate pair
+        const firstIdx = revealed[0];
+        const nextRevealed = [firstIdx, idx];
+        const isMatch = tiles[firstIdx] === tiles[idx];
+
+        if (isMatch) {
+          const nextMatched = [...(currentGame.matched || []), firstIdx, idx];
+          const scores = { ...(currentGame.scores || {}) };
+          scores[currentUser.uid] = (scores[currentUser.uid] || 0) + 1;
+
+          const allDone = nextMatched.length >= tiles.length;
+          const patch = {
+            revealed: [],
+            matched: nextMatched,
+            scores,
+            lastStatus: `🎉 ${actorName} found a ${tiles[idx]} match! (+1 pt • Bonus turn!)`
+          };
+
+          if (allDone) {
+            const sorted = [...playersList].sort((a, b) => (scores[b.uid] || 0) - (scores[a.uid] || 0));
+            const champ = sorted[0];
+            patch.status = "finished";
+            patch.winnerUid = champ?.uid || currentUser.uid;
+            patch.winnerName = champ?.name || actorName;
+            patch.lastStatus = `🏆 ${patch.winnerName} wins with ${scores[patch.winnerUid] || 0} pairs!`;
+
+            if (champ?.uid) {
+              await updateDoc(doc(db, "players", `${currentGameCode}_${champ.uid}`), {
+                wins: (champ.wins || 0) + 1
+              });
+            }
+          }
+
+          await updateDoc(doc(db, "games", currentGameCode), patch);
+        } else {
+          await updateDoc(doc(db, "games", currentGameCode), {
+            revealed: nextRevealed,
+            lastStatus: `${actorName} flipped ${tiles[firstIdx]} & ${tiles[idx]} — no match.`
+          });
+        }
+      } catch (err) {
+        showError(`Flip failed: ${err.message}`);
+      } finally {
+        isFlipping = false;
+      }
+    });
+
+    function scheduleMismatchFlipBack() {
+      if (!currentGame || currentGame.status !== "playing") return;
+      const revealed = currentGame.revealed || [];
+      if (revealed.length !== 2) return;
+
+      const tiles = currentGame.tiles || [];
+      if (tiles[revealed[0]] === tiles[revealed[1]]) return;
+
+      const key = `${currentGame.matchNum}_${revealed[0]}_${revealed[1]}`;
+      if (mismatchResetKey === key) return;
+      mismatchResetKey = key;
+
+      clearTimeout(mismatchResetTimer);
+      mismatchResetTimer = setTimeout(async () => {
+        if (!currentGame || currentGame.status !== "playing") return;
+        const curRev = currentGame.revealed || [];
+        if (curRev.length !== 2 || curRev[0] !== revealed[0] || curRev[1] !== revealed[1]) return;
+
+        // Whoever holds the turn (or the host as fallback) advances turn and hides tiles
+        const canAdvance = currentGame.turnUid === currentUser?.uid || currentGame.hostId === currentUser?.uid;
+        if (!canAdvance) return;
+
+        const order = currentGame.turnOrder && currentGame.turnOrder.length
+          ? currentGame.turnOrder
+          : playersList.map((p) => p.uid);
+        const curIdx = order.indexOf(currentGame.turnUid);
+        const nextUid = order.length ? order[(curIdx + 1) % order.length] : currentUser.uid;
+
+        try {
+          await updateDoc(doc(db, "games", currentGameCode), {
+            revealed: [],
+            turnUid: nextUid
+          });
+        } catch {}
+      }, 1150);
+    }
+
+    // ==================== RENDER STATE ====================
+    function renderState() {
+      if (!currentGame) return;
+      const isHost = currentGame.hostId === currentUser?.uid;
+      const spec = BOARD_SPECS[currentGame.boardKey || "6x4"] || BOARD_SPECS["6x4"];
+      const themeLabel = currentGame.themeKey === "animals" ? "Animals" : (currentGame.themeKey === "food" ? "Food" : "Arcade");
+
+      if (currentGame.status === "lobby") {
+        stopConfetti();
+        showView("view-lobby");
+        $("lobby-code").textContent = currentGame.code;
+        const joinUrl = `${window.location.origin}${window.location.pathname}?code=${currentGame.code}`;
+        const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(joinUrl)}`;
+        if ($("lobby-qr").src !== qrSrc) $("lobby-qr").src = qrSrc;
+
+        $("lobby-player-count").textContent = playersList.length;
+        const summary = `${spec.label} • ${themeLabel}`;
+        $("lobby-rules-summary").textContent = summary;
+        $("guest-lobby-summary").textContent = `${summary} • Match pairs for bonus turns!`;
+
+        $("lobby-players").innerHTML = playersList.map((p) => `
+          <span class="chip ${p.uid === currentGame.hostId ? "host" : ""}">
+            ${p.uid === currentGame.hostId ? "👑" : "🧠"} ${escapeHtml(p.name)}
+            ${p.wins ? `<span style="color:#fde047;">(${p.wins}🏆)</span>` : ""}
+          </span>
+        `).join("");
+
+        $("host-lobby-controls").classList.toggle("hidden", !isHost);
+        $("guest-lobby-wait").classList.toggle("hidden", isHost);
+        if (isHost) {
+          $("setting-board").value = currentGame.boardKey || "6x4";
+          $("setting-theme").value = currentGame.themeKey || "arcade";
+        }
+        return;
+      }
+
+      if (currentGame.status === "playing") {
+        stopConfetti();
+        showView("view-play");
+
+        const isMyTurn = currentGame.turnUid === currentUser?.uid;
+        const playerMap = Object.fromEntries(playersList.map((p) => [p.uid, p]));
+        const turnPlayer = playerMap[currentGame.turnUid] || { name: "Player" };
+        const scores = currentGame.scores || {};
+        const matchedSet = new Set(currentGame.matched || []);
+        const revealedSet = new Set(currentGame.revealed || []);
+        const tiles = currentGame.tiles || [];
+
+        const sb = $("status-banner");
+        sb.className = `status-banner ${isMyTurn ? "my-turn" : ""}`;
+        sb.textContent = isMyTurn
+          ? `🎯 YOUR TURN! ${currentGame.lastStatus || "Pick two tiles!"}`
+          : `⏳ ${turnPlayer.name}'s turn — ${currentGame.lastStatus || ""}`;
+
+        $("play-scores").innerHTML = playersList.map((p) => `
+          <span class="chip ${p.uid === currentGame.turnUid ? "active-turn" : ""}">
+            ${p.uid === currentGame.turnUid ? "👉" : "🧠"} ${escapeHtml(p.name)}: <strong>${scores[p.uid] || 0}</strong>
+          </span>
+        `).join("");
+
+        $("pairs-counter").textContent = `✨ ${matchedSet.size / 2} / ${spec.pairs} Pairs`;
+
+        const boardEl = $("match-board");
+        boardEl.style.gridTemplateColumns = `repeat(${spec.cols}, minmax(0, 1fr))`;
+        boardEl.innerHTML = tiles.map((emoji, idx) => {
+          const isMatched = matchedSet.has(idx);
+          const isRev = revealedSet.has(idx);
+          const showFace = isMatched || isRev;
+          const canTap = isMyTurn && !showFace && revealedSet.size < 2;
+
+          return `
+            <button type="button"
+              class="tile-btn ${showFace ? (isMatched ? "matched" : "revealed") : "face-down"}"
+              data-tile-idx="${idx}"
+              ${canTap ? "" : "disabled"}>
+              ${showFace ? `<span>${emoji}</span>` : `<span class="tile-back">✦</span>`}
+            </button>
+          `;
+        }).join("");
+        return;
+      }
+
+      if (currentGame.status === "finished") {
+        showView("view-finished");
+        const scores = currentGame.scores || {};
+        const sorted = [...playersList].sort((a, b) => (scores[b.uid] || 0) - (scores[a.uid] || 0));
+        const champ = sorted[0];
+
+        $("win-headline").textContent = `🏆 ${champ?.name || "Winner"} Wins FlipMatch!`;
+        $("win-sub").textContent = `Found ${scores[champ?.uid] || 0} of ${spec.pairs} matching pairs!`;
+
+        const medals = ["🥇", "🥈", "🥉"];
+        $("final-standings").innerHTML = sorted.map((p, i) => `
+          <div class="standing-row ${i === 0 ? "champ" : ""}">
+            <span>${medals[i] || `#${i + 1}`} ${escapeHtml(p.name)}</span>
+            <span>${scores[p.uid] || 0} pairs • ${p.wins || 0} 🏆</span>
+          </div>
+        `).join("");
+
+        $("btn-instant-rematch").classList.toggle("hidden", !isHost);
+        $("btn-play-again").classList.toggle("hidden", !isHost);
+        startConfetti();
+      }
+    }
+
+    // ==================== CONFETTI ====================
+    function startConfetti() {
+      if (confettiActive) return;
+      confettiActive = true;
+      const c = $("confetti-canvas");
+      c.classList.remove("hidden");
+      const cctx = c.getContext("2d");
+      c.width = window.innerWidth;
+      c.height = window.innerHeight;
+
+      const palette = ["#6366f1", "#ec4899", "#facc15", "#22c55e", "#38bdf8", "#ffffff"];
+      const pieces = Array.from({ length: 110 }, () => ({
+        x: Math.random() * c.width,
+        y: Math.random() * -c.height,
+        w: 7 + Math.random() * 6,
+        h: 10 + Math.random() * 8,
+        col: palette[Math.floor(Math.random() * palette.length)],
+        vy: 2.2 + Math.random() * 3.5,
+        vx: (Math.random() - 0.5) * 2.4,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 0.16
+      }));
+
+      function frame() {
+        if (!confettiActive) return;
+        cctx.clearRect(0, 0, c.width, c.height);
+        for (const p of pieces) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vr;
+          if (p.y > c.height + 20) { p.y = -20; p.x = Math.random() * c.width; }
+          cctx.save();
+          cctx.translate(p.x, p.y);
+          cctx.rotate(p.rot);
+          cctx.fillStyle = p.col;
+          cctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          cctx.restore();
+        }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
+
+    function stopConfetti() {
+      confettiActive = false;
+      $("confetti-canvas").classList.add("hidden");
+    }
+
+    ensureAuth().catch(() => {});
+  </script>
+
+  <script src="games-menu.js?v=7"></script>
+</body>
+</html>
