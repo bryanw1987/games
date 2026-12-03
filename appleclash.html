@@ -385,7 +385,7 @@
     <header class="topbar">
       <div class="brand">
         <span>🍏 AppleClash</span>
-        <span class="badge">350 Cards</span>
+        <span class="badge" id="deck-badge">650 Cards</span>
       </div>
       <div id="header-room" class="room-pill hidden">
         <span>ROOM: <strong id="header-code">------</strong></span>
@@ -406,7 +406,7 @@
         <p class="sub" style="max-width: 550px; margin: 0 auto;">
           Play your funniest Red Card to match the Judge's Green Prompt Card! The Judge picks the best, weirdest, or most hilarious match each round.
         </p>
-        <p class="sub mt-12" style="color:#86efac; font-weight:700;">Requires 3+ players • 100 Green Cards &amp; 250 Red Cards built in</p>
+        <p id="deck-count-text" class="sub mt-12" style="color:#86efac; font-weight:700;">Requires 3+ players • 150 Green Cards &amp; 500 Red Cards built in</p>
       </div>
 
       <div class="grid-2">
@@ -637,6 +637,9 @@
     </section>
   </div>
 
+  <!-- External Card Deck (bump ?v=1 when adding new cards) -->
+  <script src="appleclash-cards.js?v=1"></script>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -663,364 +666,25 @@
     const HAND_SIZE = 7;
     const REVEAL_AUTO_MS = 15000;
 
-    // ==================== 100 GREEN PROMPT CARDS ====================
-    const BUILTIN_GREEN = [
-      ["Awkward", "cringey • clumsy • uncomfortable"],
-      ["Sketchy", "shady • questionable • probably unsafe"],
-      ["Overrated", "hyped up • meh • not worth the wait"],
-      ["Underrated", "hidden gem • slept on • surprisingly great"],
-      ["Terrifying", "nightmare fuel • spooky • panic-inducing"],
-      ["Ridiculous", "absurd • goofy • makes zero sense"],
-      ["Majestic", "glorious • breathtaking • regal"],
-      ["Chaotic", "unhinged • pure mayhem • out of control"],
-      ["Suspicious", "fishy • raises eyebrows • up to no good"],
-      ["Romantic", "dreamy • swoon-worthy • candlelit"],
-      ["Smelly", "stinky • pungent • clear the room"],
-      ["Expensive", "pricey • hurts the wallet • luxury"],
-      ["Cheap", "bargain-bin • flimsy • sketchy deal"],
-      ["Delicious", "mouthwatering • chef's kiss • tasty"],
-      ["Disgusting", "gross • revolting • hard pass"],
-      ["Legendary", "iconic • hall-of-fame • unforgettable"],
-      ["Useless", "pointless • dead weight • why does this exist"],
-      ["Dramatic", "over-the-top • soap-opera • extra"],
-      ["Wholesome", "heartwarming • sweet • restores faith in humanity"],
-      ["Exhausting", "draining • need a nap • too much work"],
-      ["Addictive", "can't stop • hooked • one more time"],
-      ["Annoying", "irritating • gets on your nerves • relentless"],
-      ["Cursed", "bad luck • haunted • definitely hexed"],
-      ["Heroic", "brave • bold • cape-worthy"],
-      ["Pathetic", "sad • pitiful • oof"],
-      ["Sassy", "feisty • attitude • clap-back energy"],
-      ["Clumsy", "accident-prone • butterfingers • trip hazard"],
-      ["Classy", "fancy • pinkies up • sophisticated"],
-      ["Trashy", "tacky • zero class • gloriously messy"],
-      ["Loud", "ear-splitting • zero inside voice • booming"],
-      ["Sneaky", "stealthy • quiet • ninja-like"],
-      ["Mysterious", "cryptic • unexplained • eerie"],
-      ["Magical", "enchanting • mystical • pure wizardry"],
-      ["Sticky", "gooey • messy • needs wet wipes"],
-      ["Crunchy", "crispy • loud bite • crackly"],
-      ["Smooth", "suave • effortless • silky"],
-      ["Spooky", "creepy • eerie • goosebumps"],
-      ["Weirdly Specific", "oddly niche • oddly targeted • oddly exact"],
-      ["Unstoppable", "relentless • juggernaut • can't be tamed"],
-      ["Fragile", "delicate • handle with care • breaks easily"],
-      ["Wild", "feral • untamed • off the rails"],
-      ["Boring", "snoozefest • watching paint dry • dull"],
-      ["Genius", "big-brain • brilliant • 200 IQ"],
-      ["Clueless", "lost • zero idea • lights on nobody home"],
-      ["Intense", "high-stakes • sweaty palms • extreme"],
-      ["Relaxing", "chill • zen • stress-free"],
-      ["Dangerous", "hazardous • don't try at home • risky"],
-      ["Harmless", "gentle • innocent • wouldn't hurt a fly"],
-      ["Messy", "disaster zone • chaotic • needs a mop"],
-      ["Shiny", "sparkly • blinding • chrome"],
-      ["Ancient", "prehistoric • museum-piece • dusty"],
-      ["Futuristic", "sci-fi • high-tech • space-age"],
-      ["Cozy", "snuggly • warm • blanket vibes"],
-      ["Cringe", "secondhand embarrassment • painful to watch • yikes"],
-      ["Epic", "cinematic • massive • slow-motion worthy"],
-      ["Tiny", "microscopic • pocket-sized • minuscule"],
-      ["Massive", "gigantic • colossal • absolute unit"],
-      ["Salty", "bitter • grumpy • extra sodium"],
-      ["Sweet", "sugary • adorable • lovable"],
-      ["Spicy", "fiery • brings the heat • bold"],
-      ["Awkwardly Quiet", "crickets • dead silence • tumbleweeds"],
-      ["Illegal-Feeling", "feels wrong • shouldn't be allowed • guilty"],
-      ["Life-Changing", "game-changer • revolutionary • mind-blowing"],
-      ["Mid", "aggressively average • okay I guess • 5 out of 10"],
-      ["Iconic", "famous • recognizable • instant classic"],
-      ["Unpredictable", "wildcard • plot twist • curveball"],
-      ["Stubborn", "refuses to budge • hard-headed • immovable"],
-      ["Silly", "goofy • playful • cartoonish"],
-      ["Serious", "no-nonsense • deadpan • business only"],
-      ["Glamorous", "red-carpet • dazzling • bougie"],
-      ["Grumpy", "cranky • needs coffee • bah humbug"],
-      ["Hyper", "bouncing off walls • too much caffeine • wired"],
-      ["Lazy", "couch-potato • minimum effort • snoozing"],
-      ["Lucky", "charmed • jackpot • beat the odds"],
-      ["Unlucky", "doomed • Murphy's Law • cursed timing"],
-      ["Nostalgic", "throwback • childhood memories • retro"],
-      ["Trendy", "viral • hot right now • hyped"],
-      ["Outdated", "obsolete • stuck in 2004 • dinosaur"],
-      ["Tough", "indestructible • rugged • built like a tank"],
-      ["Squishy", "soft • bouncy • stress-ball energy"],
-      ["Frozen", "icy • frostbite • brain-freeze"],
-      ["Sweaty", "humid • try-hard • clammy"],
-      ["Confusing", "head-scratcher • riddle • makes my brain hurt"],
-      ["Obvious", "captain obvious • no kidding • plain as day"],
-      ["Rebellious", "rule-breaker • punk rock • defiant"],
-      ["Polite", "well-mannered • holds the door • courteous"],
-      ["Selfish", "hogging it all • me-first • greedy"],
-      ["Generous", "big-hearted • sharing • Santa vibes"],
-      ["Scary-Smart", "mastermind • calculating • outsmarts everyone"],
-      ["Shocking", "jaw-dropping • plot twist • didn't see that coming"],
-      ["Hilarious", "laugh-out-loud • comedy gold • sides hurting"],
-      ["Tragic", "heartbreaking • catastrophic • rip"],
-      ["Fierce", "ferocious • intense • don't mess with it"],
-      ["Gentle", "soft • tender • featherlight"],
-      ["Slippery", "slick • hard to grab • banana-peel"],
-      ["Tangled", "knotted • nightmare cables • twisted"],
-      ["Radiant", "glowing • beaming • sunshine"],
-      ["Hairy", "fuzzy • shaggy • needs a trim"],
-      ["Unexplainable", "alien-level • no logic • defies science"],
-      ["Guaranteed Trouble", "bad idea • hold my drink • instant regret"]
-    ].map(([word, syns]) => ({ word, syns }));
+    // Load cards from appleclash-cards.js (with safe fallback)
+    const BUILTIN_GREEN = (Array.isArray(window.APPLE_GREEN_CARDS) && window.APPLE_GREEN_CARDS.length
+      ? window.APPLE_GREEN_CARDS
+      : [["Wild", "chaotic • unexpected • fun"]]
+    ).map(([word, syns]) => ({ word, syns: syns || "" }));
 
-    // ==================== 250 RED THING CARDS ====================
-    const BUILTIN_RED = [
-      ["Gas Station Sushi", "Living life dangerously on the highway"],
-      ["Stepping on a LEGO", "Pain that echoes through your soul"],
-      ["The Check Engine Light", "Probably fine if you turn up the radio"],
-      ["Florida Man", "Tomorrow's strangest headline today"],
-      ["A Costco $1.50 Hot Dog", "The last pillar of modern civilization"],
-      ["3 AM Shredded Cheese", "Eaten straight from the bag in the dark"],
-      ["An Angry Canada Goose", "Zero fear, maximum honking"],
-      ["IKEA Instructions", "One tiny Allen wrench and three leftover screws"],
-      ["Reply-All Emails", "Please remove me from this thread!"],
-      ["A Raccoon in a Dumpster", "Little masked bandit living its best life"],
-      ["Cold Leftover Pizza", "The breakfast of champions"],
-      ["Shrek", "Layers, like an onion"],
-      ["Gordon Ramsay", "It's RAW!"],
-      ["The DMV", "Now serving number 4 (your ticket is 892)"],
-      ["Duct Tape", "If it can't fix it, you didn't use enough"],
-      ["Cargo Shorts", "Twelve pockets of pure dad utility"],
-      ["Parallel Parking", "Everyone on the sidewalk is suddenly watching"],
-      ["A Haunted Doll", "Swear it was facing the other way yesterday"],
-      ["The IRS", "They already know how much you owe"],
-      ["Bigfoot", "Undefeated hide-and-seek champion"],
-      ["Chuck Norris", "Built the hospital he was born in"],
-      ["A Fainting Goat", "Startled? Time to tip over"],
-      ["Mosquitoes", "Uninvited guests at every backyard barbecue"],
-      ["Airplane Middle Seats", "Zero armrests, maximum elbow battles"],
-      ["Autocorrect", "Ducking helpful every single time"],
-      ["A Giant Rubber Duck", "Squeaky, yellow, and oddly intimidating"],
-      ["Dad Jokes", "Guaranteed groans within a 50-foot radius"],
-      ["Tangled Christmas Lights", "Put away neatly, pulled out as a Gordian knot"],
-      ["Crocs in Sport Mode", "Strap engaged for maximum traction"],
-      ["The Ice Cream Machine at McDonald's", "Currently broken, check back never"],
-      ["A 4-Hour Family Road Trip", "Are we there yet?"],
-      ["Waking Up Before Your Alarm", "Five minutes left — pure betrayal"],
-      ["Pineapple on Pizza", "Instant dinner-table civil war"],
-      ["A Cat Knocking Over a Glass", "Maintains direct eye contact the entire time"],
-      ["Bumper-to-Bumper Traffic", "Why is everyone braking for nothing?"],
-      ["A Clown Car", "How are there still more people coming out?"],
-      ["Socks with Sandals", "Peak comfort, zero fashion shame"],
-      ["Expired Milk", "One sniff to test your bravery"],
-      ["A Pocket Full of Loose Change", "Sounds like a walking slot machine"],
-      ["The Wi-Fi Going Down", "Suddenly forced to talk to family members"],
-      ["A Screaming Toddler on a Plane", "Noise-canceling headphones pushed to their limit"],
-      ["Bacon", "Makes literally everything better"],
-      ["A Mullet Haircut", "Business in the front, party in the back"],
-      ["Taco Bell at Midnight", "Future you will deal with the consequences"],
-      ["A Broken Shopping Cart Wheel", "Squeaks loudly and drifts hard left"],
-      ["Grandma's Secret Recipe", "Measured entirely in pinches and vibes"],
-      ["Forgetting Someone's Name", "Just call them 'buddy' forever"],
-      ["A Zombie Apocalypse", "Cardio finally becomes mandatory"],
-      ["The Thermostat War", "Who touched it?!"],
-      ["A Karaoke Microphone", "Confidence goes up, pitch goes sideways"],
-      ["Bubble Wrap", "Impossible not to pop immediately"],
-      ["A Speed Trap", "Hidden right behind the billboard"],
-      ["Wet Socks", "Ruins an entire day in two seconds"],
-      ["A Squirrel Crossing the Road", "Runs halfway, panics, turns back"],
-      ["Black Friday Shopping", "Gladiator combat over a discounted toaster"],
-      ["A Fake Mustache", "Master of disguise"],
-      ["The 5-Second Rule", "Legally recognized by hungry people everywhere"],
-      ["A Self-Checkout Machine", "Unexpected item in the bagging area!"],
-      ["An All-You-Can-Eat Buffet", "A personal challenge, not a meal"],
-      ["Spam Phone Calls", "Calling about your car's extended warranty"],
-      ["A Trampoline Park", "Fun for 10 minutes, sore for 4 days"],
-      ["Glitter", "You will still find specs of it in 2034"],
-      ["A Dad Sneezing", "Registers 4.2 on the Richter scale"],
-      ["Skipping the Tutorial", "Pressing every button until something works"],
-      ["A Mystery Tupperware Container", "What used to live in the back of the fridge"],
-      ["A Bad Haircut", "Looks great! (cries in the car)"],
-      ["The Snooze Button", "Nine more minutes of pure denial"],
-      ["A Neighborhood HOA", "Your mailbox is half an inch off-regulation"],
-      ["A Roomba with Attitude", "Bumps into the same chair 19 times"],
-      ["Free Samples at the Grocery Store", "Putting on sunglasses for a second lap"],
-      ["A Flat Tire in the Rain", "Never happens on a sunny Saturday"],
-      ["Binge-Watching Until 3 AM", "Just one more episode..."],
-      ["A Lawn Flamingo", "Pink plastic backyard royalty"],
-      ["Singing in the Shower", "Grammy-winning acoustics behind the curtain"],
-      ["A Really Good Stick", "Found in the woods, now a prized possession"],
-      ["A Porta-Potty at a Festival", "Hold your breath and don't touch anything"],
-      ["An Overly Enthusiastic Golden Retriever", "Tail wagging hard enough to clear a coffee table"],
-      ["A Blind Date", "Could be soulmates, could be a story for later"],
-      ["The Bermuda Triangle", "Where all missing left socks end up"],
-      ["A Giant Inflatable Tube Man", "Waving frantically outside a used car lot"],
-      ["Jury Duty", "Free parking and lukewarm coffee"],
-      ["A Group Text with 20 People", "87 unread messages in four minutes"],
-      ["Eating a Whole Pint of Ice Cream", "Technically one serving if you never put the lid back"],
-      ["A Haunted House", "Paid $30 to get chased by a guy with a fake chainsaw"],
-      ["A Fart in an Elevator", "Everyone stares intensely at the floor numbers"],
-      ["A Karen Asking for the Manager", "Final boss of retail"],
-      ["A 1% Phone Battery", "Running for the charger like an Olympic sprinter"],
-      ["A Stubbed Pinky Toe", "Instant silent scream"],
-      ["A Bag of Chips That's 70% Air", "Paid full price for premium nitrogen"],
-      ["A Mystery Stain on the Carpet", "Nobody in the house knows how it got there"],
-      ["A 500-Piece Jigsaw Puzzle", "Always missing one single edge piece"],
-      ["A Seagull Stealing French Fries", "Dive-bombing with military precision"],
-      ["A Dad Grilling in New Balance Shoes", "Two test clicks of the tongs required"],
-      ["A Paper Cut", "Tiny wound, disproportionate agony"],
-      ["A Roller Coaster Front Seat", "Wind in your face and instant regret on the drop"],
-      ["A Cheesy Infomercial", "But wait — there's more!"],
-      ["A Secret Handshake", "Takes six tries to get right"],
-      ["An Accidental Double-Text", "Now staring at three typing dots in panic"],
-      ["A Laser Pointer", "Turns any cat into an elite athlete"],
-      ["A Sleeping Snorer", "Sounds like a chainsaw starting up"],
-      ["A Magic 8-Ball", "Ask again later"],
-      ["A Snow Day", "Best morning announcement of all time"],
-      ["A Pothole the Size of a Crater", "Rattles every bolt in the suspension"],
-      ["A Surprise Pop Quiz", "Nobody studied, everyone panics"],
-      ["A Dog Wearing Sunglasses", "Objectively cooler than every human nearby"],
-      ["A Microwave That Beep-Beeps Forever", "Food's done! FOOD'S DONE!"],
-      ["A Bad Poker Face", "Smiling way too hard with four aces"],
-      ["A Giant Turkey Leg", "Caveman dining at the county fair"],
-      ["A Flip Phone", "Nothing beats snapping it shut to end a call"],
-      ["A Confetti Cannon", "Fun for two seconds, vacuuming for two weeks"],
-      ["A Really Long Receipt", "Bought one pack of gum, got a 4-foot scroll"],
-      ["A Mosquito Bite on Your Foot", "Impossible to scratch without taking off your shoe"],
-      ["A Campfire", "Smoke automatically follows whoever sits down"],
-      ["A Belly Flop", "Loud slap, instant red stomach"],
-      ["A Cat Video on YouTube", "Somehow watched 45 minutes of them"],
-      ["A Bowling Alley Gutter Ball", "Time to blame the lane oil"],
-      ["A T-Rex Trying to Make a Bed", "Tiny arms, massive struggle"],
-      ["A Sneeze That Won't Come Out", "Left hanging in mid-air"],
-      ["A Really Squeaky Door", "Announces every midnight snack raid"],
-      ["A Cheap Umbrella in Wind", "Instantly flips inside out"],
-      ["A Giant Foam Finger", "We're #1!"],
-      ["A Brain Freeze", "Slurpee drank way too fast"],
-      ["A Hiccup Attack", "Always hits during the quietest moment"],
-      ["A Fortune Cookie", "Inexplicably vague life advice"],
-      ["A Lost TV Remote", "Check the fridge and between the couch cushions"],
-      ["A Really Bad Magician", "Is THIS your card? (definitely not)"],
-      ["A Hot Potato", "Pass it fast!"],
-      ["A Pile of Laundry on 'The Chair'", "Not quite dirty, not quite clean"],
-      ["A Backyard Slip 'N Slide", "Fun until you hit the hidden pinecone"],
-      ["A Squeaky Dog Toy at 6 AM", "SQUEAK SQUEAK SQUEAK"],
-      ["A Traffic Cone", "Somehow ends up in every college dorm"],
-      ["A Mini Golf Windmill", "Timed it perfectly, still bounced off"],
-      ["A Really Spicy Wing", "Sweating through your eyebrows"],
-      ["A Dodgeball", "That unmistakable hollow rubber 'PONG' sound"],
-      ["A Waterbed", "1980s bedroom engineering at its wobbliest"],
-      ["A Fanny Pack", "Hands-free tourist supremacy"],
-      ["A Claw Machine", "Grip strength of a wet noodle"],
-      ["A Disco Ball", "Instant party upgrade"],
-      ["A Whoopee Cushion", "Comedy classic since 1930"],
-      ["A Kazoo", "The world's most chaotic musical instrument"],
-      ["A Bubble Bath", "Maximum bubbles, zero stress"],
-      ["A Pet Rock", "Zero vet bills, 100% loyal"],
-      ["A Lava Lamp", "Mesmerizing blobs of 1970s science"],
-      ["A Piñata", "Blindfolded kids swinging sticks — what could go wrong?"],
-      ["A Bumper Car", "All traffic laws officially suspended"],
-      ["A Mechanical Bull", "Lasted 4.2 seconds"],
-      ["A Treehouse", "No grown-ups allowed"],
-      ["A Lemonade Stand", "50 cents a cup, questionable ice ratio"],
-      ["A Hammock", "Getting in is easy, getting out is an acrobatic stunt"],
-      ["A Monster Truck Rally", "SUNDAY! SUNDAY! SUNDAY!"],
-      ["A Corn Maze", "Been walking in circles for 40 minutes"],
-      ["A Backyard Fire Pit", "Smelling like campfire smoke for three days"],
-      ["A Snowman", "Carrot nose and coal eyes"],
-      ["A Water Balloon Fight", "Always ends with someone getting hit from point-blank"],
-      ["A Drive-In Movie", "Watching from the back of the truck"],
-      ["A County Fair", "Deep-fried everything on a stick"],
-      ["A Roller Rink", "Holding onto the wall for dear life"],
-      ["A Laser Tag Arena", "Neon vests and way too much sweating"],
-      ["An Escape Room", "Arguing over a padlock with 45 seconds left"],
-      ["A Trivia Night", "Swearing you knew the answer right after it's revealed"],
-      ["A Board Game Flip", "Monopoly ruins friendships since 1935"],
-      ["A Secret Passage", "Pulling the right book on the shelf"],
-      ["A Pirate Ship", "Parrot and eye patch included"],
-      ["A Time Machine", "Don't step on any butterflies"],
-      ["A UFO Abduction", "Tractor beam right over the barn"],
-      ["A Ninja", "Already in the room and you didn't notice"],
-      ["A Wizard", "Never late, arrives precisely when he means to"],
-      ["A Vampire", "Garlic bread is strictly off the menu"],
-      ["A Werewolf", "Bad hair day every full moon"],
-      ["A Ghost", "Only slams cabinets at 3 AM"],
-      ["A Dragon", "Sleeps on a giant pile of gold"],
-      ["A Unicorn", "Sparkly horse with a built-in sword"],
-      ["A Mermaid", "Great swimmer, terrible at walking"],
-      ["A Yeti", "Bigfoot's chilly cousin"],
-      ["A Robot Butler", "Beeping politely while vacuuming"],
-      ["A Superhero Cape", "Looks cool, major snag hazard"],
-      ["A Mad Scientist", "Laughing maniacally during a thunderstorm"],
-      ["A Caveman", "Invented fire, still confused by Wi-Fi"],
-      ["A Viking", "Rowing across the ocean for snacks"],
-      ["A Cowboy", "Yeehaw energy in any situation"],
-      ["A Mime", "Trapped inside an invisible box"],
-      ["A Sumo Wrestler", "Unmovable force of pure power"],
-      ["A Sasquatch", "Always photographed exclusively in blurry 240p"],
-      ["A Leprechaun", "Guarding a pot of gold with extreme attitude"],
-      ["A Yeti Cooler", "Costs more than the groceries inside it"],
-      ["A Pickup Truck", "Suddenly every friend needs help moving a couch"],
-      ["A Tractor", "Holding up 14 cars on a two-lane road"],
-      ["A Motorhome", "House on wheels with 7 miles per gallon"],
-      ["A Leaf Blower at 7 AM", "Your neighbor's favorite Sunday morning hobby"],
-      ["A Ride-On Lawnmower", "Cupholder required for peak yard work"],
-      ["A Chainsawing Beaver", "Nature's most ambitious lumberjack"],
-      ["A 10-Person Tent", "Comfortably fits 3 people and a cooler"],
-      ["A River Inner Tube", "Floating lazily until you hit a rock"],
-      ["Venison Jerky", "Gone before the road trip even hits the highway"],
-      ["A 3D Printer", "14-hour print fails at 98%"],
-      ["A Laser Engraver", "Suddenly putting custom logos on everything"],
-      ["A Smart TV Remote", "One accidental click launches an app you never wanted"],
-      ["A Gaming Headset", "Can't hear anyone calling from downstairs"],
-      ["A Soundboard Spam", "Airhorn blasting at the worst possible moment"],
-      ["A Chicken Wing Eating Contest", "Wet naps stacked six inches high"],
-      ["A Giant Pretzel", "Bigger than your face, covered in coarse salt"],
-      ["A Funnel Cake", "Powdered sugar instantly all over your black shirt"],
-      ["A Slushie", "Turns your tongue neon blue for 24 hours"],
-      ["A Nacho Cheese Fountain", "Pure molten gold"],
-      ["A Waffle Iron", "Turns any batter into crispy perfection"],
-      ["A Slow Cooker", "Makes the whole house smell amazing by noon"],
-      ["An Air Fryer", "People who own one will tell you about it"],
-      ["A Cast Iron Skillet", "Don't you dare put it in the dishwasher"],
-      ["A Burnt Marshmallow", "Some people actually prefer it on fire"],
-      ["A S'more", "Sticky fingers guaranteed"],
-      ["A Giant Sub Sandwich", "Needs structural engineering to take a bite"],
-      ["A Hot Dog Roller", "Rotating peacefully since Tuesday"],
-      ["A Pickled Egg", "Sitting mysteriously in a giant glass jar"],
-      ["A Fruitcake", "Re-gifted every December since 1998"],
-      ["A Banana Split", "Three scoops and zero regrets"],
-      ["A Deep-Dish Pizza", "Technically a casserole, still delicious"],
-      ["A Garlic Knot", "Worth every bit of dragon breath"],
-      ["A Donut Box in the Breakroom", "Halved donuts left behind by cowards"],
-      ["An Iced Coffee in Winter", "20 degrees outside, still ordering iced"],
-      ["A Milkshake", "Brings everyone to the yard"],
-      ["A Root Beer Float", "Foam volcano in a tall glass"],
-      ["A Pickle Jar That Won't Open", "Handed around the room like Excalibur"],
-      ["A Tupperware Avalanche", "Open one cabinet, dodge 40 plastic lids"],
-      ["A Junk Drawer", "Three dead batteries, rubber bands, and a mystery key"],
-      ["A Garage Full of 'I'll Need That Someday'", "Hasn't been touched since 2016"],
-      ["A Hardware Store Trip", "Always takes at least three trips for one project"],
-      ["A Stud Finder", "Legally required to point it at yourself and beep first"],
-      ["A Level Tool", "Close enough!"],
-      ["A Tape Measure", "Snaps back at 90 miles per hour"],
-      ["A WD-40 Can", "If it doesn't move and should, spray this"],
-      ["A Leaf Pile", "Mandatory jump zone"],
-      ["A Sprinkler in the Yard", "Summer waterpark on a budget"],
-      ["A Mud Puddle", "Kids and Jeeps magnet"],
-      ["A Snowblower", "Starts on the 19th pull"],
-      ["A Shovel", "Back pain sold separately"],
-      ["A Mosquito Zapper", "BZZZT! Satisfying porch soundtrack"],
-      ["A Porch Swing", "Best seat in the house"],
-      ["A Ceiling Fan on High", "Wobbling just enough to make you nervous"],
-      ["A Space Heater", "Tripping the circuit breaker since forever"],
-      ["A Weighted Blanket", "Pinned down in cozy paralysis"],
-      ["A Memory Foam Pillow", "Cool side supremacy"],
-      ["A Giant Bean Bag", "Once you sit down, you live there now"],
-      ["A Recliner Chair", "Instant nap machine"],
-      ["A Treadmill Used as a Coat Rack", "New Year's resolution survivor"],
-      ["A Skipping Stone", "Seven bounces — crowd goes wild"],
-      ["A Boombox", "Carried proudly on one shoulder"],
-      ["A Walkie-Talkie", "Copy that, over!"],
-      ["A Megaphone", "Makes any whisper a neighborhood event"],
-      ["A Disco Outfit", "Sequins, bell-bottoms, and maximum flair"],
-      ["A Tuxedo T-Shirt", "Says I'm formal, but I'm here to party"],
-      ["A Giant Foam Cowboy Hat", "Guaranteed to get you on the jumbotron"]
-    ].map(([title, sub]) => ({ title, sub }));
+    const BUILTIN_RED = (Array.isArray(window.APPLE_RED_CARDS) && window.APPLE_RED_CARDS.length
+      ? window.APPLE_RED_CARDS
+      : [["Mystery Card", "Upload appleclash-cards.js to load all 500 cards"]]
+    ).map(([title, sub]) => ({ title, sub: sub || "" }));
+
+    const $ = (id) => document.getElementById(id);
+
+    // Auto-update badge & card count on home screen
+    const totalBuiltIn = BUILTIN_GREEN.length + BUILTIN_RED.length;
+    if ($("deck-badge")) $("deck-badge").textContent = `${totalBuiltIn} Cards`;
+    if ($("deck-count-text")) {
+      $("deck-count-text").textContent = `Requires 3+ players • ${BUILTIN_GREEN.length} Green Cards & ${BUILTIN_RED.length} Red Cards built in`;
+    }
 
     let currentUser = null;
     let currentGameCode = null;
@@ -1038,8 +702,6 @@
     let selectedJudgeUid = null;
     let lastHandSig = "";
     let lastJudgeSig = "";
-
-    const $ = (id) => document.getElementById(id);
 
     function showToast(msg) {
       const t = $("toast");
@@ -1339,7 +1001,6 @@
         const targetWins = getTargetWins(mode, playersList.length);
         const pickSeconds = Number($("setting-pick-sec").value) || 45;
 
-        // Build decks — place custom cards at the top so they're guaranteed to appear
         const customRedIds = customRed.map((_, i) => BUILTIN_RED.length + i);
         const builtinRedIds = shuffle(BUILTIN_RED.map((_, i) => i));
         const redDeck = [...shuffle(customRedIds), ...builtinRedIds];
@@ -1420,7 +1081,6 @@
       }
     });
 
-    // Move Picking -> Judging (Host, auto-plays random card for anyone who timed out)
     async function moveToJudging() {
       const subs = { ...(currentGame.submissions || {}) };
       const nonJudges = playersList.filter((p) => p.uid !== currentGame.judgeUid);
@@ -1447,7 +1107,6 @@
       });
     }
 
-    // Judge Selects Winning Card
     $("judge-cards-grid").addEventListener("click", (e) => {
       if (!currentGame || currentGame.status !== "judging") return;
       if (currentGame.judgeUid !== currentUser?.uid) return;
@@ -1499,7 +1158,6 @@
       }
     });
 
-    // Advance from Reveal -> Next Round or Finish (Host)
     async function advanceFromReveal() {
       if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "reveal") return;
 
@@ -1508,7 +1166,6 @@
         return;
       }
 
-      // Replenish played Red Cards back to 7
       const hands = JSON.parse(JSON.stringify(currentGame.hands || {}));
       const subs = currentGame.submissions || {};
       const deckState = {
@@ -1517,7 +1174,6 @@
         customRedCount: (currentGame.customRedCards || []).length
       };
 
-      // Remove played cards first
       Object.entries(subs).forEach(([uid, playedIdx]) => {
         if (Array.isArray(hands[uid])) {
           const pos = hands[uid].indexOf(playedIdx);
@@ -1535,7 +1191,6 @@
         }
       }
 
-      // Next Green Prompt Card
       let greenDeck = [...(currentGame.greenDeck || [])];
       let greenCursor = currentGame.greenCursor || 0;
       if (greenCursor >= greenDeck.length) {
@@ -1572,7 +1227,6 @@
 
     $("btn-next-round").addEventListener("click", advanceFromReveal);
 
-    // Host Pause / Resume Reveal Timer
     $("btn-pause-reveal").addEventListener("click", async () => {
       if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "reveal") return;
       if (currentGame.revealPaused) {
@@ -1590,7 +1244,6 @@
       }
     });
 
-    // Play Again (Same Room, Host)
     $("btn-play-again").addEventListener("click", async () => {
       if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
       for (const p of playersList) {
@@ -1612,7 +1265,6 @@
       const isHost = currentGame.hostId === currentUser?.uid;
       const playerMap = Object.fromEntries(playersList.map((p) => [p.uid, p]));
 
-      // ---- LOBBY ----
       if (currentGame.status === "lobby") {
         clearInterval(timerInterval);
         lastHandSig = "";
@@ -1657,7 +1309,6 @@
       const judgePlayer = playerMap[currentGame.judgeUid] || { name: "Judge" };
       const isJudge = currentGame.judgeUid === currentUser?.uid;
 
-      // ---- PICKING ----
       if (currentGame.status === "picking") {
         showView("view-picking");
         const subs = currentGame.submissions || {};
@@ -1696,7 +1347,6 @@
           $("pick-my-card-preview").textContent = `You played: "${playedCard.title}"`;
           $("pick-wait-chips").innerHTML = statusChipsHtml;
         } else {
-          // Only rebuild hand grid when round or hand actually changes (preserves selection!)
           const myHand = (currentGame.hands || {})[currentUser?.uid] || [];
           const handSig = `${currentGame.roundNumber}_${myHand.join(",")}`;
           if (handSig !== lastHandSig) {
@@ -1737,7 +1387,6 @@
         return;
       }
 
-      // ---- JUDGING ----
       if (currentGame.status === "judging") {
         clearInterval(timerInterval);
         showView("view-judging");
@@ -1775,7 +1424,6 @@
         return;
       }
 
-      // ---- REVEAL ----
       if (currentGame.status === "reveal") {
         showView("view-reveal");
         $("reveal-round-badge").textContent = `Round ${currentGame.roundNumber} Results`;
@@ -1823,7 +1471,6 @@
         return;
       }
 
-      // ---- FINISHED ----
       if (currentGame.status === "finished") {
         clearInterval(timerInterval);
         showView("view-finished");
@@ -1899,6 +1546,6 @@
     ensureAuth().catch(() => {});
   </script>
 
-  <script src="games-menu.js"></script>
+  <script src="games-menu.js?v=6"></script>
 </body>
 </html>
