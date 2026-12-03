@@ -1,0 +1,1511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FleetStrike — Live Multiplayer Battleship</title>
+  <style>
+    :root {
+      --bg: #071222;
+      --surface: #0f1d33;
+      --surface-2: #172945;
+      --border: rgba(255, 255, 255, 0.11);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --cyan: #38bdf8;
+      --gold: #facc15;
+      --green: #22c55e;
+      --red: #ef4444;
+      --orange: #f97316;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #0c2d48 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px;
+      padding-bottom: 90px;
+    }
+
+    .hidden { display: none !important; }
+    .container { width: 100%; max-width: 920px; margin: 0 auto; }
+
+    /* Topbar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 16px;
+      margin-bottom: 14px;
+      background: rgba(15, 29, 51, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      backdrop-filter: blur(10px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      font-size: 1.2rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand .badge {
+      font-size: 0.7rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #0284c7, var(--cyan));
+      color: #082f49;
+      padding: 3px 9px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .room-pill {
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Cards & Controls */
+    .card {
+      background: rgba(15, 29, 51, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+      margin-bottom: 14px;
+    }
+
+    h1 { font-size: 2rem; font-weight: 900; margin-bottom: 8px; }
+    h2 { font-size: 1.28rem; font-weight: 800; margin-bottom: 10px; }
+    h3 { font-size: 1.02rem; font-weight: 800; margin-bottom: 8px; }
+    p.sub { color: var(--muted); font-size: 0.92rem; line-height: 1.45; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 12px 18px;
+      border-radius: 14px;
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+      color: #fff;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+      user-select: none;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    .btn-primary { background: linear-gradient(135deg, #2563eb, var(--cyan)); }
+    .btn-green { background: linear-gradient(135deg, #16a34a, var(--green)); }
+    .btn-gold { background: linear-gradient(135deg, #eab308, #d97706); color: #1c1917; font-weight: 900; }
+    .btn-red { background: linear-gradient(135deg, #dc2626, var(--red)); }
+    .btn-ghost { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 8px 12px; font-size: 0.84rem; border-radius: 10px; }
+    .btn-block { width: 100%; }
+
+    input, select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 600;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--cyan); }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .mt-12 { margin-top: 12px; }
+    .mt-16 { margin-top: 16px; }
+    .mt-20 { margin-top: 20px; }
+
+    #error-banner {
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid var(--red);
+      color: #fecaca;
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.9rem;
+    }
+
+    #toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      border: 1px solid var(--cyan);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      z-index: 10000;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9990;
+    }
+
+    /* Lobby */
+    .join-code-big {
+      font-size: 2.6rem;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      color: var(--gold);
+      text-align: center;
+      margin: 6px 0;
+    }
+
+    .qr-wrap {
+      display: flex;
+      background: #fff;
+      padding: 12px;
+      border-radius: 16px;
+      width: fit-content;
+      margin: 12px auto;
+    }
+    .qr-wrap img { width: 165px; height: 165px; display: block; }
+
+    .player-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .chip.host { border-color: var(--gold); color: #fde68a; }
+
+    /* Status Banner */
+    .status-banner {
+      text-align: center;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      font-weight: 800;
+      font-size: 0.96rem;
+      margin-bottom: 14px;
+    }
+    .status-banner.my-turn { border-color: var(--green); background: rgba(34, 197, 94, 0.16); color: #bbf7d0; }
+    .status-banner.hit { border-color: var(--orange); background: rgba(249, 115, 22, 0.18); color: #fed7aa; }
+
+    /* Ship Dock (Setup) */
+    .ship-dock {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+    .ship-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      color: #f8fafc;
+      font-size: 0.84rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .ship-pill.selected {
+      border-color: var(--gold);
+      background: rgba(250, 204, 21, 0.16);
+      color: #fef08a;
+    }
+    .ship-pill.placed {
+      border-color: rgba(34, 197, 94, 0.55);
+      background: rgba(34, 197, 94, 0.14);
+      color: #86efac;
+    }
+    .ship-dots {
+      display: inline-flex;
+      gap: 3px;
+    }
+    .ship-dots span {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      background: currentColor;
+      opacity: 0.85;
+    }
+
+    /* Ocean Grid */
+    .boards-layout {
+      display: grid;
+      grid-template-columns: 1.25fr 0.9fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .board-panel {
+      background: rgba(7, 18, 34, 0.65);
+      border: 2px solid rgba(56, 189, 248, 0.25);
+      border-radius: 18px;
+      padding: 12px;
+    }
+    .board-panel.target-active {
+      border-color: var(--green);
+      box-shadow: 0 0 24px rgba(34, 197, 94, 0.18);
+    }
+
+    .ocean-grid {
+      display: grid;
+      gap: 3px;
+      width: 100%;
+      max-width: 420px;
+      margin: 0 auto;
+      user-select: none;
+    }
+    .ocean-grid.compact {
+      max-width: 310px;
+    }
+
+    .cell {
+      aspect-ratio: 1 / 1;
+      border-radius: 6px;
+      background: rgba(14, 116, 144, 0.24);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(0.75rem, 2.8vw, 1.1rem);
+      font-weight: 900;
+      position: relative;
+      transition: transform 0.1s, background 0.15s, border-color 0.15s;
+    }
+    .cell.clickable { cursor: pointer; }
+    .cell.clickable:hover {
+      background: rgba(56, 189, 248, 0.35);
+      border-color: var(--gold);
+      transform: scale(1.05);
+      z-index: 2;
+    }
+    .cell.ship {
+      background: linear-gradient(135deg, #475569, #334155);
+      border-color: #94a3b8;
+      box-shadow: inset 0 1px 3px rgba(255, 255, 255, 0.25);
+    }
+    .cell.preview-ok {
+      background: rgba(34, 197, 94, 0.45) !important;
+      border-color: #86efac !important;
+    }
+    .cell.preview-bad {
+      background: rgba(239, 68, 68, 0.45) !important;
+      border-color: #fca5a5 !important;
+    }
+    .cell.miss {
+      background: rgba(148, 163, 184, 0.18);
+      border-color: rgba(148, 163, 184, 0.28);
+      color: #cbd5e1;
+    }
+    .cell.hit {
+      background: radial-gradient(circle, #f97316 0%, #dc2626 100%);
+      border-color: #fde047;
+      color: #fff;
+      animation: boomPop 0.28s ease;
+    }
+    .cell.sunk {
+      background: radial-gradient(circle, #991b1b 0%, #450a0a 100%);
+      border-color: #f87171;
+      color: #fecaca;
+    }
+    .cell.last-shot {
+      box-shadow: 0 0 0 2px #facc15;
+      z-index: 3;
+    }
+    @keyframes boomPop {
+      0% { transform: scale(0.6); }
+      70% { transform: scale(1.14); }
+      100% { transform: scale(1); }
+    }
+
+    /* Fleet Tracker Badges */
+    .fleet-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .ft-badge {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #bae6fd;
+    }
+    .ft-badge.sunk {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+      text-decoration: line-through;
+    }
+
+    .standing-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface-2);
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-weight: 700;
+      margin-top: 8px;
+    }
+    .standing-row.champ { border-color: var(--gold); background: rgba(250, 204, 21, 0.16); }
+
+    @media (max-width: 760px) {
+      .boards-layout { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas" class="hidden"></canvas>
+  <div id="toast" class="hidden"></div>
+
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <span>🚢 FleetStrike</span>
+        <span class="badge">Battleship</span>
+      </div>
+      <div id="header-room" class="room-pill hidden">
+        <span>ROOM: <strong id="header-code">------</strong></span>
+        <button id="btn-leave-top" class="btn btn-ghost btn-sm" style="padding:4px 10px;">Leave</button>
+      </div>
+    </header>
+
+    <div id="error-banner" class="hidden">
+      <span id="error-text"></span>
+      <button id="btn-close-error" class="btn btn-ghost btn-sm">Dismiss</button>
+    </div>
+
+    <!-- ==================== VIEW: HOME ==================== -->
+    <section id="view-home">
+      <div class="card" style="text-align:center; padding: 28px 22px;">
+        <div style="font-size: 3rem; margin-bottom: 6px;">🚢💥🎯</div>
+        <h1>FleetStrike</h1>
+        <p class="sub" style="max-width: 540px; margin: 0 auto;">
+          Position your fleet, lock in your radar, and sink every enemy ship before they find yours. Battle a friend 1v1 or challenge <strong>Admiral Bot</strong> solo!
+        </p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>🎤 Host a Battle</h2>
+          <p class="sub">Create a 1v1 room (or start solo against Admiral Bot).</p>
+          <div class="mt-16">
+            <label for="host-name-input">Your Admiral Name</label>
+            <input id="host-name-input" type="text" maxlength="18" placeholder="e.g. Bryan" />
+          </div>
+          <button id="btn-host-game" class="btn btn-primary btn-block mt-16">Create Battle Room</button>
+        </div>
+
+        <div class="card">
+          <h2>🎟️ Join a Battle</h2>
+          <p class="sub">Enter the 6-letter room code or scan the host's QR code.</p>
+          <div class="mt-16">
+            <label for="join-code-input">Room Code</label>
+            <input id="join-code-input" type="text" maxlength="6" placeholder="ABCDEF" style="text-transform:uppercase; letter-spacing:0.15em;" />
+          </div>
+          <div class="mt-12">
+            <label for="join-name-input">Your Admiral Name</label>
+            <input id="join-name-input" type="text" maxlength="18" placeholder="Your name" />
+          </div>
+          <button id="btn-join-game" class="btn btn-green btn-block mt-16">Join Room</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: LOBBY ==================== -->
+    <section id="view-lobby" class="hidden">
+      <div class="card" style="text-align:center;">
+        <p class="sub" style="text-transform:uppercase; font-weight:800; letter-spacing:0.08em;">Join Code</p>
+        <div id="lobby-code" class="join-code-big">------</div>
+        <div class="qr-wrap"><img id="lobby-qr" alt="Scan to join FleetStrike" /></div>
+        <div class="row" style="justify-content:center; margin-top:8px;">
+          <button id="btn-copy-link" class="btn btn-ghost btn-sm">📋 Copy Join Link</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <h2>Admirals (<span id="lobby-player-count">0</span> / 2)</h2>
+          <span class="sub" id="lobby-rules-summary" style="font-weight:700; color:#fde68a;">Classic 10×10 • 1 Shot/Turn</span>
+        </div>
+        <div id="lobby-players" class="player-chips"></div>
+      </div>
+
+      <div id="host-lobby-controls" class="card hidden">
+        <h2>⚙️ Battle Settings</h2>
+        <div class="grid-2 mt-12">
+          <div>
+            <label for="setting-grid">Ocean Size</label>
+            <select id="setting-grid">
+              <option value="10" selected>Classic 10×10 (5 Ships)</option>
+              <option value="8">Quick 8×8 (4 Ships)</option>
+            </select>
+          </div>
+          <div>
+            <label for="setting-streak">Firing Rule</label>
+            <select id="setting-streak">
+              <option value="false" selected>Classic (1 Shot per Turn)</option>
+              <option value="true">🔥 Streak Mode (Hit = Shoot Again)</option>
+            </select>
+          </div>
+        </div>
+        <div class="row mt-20">
+          <button id="btn-start-pvp" class="btn btn-green" style="flex:1.2;" disabled>🚢 Start 1v1 Battle (Need 2)</button>
+          <button id="btn-start-bot" class="btn btn-gold" style="flex:1;" type="button">🤖 Start vs. Bot</button>
+        </div>
+      </div>
+
+      <div id="guest-lobby-wait" class="card hidden" style="text-align:center;">
+        <h3>Waiting for the host to launch the battle...</h3>
+        <p class="sub" id="guest-lobby-summary">Classic 10×10 • 5 Ships</p>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: SHIP SETUP ==================== -->
+    <section id="view-setup" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+          <h2>⚓ Deploy Your Fleet</h2>
+          <span class="chip" id="setup-ready-pill">Waiting for both fleets...</span>
+        </div>
+        <p class="sub" style="margin-bottom:14px;">Select a ship below, rotate if needed, and tap any square on your ocean grid to place it—or hit <strong>Randomize</strong>.</p>
+
+        <div id="ship-dock" class="ship-dock"></div>
+
+        <div class="row" style="justify-content:center; margin-bottom:14px;">
+          <button id="btn-rotate" class="btn btn-primary btn-sm" type="button">🔄 Orientation: Horizontal</button>
+          <button id="btn-randomize" class="btn btn-ghost btn-sm" type="button">🎲 Randomize Fleet</button>
+          <button id="btn-clear-ships" class="btn btn-ghost btn-sm" type="button">🗑️ Clear</button>
+        </div>
+
+        <div id="setup-grid" class="ocean-grid"></div>
+
+        <div class="mt-20" style="text-align:center;">
+          <button id="btn-lock-fleet" class="btn btn-green btn-block" disabled>✅ Lock In Fleet &amp; Ready Up</button>
+          <p id="setup-wait-msg" class="sub mt-12 hidden" style="color:#86efac; font-weight:800;">
+            ✅ Fleet locked! Waiting for opponent to finish deploying...
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: BATTLE ==================== -->
+    <section id="view-play" class="hidden">
+      <div class="card" style="padding:16px;">
+        <div id="status-banner" class="status-banner">Battle Stations!</div>
+
+        <div class="boards-layout">
+          <!-- Enemy Waters (Attack Grid) -->
+          <div id="enemy-panel" class="board-panel">
+            <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+              <h3 style="margin:0;">🎯 Enemy Waters (<span id="enemy-name-lbl">Opponent</span>)</h3>
+              <span class="sub" id="enemy-left-lbl" style="font-weight:800; color:#fde68a;">5 left</span>
+            </div>
+            <div id="enemy-fleet-strip" class="fleet-strip"></div>
+            <div id="enemy-grid" class="ocean-grid"></div>
+          </div>
+
+          <!-- Your Waters (Defense Grid) -->
+          <div class="board-panel">
+            <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+              <h3 style="margin:0;">🛡️ Your Fleet</h3>
+              <span class="sub" id="my-left-lbl" style="font-weight:800; color:#86efac;">5 left</span>
+            </div>
+            <div id="my-fleet-strip" class="fleet-strip"></div>
+            <div id="my-grid" class="ocean-grid compact"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: FINISHED ==================== -->
+    <section id="view-finished" class="hidden">
+      <div class="card" style="text-align:center;">
+        <div style="font-size:3.8rem; margin-bottom:4px;">🏆🚢💥</div>
+        <h1 id="win-headline">Victory!</h1>
+        <p id="win-sub" class="sub"></p>
+
+        <div id="final-standings" class="mt-16"></div>
+
+        <div class="boards-layout mt-20">
+          <div class="board-panel">
+            <h3 id="rev-enemy-title">Enemy Fleet Revealed</h3>
+            <div id="rev-enemy-grid" class="ocean-grid compact"></div>
+          </div>
+          <div class="board-panel">
+            <h3>Your Final Fleet</h3>
+            <div id="rev-my-grid" class="ocean-grid compact"></div>
+          </div>
+        </div>
+
+        <div class="row mt-20" style="justify-content:center;">
+          <button id="btn-instant-rematch" class="btn btn-green hidden">⚡ Instant Rematch</button>
+          <button id="btn-play-again" class="btn btn-primary hidden">🔄 Back to Lobby</button>
+          <button id="btn-back-home" class="btn btn-ghost">🏠 Back to FleetStrike Home</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot,
+      collection, query, where, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAdZ5auDDA3El1UReu52GcMv88L7MVjyM4",
+      authDomain: "bwtrivia.firebaseapp.com",
+      projectId: "bwtrivia",
+      storageBucket: "bwtrivia.firebasestorage.app",
+      messagingSenderId: "905208729759",
+      appId: "1:905208729759:web:07633ff00736c3a387d2aa",
+      measurementId: "G-QKW9L9WHMZ"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const FLEET_10 = [
+      { id: "carrier",    name: "Carrier",    size: 5 },
+      { id: "battleship", name: "Battleship", size: 4 },
+      { id: "cruiser",    name: "Cruiser",    size: 3 },
+      { id: "sub",        name: "Submarine",  size: 3 },
+      { id: "destroyer",  name: "Destroyer",  size: 2 }
+    ];
+
+    const FLEET_8 = [
+      { id: "battleship", name: "Battleship", size: 4 },
+      { id: "cruiser",    name: "Cruiser",    size: 3 },
+      { id: "sub",        name: "Submarine",  size: 3 },
+      { id: "destroyer",  name: "Destroyer",  size: 2 }
+    ];
+
+    let currentUser = null;
+    let currentGameCode = null;
+    let currentGame = null;
+    let playersList = [];
+    let unsubGame = null;
+    let unsubPlayers = null;
+
+    // Local Setup State
+    let setupMatchKey = "";
+    let placedShips = {}; // { shipId: { id, name, size, cells: [...] } }
+    let selectedShipId = null;
+    let horizontal = true;
+    let hoverIdx = -1;
+
+    let isSubmitting = false;
+    let botShotLocks = new Set();
+    let confettiActive = false;
+
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(t._tid);
+      t._tid = setTimeout(() => t.classList.add("hidden"), 2400);
+    }
+
+    function showError(msg) {
+      $("error-text").textContent = msg;
+      $("error-banner").classList.remove("hidden");
+    }
+    $("btn-close-error").addEventListener("click", () => $("error-banner").classList.add("hidden"));
+
+    function showView(id) {
+      ["view-home", "view-lobby", "view-setup", "view-play", "view-finished"].forEach((v) => {
+        $(v).classList.toggle("hidden", v !== id);
+      });
+      $("header-room").classList.toggle("hidden", id === "view-home");
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function genCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let c = "";
+      for (let i = 0; i < 6; i++) c += chars[Math.floor(Math.random() * chars.length)];
+      return c;
+    }
+
+    function getFleetDef(gridSize) {
+      return gridSize === 8 ? FLEET_8 : FLEET_10;
+    }
+
+    function coordLabel(idx, size) {
+      const r = Math.floor(idx / size);
+      const c = idx % size;
+      return `${String.fromCharCode(65 + r)}${c + 1}`;
+    }
+
+    async function ensureAuth() {
+      if (auth.currentUser) { currentUser = auth.currentUser; return currentUser; }
+      try {
+        const cred = await signInAnonymously(auth);
+        currentUser = cred.user;
+        return currentUser;
+      } catch (err) {
+        showError(`Firebase Auth error (${err.code || err.message}). Ensure Anonymous Sign-In is enabled.`);
+        throw err;
+      }
+    }
+    onAuthStateChanged(auth, (u) => { if (u) currentUser = u; });
+
+    const urlCode = new URLSearchParams(window.location.search).get("code");
+    if (urlCode) {
+      $("join-code-input").value = urlCode.toUpperCase().slice(0, 6);
+      setTimeout(() => $("join-name-input").focus(), 100);
+    }
+
+    // ==================== SHIP PLACEMENT HELPERS ====================
+    function computePlacementCells(startIdx, shipSize, isHoriz, gridSize) {
+      const r = Math.floor(startIdx / gridSize);
+      const c = startIdx % gridSize;
+      const cells = [];
+      for (let i = 0; i < shipSize; i++) {
+        const nr = isHoriz ? r : r + i;
+        const nc = isHoriz ? c + i : c;
+        if (nr >= gridSize || nc >= gridSize) return null;
+        cells.push(nr * gridSize + nc);
+      }
+      return cells;
+    }
+
+    function hasOverlap(cells, ignoreShipId, shipsMap) {
+      const occupied = new Set();
+      Object.values(shipsMap).forEach((s) => {
+        if (s.id !== ignoreShipId) s.cells.forEach((c) => occupied.add(c));
+      });
+      return cells.some((c) => occupied.has(c));
+    }
+
+    function generateRandomFleet(gridSize) {
+      const fleet = getFleetDef(gridSize);
+      const result = {};
+      for (const ship of fleet) {
+        let placed = false;
+        for (let tries = 0; tries < 200; tries++) {
+          const isH = Math.random() < 0.5;
+          const idx = Math.floor(Math.random() * gridSize * gridSize);
+          const cells = computePlacementCells(idx, ship.size, isH, gridSize);
+          if (cells && !hasOverlap(cells, ship.id, result)) {
+            result[ship.id] = { id: ship.id, name: ship.name, size: ship.size, cells };
+            placed = true;
+            break;
+          }
+        }
+        if (!placed) return generateRandomFleet(gridSize);
+      }
+      return result;
+    }
+
+    // ==================== CREATE / JOIN ROOM ====================
+    $("btn-host-game").addEventListener("click", async () => {
+      const name = $("host-name-input").value.trim();
+      if (!name) { showToast("Enter your Admiral name first."); return; }
+      $("btn-host-game").disabled = true;
+      try {
+        const user = await ensureAuth();
+        const code = genCode();
+        await setDoc(doc(db, "games", code), {
+          gameType: "fleet_strike",
+          code,
+          hostId: user.uid,
+          status: "lobby",
+          gridSize: 10,
+          streakMode: false,
+          vsBot: false,
+          matchNum: 0,
+          p1Uid: user.uid,
+          p2Uid: "",
+          p1Name: name,
+          p2Name: "",
+          p1Ready: false,
+          p2Ready: false,
+          p1Ships: [],
+          p2Ships: [],
+          p1Shots: [],
+          p2Shots: [],
+          turnUid: "",
+          lastAction: "",
+          winnerUid: "",
+          winnerName: "",
+          createdAt: serverTimestamp()
+        });
+        await setDoc(doc(db, "players", `${code}_${user.uid}`), {
+          gameCode: code,
+          uid: user.uid,
+          name,
+          wins: 0,
+          joinedAt: Date.now()
+        });
+        enterRoom(code);
+      } catch (err) {
+        showError(`Could not create room: ${err.message}`);
+      } finally {
+        $("btn-host-game").disabled = false;
+      }
+    });
+
+    $("btn-join-game").addEventListener("click", async () => {
+      const code = $("join-code-input").value.trim().toUpperCase();
+      const name = $("join-name-input").value.trim();
+      if (code.length < 4) { showToast("Enter a valid room code."); return; }
+      if (!name) { showToast("Enter your Admiral name."); return; }
+      $("btn-join-game").disabled = true;
+      try {
+        const user = await ensureAuth();
+        const snap = await getDoc(doc(db, "games", code));
+        if (!snap.exists() || snap.data().gameType !== "fleet_strike") {
+          showToast("FleetStrike room not found.");
+          return;
+        }
+        const g = snap.data();
+        const pRef = doc(db, "players", `${code}_${user.uid}`);
+        const existing = await getDoc(pRef);
+        if (!existing.exists()) {
+          if (g.status !== "lobby") {
+            showToast("Battle already in progress!");
+            return;
+          }
+          if (g.p2Uid && g.p2Uid !== user.uid && g.p2Uid !== "bot") {
+            showToast("This 1v1 room already has 2 players.");
+            return;
+          }
+          await setDoc(pRef, {
+            gameCode: code,
+            uid: user.uid,
+            name,
+            wins: 0,
+            joinedAt: Date.now()
+          });
+          await updateDoc(doc(db, "games", code), { p2Uid: user.uid, p2Name: name, vsBot: false });
+        } else {
+          await updateDoc(pRef, { name });
+        }
+        enterRoom(code);
+      } catch (err) {
+        showError(`Could not join room: ${err.message}`);
+      } finally {
+        $("btn-join-game").disabled = false;
+      }
+    });
+
+    function enterRoom(code) {
+      cleanup();
+      currentGameCode = code;
+      $("header-code").textContent = code;
+
+      unsubGame = onSnapshot(doc(db, "games", code), (snap) => {
+        if (!snap.exists()) { leaveRoom(); return; }
+        currentGame = snap.data();
+        renderState();
+        maybeTriggerBotShot();
+      }, (err) => showError(`Sync error: ${err.message}`));
+
+      const pq = query(collection(db, "players"), where("gameCode", "==", code));
+      unsubPlayers = onSnapshot(pq, (snap) => {
+        playersList = snap.docs
+          .map((d) => d.data())
+          .sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0))
+          .slice(0, 2);
+        renderState();
+      });
+    }
+
+    function cleanup() {
+      if (unsubGame) { unsubGame(); unsubGame = null; }
+      if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
+      stopConfetti();
+    }
+
+    function leaveRoom() {
+      cleanup();
+      currentGameCode = null;
+      currentGame = null;
+      playersList = [];
+      setupMatchKey = "";
+      botShotLocks.clear();
+      showView("view-home");
+    }
+
+    $("btn-leave-top").addEventListener("click", leaveRoom);
+    $("btn-back-home").addEventListener("click", leaveRoom);
+
+    $("btn-copy-link").addEventListener("click", async () => {
+      const url = `${window.location.origin}${window.location.pathname}?code=${currentGameCode}`;
+      try { await navigator.clipboard.writeText(url); showToast("Join link copied!"); }
+      catch { showToast(`Room code: ${currentGameCode}`); }
+    });
+
+    // ==================== LOBBY CONTROLS ====================
+    ["setting-grid", "setting-streak"].forEach((id) => {
+      $(id).addEventListener("change", () => {
+        if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+        updateDoc(doc(db, "games", currentGameCode), {
+          gridSize: Number($("setting-grid").value),
+          streakMode: $("setting-streak").value === "true"
+        });
+      });
+    });
+
+    async function launchBattle(useBot, fromLobby) {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      const gridSize = fromLobby ? Number($("setting-grid").value) : (currentGame.gridSize || 10);
+      const streakMode = fromLobby ? ($("setting-streak").value === "true") : Boolean(currentGame.streakMode);
+      const nextMatch = (currentGame.matchNum || 0) + 1;
+
+      const p1 = playersList[0] || { uid: currentUser.uid, name: "Host" };
+      const p2 = useBot
+        ? { uid: "bot", name: "Admiral Bot" }
+        : (playersList[1] || { uid: currentGame.p2Uid, name: currentGame.p2Name });
+
+      if (!useBot && (!p2 || !p2.uid)) {
+        showToast("Need a 2nd player to start 1v1 — or tap Start vs. Bot!");
+        return;
+      }
+
+      const botShips = useBot ? Object.values(generateRandomFleet(gridSize)) : [];
+      botShotLocks.clear();
+
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "setup",
+        gridSize,
+        streakMode,
+        vsBot: useBot,
+        matchNum: nextMatch,
+        p1Uid: p1.uid,
+        p1Name: p1.name,
+        p2Uid: p2.uid,
+        p2Name: p2.name,
+        p1Ready: false,
+        p2Ready: useBot,
+        p1Ships: [],
+        p2Ships: botShips,
+        p1Shots: [],
+        p2Shots: [],
+        turnUid: p1.uid,
+        lastAction: "⚓ Deploy your fleets!",
+        winnerUid: "",
+        winnerName: ""
+      });
+    }
+
+    $("btn-start-pvp").addEventListener("click", () => launchBattle(false, true));
+    $("btn-start-bot").addEventListener("click", () => launchBattle(true, true));
+    $("btn-instant-rematch").addEventListener("click", () => launchBattle(Boolean(currentGame?.vsBot), false));
+
+    $("btn-play-again").addEventListener("click", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "lobby",
+        p1Ready: false,
+        p2Ready: false
+      });
+    });
+
+    // ==================== SHIP SETUP INTERACTIONS ====================
+    function initSetupForMatch(matchNum, gridSize) {
+      const key = `${currentGameCode}_${matchNum}_${gridSize}`;
+      if (setupMatchKey === key) return;
+      setupMatchKey = key;
+      placedShips = {};
+      selectedShipId = getFleetDef(gridSize)[0].id;
+      horizontal = true;
+      hoverIdx = -1;
+      $("btn-rotate").textContent = "🔄 Orientation: Horizontal";
+    }
+
+    $("ship-dock").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-ship-id]");
+      if (!btn) return;
+      selectedShipId = btn.dataset.shipId;
+      renderSetupBoard();
+    });
+
+    $("btn-rotate").addEventListener("click", () => {
+      horizontal = !horizontal;
+      $("btn-rotate").textContent = horizontal ? "🔄 Orientation: Horizontal" : "🔄 Orientation: Vertical";
+      renderSetupBoard();
+    });
+
+    $("btn-randomize").addEventListener("click", () => {
+      if (!currentGame) return;
+      placedShips = generateRandomFleet(currentGame.gridSize || 10);
+      selectedShipId = null;
+      renderSetupBoard();
+    });
+
+    $("btn-clear-ships").addEventListener("click", () => {
+      if (!currentGame) return;
+      placedShips = {};
+      selectedShipId = getFleetDef(currentGame.gridSize || 10)[0].id;
+      renderSetupBoard();
+    });
+
+    $("setup-grid").addEventListener("mouseover", (e) => {
+      const cell = e.target.closest("[data-idx]");
+      if (!cell || !selectedShipId) return;
+      hoverIdx = Number(cell.dataset.idx);
+      renderSetupBoard();
+    });
+
+    $("setup-grid").addEventListener("mouseleave", () => {
+      if (hoverIdx !== -1) { hoverIdx = -1; renderSetupBoard(); }
+    });
+
+    $("setup-grid").addEventListener("click", (e) => {
+      const cell = e.target.closest("[data-idx]");
+      if (!cell || !currentGame) return;
+      const gridSize = currentGame.gridSize || 10;
+      const fleet = getFleetDef(gridSize);
+      const idx = Number(cell.dataset.idx);
+
+      // If no ship selected, clicking an existing ship picks it back up
+      if (!selectedShipId) {
+        const hitShip = Object.values(placedShips).find((s) => s.cells.includes(idx));
+        if (hitShip) {
+          delete placedShips[hitShip.id];
+          selectedShipId = hitShip.id;
+          renderSetupBoard();
+        }
+        return;
+      }
+
+      const shipDef = fleet.find((s) => s.id === selectedShipId);
+      if (!shipDef) return;
+
+      const cells = computePlacementCells(idx, shipDef.size, horizontal, gridSize);
+      if (!cells) { showToast("Ship doesn't fit there — try rotating!"); return; }
+      if (hasOverlap(cells, shipDef.id, placedShips)) { showToast("Ships can't overlap!"); return; }
+
+      placedShips[shipDef.id] = { id: shipDef.id, name: shipDef.name, size: shipDef.size, cells };
+
+      // Auto-select next unplaced ship
+      const nextUnplaced = fleet.find((s) => !placedShips[s.id]);
+      selectedShipId = nextUnplaced ? nextUnplaced.id : null;
+      renderSetupBoard();
+    });
+
+    $("btn-lock-fleet").addEventListener("click", async () => {
+      if (!currentGame || isSubmitting) return;
+      const fleet = getFleetDef(currentGame.gridSize || 10);
+      if (Object.keys(placedShips).length < fleet.length) {
+        showToast("Place all your ships first!");
+        return;
+      }
+
+      isSubmitting = true;
+      try {
+        const isP1 = currentUser.uid === currentGame.p1Uid;
+        const shipsArr = Object.values(placedShips);
+        const otherReady = isP1 ? currentGame.p2Ready : currentGame.p1Ready;
+
+        const patch = isP1
+          ? { p1Ships: shipsArr, p1Ready: true }
+          : { p2Ships: shipsArr, p2Ready: true };
+
+        if (otherReady) {
+          const starter = Math.random() < 0.5 ? currentGame.p1Uid : (currentGame.vsBot ? currentGame.p1Uid : currentGame.p2Uid);
+          const starterName = starter === currentGame.p1Uid ? currentGame.p1Name : currentGame.p2Name;
+          patch.status = "playing";
+          patch.turnUid = starter;
+          patch.lastAction = `🚢 Both fleets deployed! ${starterName} fires first!`;
+        }
+
+        await updateDoc(doc(db, "games", currentGameCode), patch);
+      } catch (err) {
+        showError(`Could not lock fleet: ${err.message}`);
+      } finally {
+        isSubmitting = false;
+      }
+    });
+
+    // ==================== FIRING LOGIC (HUMAN & BOT) ====================
+    async function executeShot(shooterUid, targetIdx) {
+      if (!currentGame || currentGame.status !== "playing" || currentGame.turnUid !== shooterUid) return;
+
+      const isP1 = shooterUid === currentGame.p1Uid;
+      const shots = [...(isP1 ? (currentGame.p1Shots || []) : (currentGame.p2Shots || []))];
+      if (shots.some((s) => s.idx === targetIdx)) return;
+
+      const enemyShips = isP1 ? (currentGame.p2Ships || []) : (currentGame.p1Ships || []);
+      const shooterName = isP1 ? currentGame.p1Name : currentGame.p2Name;
+      const otherUid = isP1 ? currentGame.p2Uid : currentGame.p1Uid;
+      const gridSize = currentGame.gridSize || 10;
+
+      const hitShip = enemyShips.find((ship) => ship.cells.includes(targetIdx));
+      const isHit = Boolean(hitShip);
+
+      shots.push({ idx: targetIdx, hit: isHit, sunkId: null });
+      const hitSet = new Set(shots.filter((s) => s.hit).map((s) => s.idx));
+
+      let sunkShip = null;
+      if (hitShip && hitShip.cells.every((c) => hitSet.has(c))) {
+        sunkShip = hitShip;
+        shots[shots.length - 1].sunkId = hitShip.id;
+      }
+
+      const allSunk = enemyShips.length > 0 && enemyShips.every((ship) => ship.cells.every((c) => hitSet.has(c)));
+      const coord = coordLabel(targetIdx, gridSize);
+
+      let msg = isHit
+        ? (sunkShip
+          ? `☠️ ${shooterName} fired at ${coord} — SUNK the ${sunkShip.name}!`
+          : `💥 ${shooterName} fired at ${coord} — DIRECT HIT!`)
+        : `💦 ${shooterName} fired at ${coord} — Splash (Miss).`;
+
+      const patch = isP1 ? { p1Shots: shots } : { p2Shots: shots };
+
+      if (allSunk) {
+        patch.status = "finished";
+        patch.winnerUid = shooterUid;
+        patch.winnerName = shooterName;
+        patch.lastAction = `🏆 ${shooterName} sank the entire enemy fleet!`;
+
+        if (shooterUid !== "bot") {
+          const wp = playersList.find((p) => p.uid === shooterUid);
+          if (wp) {
+            await updateDoc(doc(db, "players", `${currentGameCode}_${shooterUid}`), {
+              wins: (wp.wins || 0) + 1
+            });
+          }
+        }
+      } else {
+        const keepTurn = isHit && Boolean(currentGame.streakMode);
+        patch.turnUid = keepTurn ? shooterUid : otherUid;
+        patch.lastAction = keepTurn ? `${msg} 🔥 Shoot again!` : msg;
+      }
+
+      await updateDoc(doc(db, "games", currentGameCode), patch);
+    }
+
+    $("enemy-grid").addEventListener("click", async (e) => {
+      const cell = e.target.closest("[data-idx]");
+      if (!cell || isSubmitting || !currentGame || currentGame.status !== "playing") return;
+      if (currentGame.turnUid !== currentUser?.uid) return;
+
+      const idx = Number(cell.dataset.idx);
+      const isP1 = currentUser.uid === currentGame.p1Uid;
+      const myShots = isP1 ? (currentGame.p1Shots || []) : (currentGame.p2Shots || []);
+      if (myShots.some((s) => s.idx === idx)) return;
+
+      isSubmitting = true;
+      try { await executeShot(currentUser.uid, idx); }
+      catch (err) { showError(`Shot failed: ${err.message}`); }
+      finally { isSubmitting = false; }
+    });
+
+    // Smart Hunt/Target Bot AI (Host-driven)
+    function chooseBotTarget(gridSize, botShots, playerShips) {
+      const firedSet = new Set(botShots.map((s) => s.idx));
+      const hitSet = new Set(botShots.filter((s) => s.hit).map((s) => s.idx));
+
+      // Find hits belonging to ships that are NOT yet sunk
+      const sunkCells = new Set();
+      playerShips.forEach((ship) => {
+        if (ship.cells.every((c) => hitSet.has(c))) {
+          ship.cells.forEach((c) => sunkCells.add(c));
+        }
+      });
+
+      const activeHits = [...hitSet].filter((c) => !sunkCells.has(c));
+      const candidates = [];
+
+      if (activeHits.length > 0) {
+        for (const h of activeHits) {
+          const r = Math.floor(h / gridSize);
+          const c = h % gridSize;
+          const neighbors = [
+            r > 0 ? (r - 1) * gridSize + c : -1,
+            r < gridSize - 1 ? (r + 1) * gridSize + c : -1,
+            c > 0 ? r * gridSize + (c - 1) : -1,
+            c < gridSize - 1 ? r * gridSize + (c + 1) : -1
+          ];
+          neighbors.forEach((n) => {
+            if (n !== -1 && !firedSet.has(n)) candidates.push(n);
+          });
+        }
+      }
+
+      if (candidates.length > 0) {
+        return candidates[Math.floor(Math.random() * candidates.length)];
+      }
+
+      // Checkerboard hunt pattern
+      const parity = [];
+      const fallback = [];
+      for (let i = 0; i < gridSize * gridSize; i++) {
+        if (firedSet.has(i)) continue;
+        const r = Math.floor(i / gridSize);
+        const c = i % gridSize;
+        if ((r + c) % 2 === 0) parity.push(i);
+        else fallback.push(i);
+      }
+      const pool = parity.length ? parity : fallback;
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    function maybeTriggerBotShot() {
+      if (!currentGame || !currentGame.vsBot || currentGame.status !== "playing") return;
+      if (currentGame.hostId !== currentUser?.uid || currentGame.turnUid !== "bot") return;
+
+      const shotsCount = (currentGame.p2Shots || []).length;
+      const key = `${currentGame.matchNum}_${shotsCount}`;
+      if (botShotLocks.has(key)) return;
+      botShotLocks.add(key);
+
+      setTimeout(() => {
+        if (currentGame?.status === "playing" && currentGame.turnUid === "bot") {
+          const idx = chooseBotTarget(currentGame.gridSize || 10, currentGame.p2Shots || [], currentGame.p1Ships || []);
+          if (idx !== undefined) executeShot("bot", idx);
+        }
+      }, 900);
+    }
+
+    // ==================== RENDER FUNCTIONS ====================
+    function renderSetupBoard() {
+      if (!currentGame) return;
+      const gridSize = currentGame.gridSize || 10;
+      const fleet = getFleetDef(gridSize);
+      const isP1 = currentUser?.uid === currentGame.p1Uid;
+      const amReady = isP1 ? currentGame.p1Ready : currentGame.p2Ready;
+
+      // Ship Dock
+      $("ship-dock").innerHTML = fleet.map((s) => {
+        const isPlaced = Boolean(placedShips[s.id]);
+        const isSel = selectedShipId === s.id;
+        return `
+          <button type="button" class="ship-pill ${isSel ? "selected" : ""} ${isPlaced ? "placed" : ""}" data-ship-id="${s.id}" ${amReady ? "disabled" : ""}>
+            <span>${isPlaced ? "✅" : "🚢"} ${s.name}</span>
+            <span class="ship-dots">${"<span></span>".repeat(s.size)}</span>
+          </button>
+        `;
+      }).join("");
+
+      const shipCells = new Set();
+      Object.values(placedShips).forEach((s) => s.cells.forEach((c) => shipCells.add(c)));
+
+      let previewCells = new Set();
+      let previewValid = false;
+      if (!amReady && selectedShipId && hoverIdx !== -1) {
+        const def = fleet.find((s) => s.id === selectedShipId);
+        if (def) {
+          const cells = computePlacementCells(hoverIdx, def.size, horizontal, gridSize);
+          if (cells) {
+            previewCells = new Set(cells);
+            previewValid = !hasOverlap(cells, def.id, placedShips);
+          }
+        }
+      }
+
+      const gridEl = $("setup-grid");
+      gridEl.style.gridTemplateColumns = `repeat(${gridSize}, 1fr)`;
+      gridEl.innerHTML = Array.from({ length: gridSize * gridSize }, (_, i) => {
+        const hasShip = shipCells.has(i);
+        const inPrev = previewCells.has(i);
+        const cls = [
+          "cell",
+          amReady ? "" : "clickable",
+          hasShip ? "ship" : "",
+          inPrev ? (previewValid ? "preview-ok" : "preview-bad") : ""
+        ].join(" ");
+        return `<div class="${cls}" data-idx="${i}"></div>`;
+      }).join("");
+
+      const allPlaced = Object.keys(placedShips).length === fleet.length;
+      $("btn-lock-fleet").disabled = amReady || !allPlaced;
+      $("btn-lock-fleet").classList.toggle("hidden", amReady);
+      $("setup-wait-msg").classList.toggle("hidden", !amReady);
+      $("btn-rotate").disabled = amReady;
+      $("btn-randomize").disabled = amReady;
+      $("btn-clear-ships").disabled = amReady;
+    }
+
+    function renderFleetStrip(elId, ships, shots) {
+      const hitSet = new Set((shots || []).filter((s) => s.hit).map((s) => s.idx));
+      let afloat = 0;
+      $(elId).innerHTML = (ships || []).map((ship) => {
+        const sunk = ship.cells.every((c) => hitSet.has(c));
+        if (!sunk) afloat++;
+        return `<span class="ft-badge ${sunk ? "sunk" : ""}">${sunk ? "☠️" : "🚢"} ${ship.name} (${ship.size})</span>`;
+      }).join("");
+      return afloat;
+    }
+
+    function renderOceanGrid(elId, gridSize, ships, shots, showUnstruckShips, clickable) {
+      const shotMap = {};
+      (shots || []).forEach((s) => { shotMap[s.idx] = s; });
+      const lastIdx = shots && shots.length ? shots[shots.length - 1].idx : -1;
+
+      const hitSet = new Set((shots || []).filter((s) => s.hit).map((s) => s.idx));
+      const sunkCells = new Set();
+      const shipCells = new Set();
+
+      (ships || []).forEach((ship) => {
+        const isSunk = ship.cells.every((c) => hitSet.has(c));
+        ship.cells.forEach((c) => {
+          shipCells.add(c);
+          if (isSunk) sunkCells.add(c);
+        });
+      });
+
+      const el = $(elId);
+      el.style.gridTemplateColumns = `repeat(${gridSize}, 1fr)`;
+      el.innerHTML = Array.from({ length: gridSize * gridSize }, (_, i) => {
+        const shot = shotMap[i];
+        const isSunk = sunkCells.has(i);
+        const hasShip = shipCells.has(i);
+        const cls = ["cell"];
+        let icon = "";
+
+        if (isSunk) {
+          cls.push("sunk");
+          icon = "☠️";
+        } else if (shot) {
+          cls.push(shot.hit ? "hit" : "miss");
+          icon = shot.hit ? "💥" : "•";
+        } else {
+          if (showUnstruckShips && hasShip) cls.push("ship");
+          if (clickable) cls.push("clickable");
+        }
+
+        if (i === lastIdx) cls.push("last-shot");
+        return `<div class="${cls.join(" ")}" ${clickable && !shot ? `data-idx="${i}"` : ""}>${icon}</div>`;
+      }).join("");
+    }
+
+    function renderState() {
+      if (!currentGame) return;
+      const isHost = currentGame.hostId === currentUser?.uid;
+      const gridSize = currentGame.gridSize || 10;
+
+      // ---- LOBBY ----
+      if (currentGame.status === "lobby") {
+        stopConfetti();
+        showView("view-lobby");
+        $("lobby-code").textContent = currentGame.code;
+        const joinUrl = `${window.location.origin}${window.location.pathname}?code=${currentGame.code}`;
+        const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(joinUrl)}`;
+        if ($("lobby-qr").src !== qrSrc) $("lobby-qr").src = qrSrc;
+
+        $("lobby-player-count").textContent = playersList.length;
+        const summary = `${gridSize === 8 ? "Quick 8×8" : "Classic 10×10"} • ${currentGame.streakMode ? "🔥 Streak Mode" : "1 Shot/Turn"}`;
+        $("lobby-rules-summary").textContent = summary;
+        $("guest-lobby-summary").textContent = summary;
+
+        $("lobby-players").innerHTML = playersList.map((p) => `
+          <span class="chip ${p.uid === currentGame.hostId ? "host" : ""}">
+            ${p.uid === currentGame.hostId ? "👑" : "🚢"} ${escapeHtml(p.name)}
+            ${p.wins ? `<span style="color:#fde047;">(${p.wins}🏆)</span>` : ""}
+          </span>
+        `).join("");
+
+        $("host-lobby-controls").classList.toggle("hidden", !isHost);
+        $("guest-lobby-wait").classList.toggle("hidden", isHost);
+        if (isHost) {
+          $("setting-grid").value = String(gridSize);
+          $("setting-streak").value = String(Boolean(currentGame.streakMode));
+          $("btn-start-pvp").disabled = playersList.length < 2;
+          $("btn-start-pvp").textContent = playersList.length < 2 ? "🚢 Start 1v1 (Need 2nd Player)" : "🚢 Start 1v1 Battle";
+        }
+        return;
+      }
+
+      // ---- SETUP ----
+      if (currentGame.status === "setup") {
+        stopConfetti();
+        showView("view-setup");
+        initSetupForMatch(currentGame.matchNum || 1, gridSize);
+        const readyCount = (currentGame.p1Ready ? 1 : 0) + (currentGame.p2Ready ? 1 : 0);
+        $("setup-ready-pill").textContent = `Fleets Ready: ${readyCount} / 2`;
+        renderSetupBoard();
+        return;
+      }
+
+      // ---- PLAYING ----
+      if (currentGame.status === "playing") {
+        stopConfetti();
+        showView("view-play");
+
+        const isP1 = currentUser?.uid === currentGame.p1Uid;
+        const isMyTurn = currentGame.turnUid === currentUser?.uid;
+        const myShips = isP1 ? (currentGame.p1Ships || []) : (currentGame.p2Ships || []);
+        const enemyShips = isP1 ? (currentGame.p2Ships || []) : (currentGame.p1Ships || []);
+        const myShots = isP1 ? (currentGame.p1Shots || []) : (currentGame.p2Shots || []);
+        const enemyShots = isP1 ? (currentGame.p2Shots || []) : (currentGame.p1Shots || []);
+        const enemyName = isP1 ? currentGame.p2Name : currentGame.p1Name;
+
+        $("enemy-name-lbl").textContent = enemyName || "Opponent";
+        $("enemy-panel").classList.toggle("target-active", isMyTurn);
+
+        const sb = $("status-banner");
+        sb.className = `status-banner ${isMyTurn ? "my-turn" : ""}`;
+        sb.textContent = isMyTurn
+          ? `🎯 YOUR TURN! Tap Enemy Waters to fire! — ${currentGame.lastAction || ""}`
+          : `⏳ ${enemyName}'s turn... ${currentGame.lastAction || ""}`;
+
+        const enemyAfloat = renderFleetStrip("enemy-fleet-strip", enemyShips, myShots);
+        const myAfloat = renderFleetStrip("my-fleet-strip", myShips, enemyShots);
+        $("enemy-left-lbl").textContent = `${enemyAfloat} left`;
+        $("my-left-lbl").textContent = `${myAfloat} left`;
+
+        renderOceanGrid("enemy-grid", gridSize, enemyShips, myShots, false, isMyTurn);
+        renderOceanGrid("my-grid", gridSize, myShips, enemyShots, true, false);
+        return;
+      }
+
+      // ---- FINISHED ----
+      if (currentGame.status === "finished") {
+        showView("view-finished");
+        const isP1 = currentUser?.uid === currentGame.p1Uid;
+        const myShips = isP1 ? (currentGame.p1Ships || []) : (currentGame.p2Ships || []);
+        const enemyShips = isP1 ? (currentGame.p2Ships || []) : (currentGame.p1Ships || []);
+        const myShots = isP1 ? (currentGame.p1Shots || []) : (currentGame.p2Shots || []);
+        const enemyShots = isP1 ? (currentGame.p2Shots || []) : (currentGame.p1Shots || []);
+        const enemyName = isP1 ? currentGame.p2Name : currentGame.p1Name;
+
+        const iWon = currentGame.winnerUid === currentUser?.uid;
+        $("win-headline").textContent = iWon
+          ? `🏆 Victory, ${currentGame.winnerName}!`
+          : `💥 ${currentGame.winnerName} Wins the Battle!`;
+        $("win-sub").textContent = currentGame.lastAction || "";
+
+        $("rev-enemy-title").textContent = `${enemyName}'s Fleet Revealed`;
+        renderOceanGrid("rev-enemy-grid", gridSize, enemyShips, myShots, true, false);
+        renderOceanGrid("rev-my-grid", gridSize, myShips, enemyShots, true, false);
+
+        const sorted = [...playersList].sort((a, b) => (b.wins || 0) - (a.wins || 0));
+        $("final-standings").innerHTML = sorted.map((p, i) => `
+          <div class="standing-row ${p.uid === currentGame.winnerUid ? "champ" : ""}">
+            <span>${i === 0 ? "🥇" : "🥈"} ${escapeHtml(p.name)}</span>
+            <span>${p.wins || 0} 🏆</span>
+          </div>
+        `).join("");
+
+        $("btn-instant-rematch").classList.toggle("hidden", !isHost);
+        $("btn-play-again").classList.toggle("hidden", !isHost);
+        startConfetti();
+      }
+    }
+
+    // ==================== CONFETTI ====================
+    function startConfetti() {
+      if (confettiActive) return;
+      confettiActive = true;
+      const c = $("confetti-canvas");
+      c.classList.remove("hidden");
+      const cctx = c.getContext("2d");
+      c.width = window.innerWidth;
+      c.height = window.innerHeight;
+
+      const palette = ["#38bdf8", "#facc15", "#22c55e", "#f97316", "#ef4444", "#ffffff"];
+      const pieces = Array.from({ length: 120 }, () => ({
+        x: Math.random() * c.width,
+        y: Math.random() * -c.height,
+        w: 7 + Math.random() * 6,
+        h: 10 + Math.random() * 8,
+        col: palette[Math.floor(Math.random() * palette.length)],
+        vy: 2.2 + Math.random() * 3.5,
+        vx: (Math.random() - 0.5) * 2.4,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 0.16
+      }));
+
+      function frame() {
+        if (!confettiActive) return;
+        cctx.clearRect(0, 0, c.width, c.height);
+        for (const p of pieces) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vr;
+          if (p.y > c.height + 20) { p.y = -20; p.x = Math.random() * c.width; }
+          cctx.save();
+          cctx.translate(p.x, p.y);
+          cctx.rotate(p.rot);
+          cctx.fillStyle = p.col;
+          cctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          cctx.restore();
+        }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
+
+    function stopConfetti() {
+      confettiActive = false;
+      $("confetti-canvas").classList.add("hidden");
+    }
+
+    ensureAuth().catch(() => {});
+  </script>
+
+  <script src="games-menu.js"></script>
+</body>
+</html>
