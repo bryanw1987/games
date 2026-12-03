@@ -1,0 +1,1415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BingoBash — Live Multiplayer Bingo</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1c2842;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --pink: #ec4899;
+      --gold: #facc15;
+      --amber: #f59e0b;
+      --green: #22c55e;
+      --red: #ef4444;
+      --cyan: #38bdf8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #311042 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px;
+      padding-bottom: 90px;
+    }
+
+    .hidden { display: none !important; }
+    .container { width: 100%; max-width: 820px; margin: 0 auto; }
+
+    /* Topbar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 16px;
+      margin-bottom: 14px;
+      background: rgba(19, 28, 49, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      backdrop-filter: blur(10px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      font-size: 1.2rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand .badge {
+      font-size: 0.7rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--pink), var(--amber));
+      color: #fff;
+      padding: 3px 9px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .room-pill {
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Cards & Controls */
+    .card {
+      background: rgba(19, 28, 49, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+      margin-bottom: 14px;
+    }
+
+    h1 { font-size: 2rem; font-weight: 900; margin-bottom: 8px; }
+    h2 { font-size: 1.3rem; font-weight: 800; margin-bottom: 10px; }
+    h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 8px; }
+    p.sub { color: var(--muted); font-size: 0.93rem; line-height: 1.45; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 12px 18px;
+      border-radius: 14px;
+      border: none;
+      font-size: 0.96rem;
+      font-weight: 800;
+      cursor: pointer;
+      color: #fff;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+      user-select: none;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    .btn-primary { background: linear-gradient(135deg, var(--primary), #8b5cf6); }
+    .btn-pink { background: linear-gradient(135deg, var(--pink), #f43f5e); }
+    .btn-green { background: linear-gradient(135deg, #16a34a, var(--green)); }
+    .btn-gold { background: linear-gradient(135deg, #eab308, #d97706); color: #1c1917; font-weight: 900; }
+    .btn-ghost { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 8px 12px; font-size: 0.84rem; border-radius: 10px; }
+    .btn-block { width: 100%; }
+
+    input, select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 600;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--pink); }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .mt-12 { margin-top: 12px; }
+    .mt-16 { margin-top: 16px; }
+    .mt-20 { margin-top: 20px; }
+
+    #error-banner {
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid var(--red);
+      color: #fecaca;
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.9rem;
+    }
+
+    #toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      border: 1px solid var(--pink);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      z-index: 10000;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9990;
+    }
+
+    /* Lobby */
+    .join-code-big {
+      font-size: 2.6rem;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      color: var(--gold);
+      text-align: center;
+      margin: 6px 0;
+    }
+
+    .qr-wrap {
+      display: flex;
+      background: #fff;
+      padding: 12px;
+      border-radius: 16px;
+      width: fit-content;
+      margin: 12px auto;
+    }
+    .qr-wrap img { width: 165px; height: 165px; display: block; }
+
+    .player-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .chip.host { border-color: var(--gold); color: #fde68a; }
+
+    /* Caller Stage */
+    .caller-stage {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      background: rgba(11, 17, 32, 0.6);
+      border: 2px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+
+    .ball-current-wrap {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .bingo-ball {
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      color: #fff;
+      border: 4px solid rgba(255, 255, 255, 0.85);
+      box-shadow: inset -6px -8px 14px rgba(0, 0, 0, 0.35), 0 8px 20px rgba(0, 0, 0, 0.5);
+      flex-shrink: 0;
+    }
+    .bingo-ball.pop { animation: ballPop 0.35s cubic-bezier(0.22, 1.35, 0.36, 1); }
+    @keyframes ballPop {
+      0% { transform: scale(0.45) rotate(-18deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+    .bingo-ball .b-let { font-size: 0.82rem; line-height: 1; opacity: 0.92; letter-spacing: 0.05em; }
+    .bingo-ball .b-num { font-size: 1.75rem; line-height: 1.05; }
+
+    .ball-B { background: radial-gradient(circle at 30% 30%, #60a5fa, #1d4ed8); }
+    .ball-I { background: radial-gradient(circle at 30% 30%, #f87171, #b91c1c); }
+    .ball-N { background: radial-gradient(circle at 30% 30%, #c084fc, #7e22ce); }
+    .ball-G { background: radial-gradient(circle at 30% 30%, #4ade80, #15803d); }
+    .ball-O { background: radial-gradient(circle at 30% 30%, #fde047, #ca8a04); color: #1c1917; }
+    .ball-empty { background: var(--surface-2); border-style: dashed; color: var(--muted); }
+
+    .recent-balls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .mini-ball {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 0.78rem;
+      line-height: 1;
+      border: 2px solid rgba(255, 255, 255, 0.55);
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Full Called Board Drawer */
+    .called-board {
+      display: grid;
+      grid-template-columns: repeat(15, minmax(0, 1fr));
+      gap: 4px;
+      background: rgba(11, 17, 32, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px;
+      margin-bottom: 14px;
+    }
+    .cb-num {
+      text-align: center;
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 4px 0;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      color: #475569;
+    }
+    .cb-num.hit {
+      background: var(--gold);
+      color: #1c1917;
+    }
+
+    /* 5x5 BINGO Card */
+    .bingo-card-wrap {
+      max-width: 430px;
+      margin: 0 auto;
+    }
+
+    .bingo-headers {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .bh-cell {
+      text-align: center;
+      font-size: 1.35rem;
+      font-weight: 900;
+      padding: 8px 0;
+      border-radius: 12px;
+      color: #fff;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+    }
+    .bh-B { background: #2563eb; }
+    .bh-I { background: #dc2626; }
+    .bh-N { background: #9333ea; }
+    .bh-G { background: #16a34a; }
+    .bh-O { background: #eab308; color: #1c1917; text-shadow: none; }
+
+    .bingo-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+
+    .b-cell {
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      background: var(--surface-2);
+      color: #f8fafc;
+      font-size: clamp(1.15rem, 4.5vw, 1.55rem);
+      font-weight: 900;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      user-select: none;
+      transition: transform 0.12s, background 0.15s, border-color 0.15s, box-shadow 0.15s;
+    }
+    .b-cell:active { transform: scale(0.94); }
+    .b-cell.called-hint {
+      border-color: rgba(250, 204, 21, 0.55);
+    }
+    .b-cell.daubed {
+      background: radial-gradient(circle, #ec4899 0%, #be185d 100%);
+      border-color: #fbcfe8;
+      color: #fff;
+      box-shadow: 0 0 14px rgba(236, 72, 153, 0.45);
+    }
+    .b-cell.daubed::after {
+      content: "";
+      position: absolute;
+      inset: 5px;
+      border-radius: 50%;
+      border: 2px dashed rgba(255, 255, 255, 0.45);
+      pointer-events: none;
+    }
+    .b-cell.free-cell {
+      background: linear-gradient(135deg, #eab308, #d97706);
+      border-color: #fef08a;
+      color: #1c1917;
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+      cursor: default;
+    }
+    .b-cell.win-cell {
+      background: linear-gradient(135deg, #22c55e, #15803d) !important;
+      border-color: #fde047 !important;
+      box-shadow: 0 0 18px rgba(34, 197, 94, 0.75) !important;
+    }
+
+    /* Big BINGO Shout Button */
+    .btn-bingo-shout {
+      margin-top: 14px;
+      width: 100%;
+      padding: 16px;
+      font-size: 1.25rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      border-radius: 16px;
+      border: none;
+      color: #fff;
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      cursor: not-allowed;
+      opacity: 0.5;
+      transition: transform 0.15s, box-shadow 0.2s, opacity 0.2s;
+    }
+    .btn-bingo-shout.ready {
+      opacity: 1;
+      cursor: pointer;
+      background: linear-gradient(135deg, #eab308, #f97316, #ec4899);
+      border-color: #fef08a;
+      color: #fff;
+      box-shadow: 0 0 28px rgba(250, 204, 21, 0.65);
+      animation: bingoPulse 1s infinite alternate;
+    }
+    @keyframes bingoPulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.03); }
+    }
+
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      cursor: pointer;
+    }
+    .toggle-pill input { width: auto; accent-color: var(--pink); }
+
+    /* Standings */
+    .standings-list { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+    .standing-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface-2);
+      padding: 11px 15px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-weight: 700;
+    }
+    .standing-row.champ { border-color: var(--gold); background: rgba(250, 204, 21, 0.16); }
+
+    @media (max-width: 520px) {
+      .called-board { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas" class="hidden"></canvas>
+  <div id="toast" class="hidden"></div>
+
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <span>🎱 BingoBash</span>
+        <span class="badge">2–20 Players</span>
+      </div>
+      <div id="header-room" class="room-pill hidden">
+        <span>ROOM: <strong id="header-code">------</strong></span>
+        <button id="btn-leave-top" class="btn btn-ghost btn-sm" style="padding:4px 10px;">Leave</button>
+      </div>
+    </header>
+
+    <div id="error-banner" class="hidden">
+      <span id="error-text"></span>
+      <button id="btn-close-error" class="btn btn-ghost btn-sm">Dismiss</button>
+    </div>
+
+    <!-- ==================== VIEW: HOME ==================== -->
+    <section id="view-home">
+      <div class="card" style="text-align:center; padding: 28px 22px;">
+        <div style="font-size: 3rem; margin-bottom: 6px;">🎱🎉🏆</div>
+        <h1>BingoBash</h1>
+        <p class="sub" style="max-width: 540px; margin: 0 auto;">
+          Everyone gets a unique 5×5 B-I-N-G-O card right on their phone. Listen to the live ball caller, daub your matches, and be the first to slam <strong>BINGO!</strong>
+        </p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>🎤 Host a Room</h2>
+          <p class="sub">Pick your win pattern and caller speed, then share the QR code for up to 20 players.</p>
+          <div class="mt-16">
+            <label for="host-name-input">Your Screen Name</label>
+            <input id="host-name-input" type="text" maxlength="18" placeholder="e.g. Bryan" />
+          </div>
+          <button id="btn-host-game" class="btn btn-pink btn-block mt-16">Create Bingo Room</button>
+        </div>
+
+        <div class="card">
+          <h2>🎟️ Join a Room</h2>
+          <p class="sub">Enter the 6-letter room code or scan the host's QR code.</p>
+          <div class="mt-16">
+            <label for="join-code-input">Room Code</label>
+            <input id="join-code-input" type="text" maxlength="6" placeholder="ABCDEF" style="text-transform:uppercase; letter-spacing:0.15em;" />
+          </div>
+          <div class="mt-12">
+            <label for="join-name-input">Your Screen Name</label>
+            <input id="join-name-input" type="text" maxlength="18" placeholder="Your name" />
+          </div>
+          <button id="btn-join-game" class="btn btn-primary btn-block mt-16">Join Room</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: LOBBY ==================== -->
+    <section id="view-lobby" class="hidden">
+      <div class="card" style="text-align:center;">
+        <p class="sub" style="text-transform:uppercase; font-weight:800; letter-spacing:0.08em;">Join Code</p>
+        <div id="lobby-code" class="join-code-big">------</div>
+        <div class="qr-wrap"><img id="lobby-qr" alt="Scan to join BingoBash" /></div>
+        <div class="row" style="justify-content:center; margin-top:8px;">
+          <button id="btn-copy-link" class="btn btn-ghost btn-sm">📋 Copy Join Link</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <h2>Players (<span id="lobby-player-count">0</span> / 20)</h2>
+          <span class="sub" id="lobby-rules-summary" style="font-weight:700; color:#fde68a;">Classic Line • Auto (6s)</span>
+        </div>
+        <div id="lobby-players" class="player-chips"></div>
+      </div>
+
+      <div id="host-lobby-controls" class="card hidden">
+        <h2>⚙️ Bingo Settings</h2>
+        <div class="grid-2 mt-12">
+          <div>
+            <label for="setting-pattern">Win Pattern</label>
+            <select id="setting-pattern">
+              <option value="line" selected>Classic 5-in-a-Row (Row / Col / Diag)</option>
+              <option value="corners">Four Corners (Fast!)</option>
+              <option value="x">X-Pattern (Both Diagonals)</option>
+              <option value="blackout">Blackout (Full Card)</option>
+            </select>
+          </div>
+          <div>
+            <label for="setting-speed">Ball Caller Mode</label>
+            <select id="setting-speed">
+              <option value="4000">Auto-Call — Fast (4s)</option>
+              <option value="6000" selected>Auto-Call — Standard (6s)</option>
+              <option value="8000">Auto-Call — Relaxed (8s)</option>
+              <option value="0">Manual (Host Draws Each Ball)</option>
+            </select>
+          </div>
+        </div>
+        <button id="btn-start-game" class="btn btn-green btn-block mt-20">🎱 Start BingoBash</button>
+      </div>
+
+      <div id="guest-lobby-wait" class="card hidden" style="text-align:center;">
+        <h3>Waiting for the host to start drawing balls...</h3>
+        <p class="sub" id="guest-lobby-summary">Classic 5-in-a-Row • Auto-Call every 6s</p>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: PLAYING ==================== -->
+    <section id="view-play" class="hidden">
+      <div class="card" style="padding:16px;">
+        <!-- Top Info Strip -->
+        <div class="row" style="justify-content:space-between; margin-bottom:12px;">
+          <div class="row">
+            <span class="chip" id="play-pattern-badge" style="border-color:var(--gold); color:#fde68a;">🎯 Classic Line</span>
+            <span class="chip" id="play-count-badge">🎱 0 / 75</span>
+          </div>
+          <div class="row">
+            <button id="btn-toggle-voice" class="btn btn-ghost btn-sm" type="button">🔇 Voice Off</button>
+            <button id="btn-toggle-board" class="btn btn-ghost btn-sm" type="button">📋 All Called</button>
+          </div>
+        </div>
+
+        <!-- Caller Stage -->
+        <div class="caller-stage">
+          <div class="ball-current-wrap">
+            <div id="current-ball" class="bingo-ball ball-empty">
+              <span class="b-let">WAIT</span>
+              <span class="b-num">--</span>
+            </div>
+            <div>
+              <div style="font-size:0.75rem; font-weight:800; color:var(--muted); text-transform:uppercase;">Current Call</div>
+              <div id="current-call-text" style="font-size:1.15rem; font-weight:900; margin-top:2px;">Starting soon...</div>
+              <div id="caller-status-sub" class="sub" style="font-size:0.8rem;"></div>
+            </div>
+          </div>
+
+          <div>
+            <div style="font-size:0.7rem; font-weight:800; color:var(--muted); text-transform:uppercase; margin-bottom:4px;">Recent</div>
+            <div id="recent-balls" class="recent-balls"></div>
+          </div>
+        </div>
+
+        <!-- Host Caller Controls -->
+        <div id="host-caller-controls" class="row hidden" style="justify-content:center; margin-bottom:14px;">
+          <button id="btn-draw-now" class="btn btn-gold btn-sm" type="button">🎱 Draw Next Ball</button>
+          <button id="btn-pause-caller" class="btn btn-ghost btn-sm" type="button">⏸️ Pause Auto-Call</button>
+        </div>
+
+        <!-- Expandable Full 1-75 Called Board -->
+        <div id="called-board" class="called-board hidden"></div>
+
+        <!-- Player's 5x5 Bingo Card -->
+        <div class="bingo-card-wrap">
+          <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+            <span class="sub" style="font-weight:700; font-size:0.84rem;">Tap matching numbers to daub:</span>
+            <label class="toggle-pill" style="margin:0; text-transform:none;">
+              <input id="chk-auto-daub" type="checkbox" /> Auto-Daub
+            </label>
+          </div>
+
+          <div class="bingo-headers">
+            <div class="bh-cell bh-B">B</div>
+            <div class="bh-cell bh-I">I</div>
+            <div class="bh-cell bh-N">N</div>
+            <div class="bh-cell bh-G">G</div>
+            <div class="bh-cell bh-O">O</div>
+          </div>
+
+          <div id="bingo-grid" class="bingo-grid"></div>
+
+          <button id="btn-shout-bingo" class="btn-bingo-shout" type="button" disabled>
+            🎉 SHOUT BINGO!
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: FINISHED ==================== -->
+    <section id="view-finished" class="hidden">
+      <div class="card" style="text-align:center;">
+        <div style="font-size:3.8rem; margin-bottom:4px;">🎉🎱🏆</div>
+        <h1 id="win-headline">BINGO!</h1>
+        <p id="win-sub" class="sub"></p>
+
+        <!-- Verified Winning Card -->
+        <div class="bingo-card-wrap mt-16">
+          <div class="bingo-headers">
+            <div class="bh-cell bh-B">B</div>
+            <div class="bh-cell bh-I">I</div>
+            <div class="bh-cell bh-N">N</div>
+            <div class="bh-cell bh-G">G</div>
+            <div class="bh-cell bh-O">O</div>
+          </div>
+          <div id="winner-card-grid" class="bingo-grid"></div>
+        </div>
+
+        <h3 class="mt-20">🏆 Session Wins</h3>
+        <div id="final-standings" class="standings-list"></div>
+
+        <div class="row mt-20" style="justify-content:center;">
+          <button id="btn-instant-rematch" class="btn btn-green hidden">⚡ Instant Rematch (New Cards)</button>
+          <button id="btn-play-again" class="btn btn-primary hidden">🔄 Back to Lobby</button>
+          <button id="btn-back-home" class="btn btn-ghost">🏠 Back to BingoBash Home</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot,
+      collection, query, where, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAdZ5auDDA3El1UReu52GcMv88L7MVjyM4",
+      authDomain: "bwtrivia.firebaseapp.com",
+      projectId: "bwtrivia",
+      storageBucket: "bwtrivia.firebasestorage.app",
+      messagingSenderId: "905208729759",
+      appId: "1:905208729759:web:07633ff00736c3a387d2aa",
+      measurementId: "G-QKW9L9WHMZ"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const MAX_PLAYERS = 20;
+    const PATTERN_LABELS = {
+      line: "Classic 5-in-a-Row",
+      corners: "Four Corners",
+      x: "X-Pattern",
+      blackout: "Blackout"
+    };
+
+    let currentUser = null;
+    let currentGameCode = null;
+    let currentGame = null;
+    let playersList = [];
+    let unsubGame = null;
+    let unsubPlayers = null;
+
+    let myCard = [];         // Flat 25-element array (row-major; index 12 = 0 for FREE)
+    let myDaubs = new Set([12]);
+    let cardMatchKey = "";
+    let lastAnnouncedBall = null;
+    let voiceEnabled = false;
+    let autoCallTimer = null;
+    let isDrawing = false;
+    let isClaiming = false;
+    let confettiActive = false;
+
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(t._tid);
+      t._tid = setTimeout(() => t.classList.add("hidden"), 2500);
+    }
+
+    function showError(msg) {
+      $("error-text").textContent = msg;
+      $("error-banner").classList.remove("hidden");
+    }
+    $("btn-close-error").addEventListener("click", () => $("error-banner").classList.add("hidden"));
+
+    function showView(id) {
+      ["view-home", "view-lobby", "view-play", "view-finished"].forEach((v) => {
+        $(v).classList.toggle("hidden", v !== id);
+      });
+      $("header-room").classList.toggle("hidden", id === "view-home");
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function genCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let c = "";
+      for (let i = 0; i < 6; i++) c += chars[Math.floor(Math.random() * chars.length)];
+      return c;
+    }
+
+    function ballLetter(n) {
+      if (n <= 15) return "B";
+      if (n <= 30) return "I";
+      if (n <= 45) return "N";
+      if (n <= 60) return "G";
+      return "O";
+    }
+
+    function formatBall(n) {
+      return `${ballLetter(n)}-${n}`;
+    }
+
+    function speakBall(n) {
+      if (!voiceEnabled || !("speechSynthesis" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(`${ballLetter(n)} ${n}`);
+        utter.rate = 0.98;
+        window.speechSynthesis.speak(utter);
+      } catch {}
+    }
+
+    async function ensureAuth() {
+      if (auth.currentUser) { currentUser = auth.currentUser; return currentUser; }
+      try {
+        const cred = await signInAnonymously(auth);
+        currentUser = cred.user;
+        return currentUser;
+      } catch (err) {
+        showError(`Firebase Auth error (${err.code || err.message}). Ensure Anonymous Sign-In is enabled.`);
+        throw err;
+      }
+    }
+    onAuthStateChanged(auth, (u) => { if (u) currentUser = u; });
+
+    const urlCode = new URLSearchParams(window.location.search).get("code");
+    if (urlCode) {
+      $("join-code-input").value = urlCode.toUpperCase().slice(0, 6);
+      setTimeout(() => $("join-name-input").focus(), 100);
+    }
+
+    // ==================== CARD GENERATION & WIN CHECKING ====================
+    function generateBingoCard() {
+      const cols = [];
+      for (let c = 0; c < 5; c++) {
+        const start = c * 15 + 1;
+        const pool = Array.from({ length: 15 }, (_, i) => start + i);
+        cols.push(shuffle(pool).slice(0, 5));
+      }
+      // Convert column-major to row-major flat 25 array
+      const flat = [];
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+          flat.push(r === 2 && c === 2 ? 0 : cols[c][r]);
+        }
+      }
+      return flat;
+    }
+
+    function loadOrCreateCard(code, matchNum) {
+      const key = `bb_card_${code}_${matchNum}`;
+      if (cardMatchKey === key && myCard.length === 25) return;
+      cardMatchKey = key;
+
+      try {
+        const saved = JSON.parse(localStorage.getItem(key) || "null");
+        if (saved && Array.isArray(saved.card) && saved.card.length === 25) {
+          myCard = saved.card;
+          myDaubs = new Set(saved.daubs || [12]);
+          myDaubs.add(12);
+          return;
+        }
+      } catch {}
+
+      myCard = generateBingoCard();
+      myDaubs = new Set([12]);
+      saveLocalCard();
+    }
+
+    function saveLocalCard() {
+      if (!cardMatchKey) return;
+      try {
+        localStorage.setItem(cardMatchKey, JSON.stringify({
+          card: myCard,
+          daubs: [...myDaubs]
+        }));
+      } catch {}
+    }
+
+    function findWinningCells(pattern, daubSet, card, drawnSet) {
+      const isValid = (idx) => idx === 12 || (daubSet.has(idx) && drawnSet.has(card[idx]));
+
+      if (pattern === "corners") {
+        const corners = [0, 4, 20, 24];
+        return corners.every(isValid) ? corners : null;
+      }
+
+      if (pattern === "x") {
+        const xCells = [0, 6, 12, 18, 24, 4, 8, 16, 20];
+        return xCells.every(isValid) ? xCells : null;
+      }
+
+      if (pattern === "blackout") {
+        const all = Array.from({ length: 25 }, (_, i) => i);
+        return all.every(isValid) ? all : null;
+      }
+
+      // Classic 5-in-a-Row
+      const lines = [
+        // Rows
+        [0, 1, 2, 3, 4], [5, 6, 7, 8, 9], [10, 11, 12, 13, 14], [15, 16, 17, 18, 19], [20, 21, 22, 23, 24],
+        // Cols
+        [0, 5, 10, 15, 20], [1, 6, 11, 16, 21], [2, 7, 12, 17, 22], [3, 8, 13, 18, 23], [4, 9, 14, 19, 24],
+        // Diagonals
+        [0, 6, 12, 18, 24], [4, 8, 12, 16, 20]
+      ];
+      for (const line of lines) {
+        if (line.every(isValid)) return line;
+      }
+      return null;
+    }
+
+    // ==================== CREATE / JOIN ROOM ====================
+    $("btn-host-game").addEventListener("click", async () => {
+      const name = $("host-name-input").value.trim();
+      if (!name) { showToast("Enter your screen name first."); return; }
+      $("btn-host-game").disabled = true;
+      try {
+        const user = await ensureAuth();
+        const code = genCode();
+        await setDoc(doc(db, "games", code), {
+          gameType: "bingo_bash",
+          code,
+          hostId: user.uid,
+          status: "lobby",
+          pattern: "line",
+          callSpeedMs: 6000,
+          callerPaused: false,
+          matchNum: 0,
+          drawnBalls: [],
+          winnerUid: "",
+          winnerName: "",
+          winnerCard: [],
+          winnerCells: [],
+          createdAt: serverTimestamp()
+        });
+        await setDoc(doc(db, "players", `${code}_${user.uid}`), {
+          gameCode: code,
+          uid: user.uid,
+          name,
+          wins: 0,
+          joinedAt: Date.now()
+        });
+        enterRoom(code);
+      } catch (err) {
+        showError(`Could not create room: ${err.message}`);
+      } finally {
+        $("btn-host-game").disabled = false;
+      }
+    });
+
+    $("btn-join-game").addEventListener("click", async () => {
+      const code = $("join-code-input").value.trim().toUpperCase();
+      const name = $("join-name-input").value.trim();
+      if (code.length < 4) { showToast("Enter a valid room code."); return; }
+      if (!name) { showToast("Enter your screen name."); return; }
+      $("btn-join-game").disabled = true;
+      try {
+        const user = await ensureAuth();
+        const snap = await getDoc(doc(db, "games", code));
+        if (!snap.exists() || snap.data().gameType !== "bingo_bash") {
+          showToast("BingoBash room not found.");
+          return;
+        }
+        const pRef = doc(db, "players", `${code}_${user.uid}`);
+        const existing = await getDoc(pRef);
+        if (!existing.exists()) {
+          await setDoc(pRef, {
+            gameCode: code,
+            uid: user.uid,
+            name,
+            wins: 0,
+            joinedAt: Date.now()
+          });
+        } else {
+          await updateDoc(pRef, { name });
+        }
+        enterRoom(code);
+      } catch (err) {
+        showError(`Could not join room: ${err.message}`);
+      } finally {
+        $("btn-join-game").disabled = false;
+      }
+    });
+
+    function enterRoom(code) {
+      cleanup();
+      currentGameCode = code;
+      $("header-code").textContent = code;
+
+      unsubGame = onSnapshot(doc(db, "games", code), (snap) => {
+        if (!snap.exists()) { leaveRoom(); return; }
+        currentGame = snap.data();
+        renderState();
+        syncHostAutoCaller();
+      }, (err) => showError(`Sync error: ${err.message}`));
+
+      const pq = query(collection(db, "players"), where("gameCode", "==", code));
+      unsubPlayers = onSnapshot(pq, (snap) => {
+        playersList = snap.docs
+          .map((d) => d.data())
+          .sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0))
+          .slice(0, MAX_PLAYERS);
+        renderState();
+      });
+    }
+
+    function cleanup() {
+      if (unsubGame) { unsubGame(); unsubGame = null; }
+      if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
+      clearTimeout(autoCallTimer);
+      autoCallTimer = null;
+      stopConfetti();
+    }
+
+    function leaveRoom() {
+      cleanup();
+      currentGameCode = null;
+      currentGame = null;
+      playersList = [];
+      cardMatchKey = "";
+      lastAnnouncedBall = null;
+      showView("view-home");
+    }
+
+    $("btn-leave-top").addEventListener("click", leaveRoom);
+    $("btn-back-home").addEventListener("click", leaveRoom);
+
+    $("btn-copy-link").addEventListener("click", async () => {
+      const url = `${window.location.origin}${window.location.pathname}?code=${currentGameCode}`;
+      try { await navigator.clipboard.writeText(url); showToast("Join link copied!"); }
+      catch { showToast(`Room code: ${currentGameCode}`); }
+    });
+
+    // ==================== LOBBY SETTINGS & START ====================
+    ["setting-pattern", "setting-speed"].forEach((id) => {
+      $(id).addEventListener("change", () => {
+        if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+        updateDoc(doc(db, "games", currentGameCode), {
+          pattern: $("setting-pattern").value,
+          callSpeedMs: Number($("setting-speed").value)
+        });
+      });
+    });
+
+    async function launchMatch(fromLobby) {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      const pattern = fromLobby ? $("setting-pattern").value : (currentGame.pattern || "line");
+      const callSpeedMs = fromLobby ? Number($("setting-speed").value) : (currentGame.callSpeedMs ?? 6000);
+      const nextMatch = (currentGame.matchNum || 0) + 1;
+      const firstBall = Math.floor(Math.random() * 75) + 1;
+
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "playing",
+        pattern,
+        callSpeedMs,
+        callerPaused: false,
+        matchNum: nextMatch,
+        drawnBalls: [firstBall],
+        winnerUid: "",
+        winnerName: "",
+        winnerCard: [],
+        winnerCells: []
+      });
+    }
+
+    $("btn-start-game").addEventListener("click", async () => {
+      $("btn-start-game").disabled = true;
+      try { await launchMatch(true); }
+      catch (err) { showError(`Start failed: ${err.message}`); }
+      finally { $("btn-start-game").disabled = false; }
+    });
+
+    $("btn-instant-rematch").addEventListener("click", async () => {
+      $("btn-instant-rematch").disabled = true;
+      try { await launchMatch(false); }
+      catch (err) { showError(`Rematch failed: ${err.message}`); }
+      finally { $("btn-instant-rematch").disabled = false; }
+    });
+
+    $("btn-play-again").addEventListener("click", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "lobby",
+        drawnBalls: [],
+        callerPaused: false
+      });
+    });
+
+    // ==================== BALL CALLING (HOST) ====================
+    async function drawNextBall() {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "playing" || isDrawing) return;
+      const drawn = currentGame.drawnBalls || [];
+      if (drawn.length >= 75) return;
+
+      isDrawing = true;
+      try {
+        const drawnSet = new Set(drawn);
+        const remaining = [];
+        for (let i = 1; i <= 75; i++) {
+          if (!drawnSet.has(i)) remaining.push(i);
+        }
+        const nextBall = remaining[Math.floor(Math.random() * remaining.length)];
+        await updateDoc(doc(db, "games", currentGameCode), {
+          drawnBalls: [...drawn, nextBall]
+        });
+      } catch (err) {
+        showError(`Draw failed: ${err.message}`);
+      } finally {
+        isDrawing = false;
+      }
+    }
+
+    function syncHostAutoCaller() {
+      clearTimeout(autoCallTimer);
+      autoCallTimer = null;
+
+      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "playing") return;
+      const speed = currentGame.callSpeedMs || 0;
+      const drawn = currentGame.drawnBalls || [];
+      if (speed <= 0 || currentGame.callerPaused || drawn.length >= 75) return;
+
+      autoCallTimer = setTimeout(() => {
+        if (currentGame?.status === "playing" && !currentGame.callerPaused) {
+          drawNextBall();
+        }
+      }, speed);
+    }
+
+    $("btn-draw-now").addEventListener("click", drawNextBall);
+
+    $("btn-pause-caller").addEventListener("click", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "playing") return;
+      await updateDoc(doc(db, "games", currentGameCode), {
+        callerPaused: !currentGame.callerPaused
+      });
+    });
+
+    // ==================== PLAYER CONTROLS (DAUB / VOICE / BINGO) ====================
+    $("btn-toggle-voice").addEventListener("click", () => {
+      voiceEnabled = !voiceEnabled;
+      $("btn-toggle-voice").textContent = voiceEnabled ? "🔊 Voice On" : "🔇 Voice Off";
+      if (voiceEnabled && currentGame?.drawnBalls?.length) {
+        speakBall(currentGame.drawnBalls[currentGame.drawnBalls.length - 1]);
+      }
+    });
+
+    $("btn-toggle-board").addEventListener("click", () => {
+      $("called-board").classList.toggle("hidden");
+    });
+
+    $("chk-auto-daub").addEventListener("change", () => {
+      renderState();
+    });
+
+    $("bingo-grid").addEventListener("click", (e) => {
+      const cell = e.target.closest("[data-cell-idx]");
+      if (!cell || !currentGame || currentGame.status !== "playing") return;
+      const idx = Number(cell.dataset.cellIdx);
+      if (idx === 12) return; // FREE space
+
+      const num = myCard[idx];
+      const drawnSet = new Set(currentGame.drawnBalls || []);
+      if (!drawnSet.has(num)) {
+        showToast(`${formatBall(num)} hasn't been called yet!`);
+        return;
+      }
+
+      if (myDaubs.has(idx)) myDaubs.delete(idx);
+      else myDaubs.add(idx);
+      saveLocalCard();
+      renderCardAndBingoButton();
+    });
+
+    $("btn-shout-bingo").addEventListener("click", async () => {
+      if (!currentGame || currentGame.status !== "playing" || isClaiming) return;
+      const drawnSet = new Set(currentGame.drawnBalls || []);
+      const winCells = findWinningCells(currentGame.pattern || "line", myDaubs, myCard, drawnSet);
+      if (!winCells) {
+        showToast("Not a complete Bingo yet — keep daubing!");
+        return;
+      }
+
+      isClaiming = true;
+      try {
+        const me = playersList.find((p) => p.uid === currentUser?.uid);
+        const myName = me?.name || "Player";
+        if (me) {
+          await updateDoc(doc(db, "players", `${currentGameCode}_${currentUser.uid}`), {
+            wins: (me.wins || 0) + 1
+          });
+        }
+        await updateDoc(doc(db, "games", currentGameCode), {
+          status: "finished",
+          winnerUid: currentUser.uid,
+          winnerName: myName,
+          winnerCard: myCard,
+          winnerCells: winCells
+        });
+      } catch (err) {
+        showError(`Could not claim Bingo: ${err.message}`);
+      } finally {
+        isClaiming = false;
+      }
+    });
+
+    // ==================== RENDER STATE ====================
+    function renderCardAndBingoButton() {
+      if (!currentGame || myCard.length !== 25) return;
+      const drawnSet = new Set(currentGame.drawnBalls || []);
+
+      if ($("chk-auto-daub").checked) {
+        let changed = false;
+        myCard.forEach((n, idx) => {
+          if (idx !== 12 && drawnSet.has(n) && !myDaubs.has(idx)) {
+            myDaubs.add(idx);
+            changed = true;
+          }
+        });
+        if (changed) saveLocalCard();
+      }
+
+      const winCells = findWinningCells(currentGame.pattern || "line", myDaubs, myCard, drawnSet);
+      const winSet = new Set(winCells || []);
+
+      $("bingo-grid").innerHTML = myCard.map((n, idx) => {
+        if (idx === 12) {
+          return `<div class="b-cell free-cell ${winSet.has(12) ? "win-cell" : ""}">★<br>FREE</div>`;
+        }
+        const daubed = myDaubs.has(idx);
+        const called = drawnSet.has(n);
+        const isWin = winSet.has(idx);
+        return `
+          <div class="b-cell ${daubed ? "daubed" : ""} ${!daubed && called ? "called-hint" : ""} ${isWin ? "win-cell" : ""}" data-cell-idx="${idx}">
+            ${n}
+          </div>
+        `;
+      }).join("");
+
+      const btn = $("btn-shout-bingo");
+      btn.disabled = !winCells;
+      btn.classList.toggle("ready", Boolean(winCells));
+      btn.textContent = winCells ? "🎉 SHOUT BINGO! (YOU GOT IT!)" : "🎉 SHOUT BINGO!";
+    }
+
+    function renderState() {
+      if (!currentGame) return;
+      const isHost = currentGame.hostId === currentUser?.uid;
+      const patName = PATTERN_LABELS[currentGame.pattern || "line"] || "Classic 5-in-a-Row";
+      const speedMs = currentGame.callSpeedMs ?? 6000;
+      const speedTxt = speedMs > 0 ? `Auto (${speedMs / 1000}s)` : "Manual Caller";
+
+      // ---- LOBBY ----
+      if (currentGame.status === "lobby") {
+        stopConfetti();
+        lastAnnouncedBall = null;
+        showView("view-lobby");
+        $("lobby-code").textContent = currentGame.code;
+        const joinUrl = `${window.location.origin}${window.location.pathname}?code=${currentGame.code}`;
+        const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(joinUrl)}`;
+        if ($("lobby-qr").src !== qrSrc) $("lobby-qr").src = qrSrc;
+
+        $("lobby-player-count").textContent = playersList.length;
+        const summary = `${patName} • ${speedTxt}`;
+        $("lobby-rules-summary").textContent = summary;
+        $("guest-lobby-summary").textContent = summary;
+
+        $("lobby-players").innerHTML = playersList.map((p) => `
+          <span class="chip ${p.uid === currentGame.hostId ? "host" : ""}">
+            ${p.uid === currentGame.hostId ? "👑" : "🎱"} ${escapeHtml(p.name)}
+            ${p.wins ? `<span style="color:#fde047;">(${p.wins}🏆)</span>` : ""}
+          </span>
+        `).join("");
+
+        $("host-lobby-controls").classList.toggle("hidden", !isHost);
+        $("guest-lobby-wait").classList.toggle("hidden", isHost);
+        if (isHost) {
+          $("setting-pattern").value = currentGame.pattern || "line";
+          $("setting-speed").value = String(speedMs);
+        }
+        return;
+      }
+
+      // ---- PLAYING ----
+      if (currentGame.status === "playing") {
+        stopConfetti();
+        showView("view-play");
+        loadOrCreateCard(currentGame.code, currentGame.matchNum || 1);
+
+        const drawn = currentGame.drawnBalls || [];
+        const drawnSet = new Set(drawn);
+        const latest = drawn.length ? drawn[drawn.length - 1] : null;
+
+        $("play-pattern-badge").textContent = `🎯 ${patName}`;
+        $("play-count-badge").textContent = `🎱 ${drawn.length} / 75`;
+
+        // Current Ball Display
+        const ballEl = $("current-ball");
+        if (latest !== null) {
+          const lettr = ballLetter(latest);
+          ballEl.className = `bingo-ball ball-${lettr}`;
+          ballEl.innerHTML = `<span class="b-let">${lettr}</span><span class="b-num">${latest}</span>`;
+          $("current-call-text").textContent = formatBall(latest);
+
+          if (latest !== lastAnnouncedBall) {
+            lastAnnouncedBall = latest;
+            ballEl.classList.remove("pop");
+            void ballEl.offsetWidth;
+            ballEl.classList.add("pop");
+            speakBall(latest);
+          }
+        } else {
+          ballEl.className = "bingo-ball ball-empty";
+          ballEl.innerHTML = `<span class="b-let">WAIT</span><span class="b-num">--</span>`;
+          $("current-call-text").textContent = "Waiting for first ball...";
+        }
+
+        if (drawn.length >= 75) {
+          $("caller-status-sub").textContent = "All 75 balls called! Check your card!";
+        } else if (speedMs === 0) {
+          $("caller-status-sub").textContent = "Manual mode — Host draws each ball";
+        } else if (currentGame.callerPaused) {
+          $("caller-status-sub").textContent = "⏸️ Caller paused by host";
+        } else {
+          $("caller-status-sub").textContent = `Auto-calling every ${speedMs / 1000}s`;
+        }
+
+        // Last 5 Recent Balls (excluding current)
+        const recent = drawn.slice(0, -1).slice(-5).reverse();
+        $("recent-balls").innerHTML = recent.length
+          ? recent.map((n) => `<div class="mini-ball ball-${ballLetter(n)}"><span>${ballLetter(n)}</span><span>${n}</span></div>`).join("")
+          : `<span class="sub" style="font-size:0.8rem;">None yet</span>`;
+
+        // Host Controls
+        $("host-caller-controls").classList.toggle("hidden", !isHost);
+        if (isHost) {
+          $("btn-draw-now").disabled = drawn.length >= 75;
+          $("btn-pause-caller").classList.toggle("hidden", speedMs === 0);
+          $("btn-pause-caller").textContent = currentGame.callerPaused ? "▶️ Resume Auto-Call" : "⏸️ Pause Auto-Call";
+        }
+
+        // Full 1-75 Board
+        $("called-board").innerHTML = Array.from({ length: 75 }, (_, i) => {
+          const num = i + 1;
+          return `<div class="cb-num ${drawnSet.has(num) ? "hit" : ""}">${num}</div>`;
+        }).join("");
+
+        renderCardAndBingoButton();
+        return;
+      }
+
+      // ---- FINISHED ----
+      if (currentGame.status === "finished") {
+        showView("view-finished");
+        const drawnCount = (currentGame.drawnBalls || []).length;
+        $("win-headline").textContent = `🎉 ${currentGame.winnerName || "Someone"} Got BINGO!`;
+        $("win-sub").textContent = `Won ${patName} in ${drawnCount} balls!`;
+
+        const wCard = currentGame.winnerCard || [];
+        const wSet = new Set(currentGame.winnerCells || []);
+        const drawnSet = new Set(currentGame.drawnBalls || []);
+
+        $("winner-card-grid").innerHTML = wCard.map((n, idx) => {
+          if (idx === 12) return `<div class="b-cell free-cell ${wSet.has(12) ? "win-cell" : ""}">★<br>FREE</div>`;
+          const isWin = wSet.has(idx);
+          const hit = drawnSet.has(n);
+          return `<div class="b-cell ${isWin ? "win-cell" : (hit ? "daubed" : "")}" style="cursor:default;">${n}</div>`;
+        }).join("");
+
+        const sorted = [...playersList].sort((a, b) => (b.wins || 0) - (a.wins || 0));
+        const medals = ["🥇", "🥈", "🥉"];
+        $("final-standings").innerHTML = sorted.map((p, i) => `
+          <div class="standing-row ${p.uid === currentGame.winnerUid ? "champ" : ""}">
+            <span>${medals[i] || `#${i + 1}`} ${escapeHtml(p.name)}</span>
+            <span>${p.wins || 0} 🏆</span>
+          </div>
+        `).join("");
+
+        $("btn-instant-rematch").classList.toggle("hidden", !isHost);
+        $("btn-play-again").classList.toggle("hidden", !isHost);
+        startConfetti();
+      }
+    }
+
+    // ==================== CONFETTI ====================
+    function startConfetti() {
+      if (confettiActive) return;
+      confettiActive = true;
+      const c = $("confetti-canvas");
+      c.classList.remove("hidden");
+      const cctx = c.getContext("2d");
+      c.width = window.innerWidth;
+      c.height = window.innerHeight;
+
+      const palette = ["#ec4899", "#facc15", "#22c55e", "#38bdf8", "#a855f7", "#ffffff"];
+      const pieces = Array.from({ length: 120 }, () => ({
+        x: Math.random() * c.width,
+        y: Math.random() * -c.height,
+        w: 7 + Math.random() * 6,
+        h: 10 + Math.random() * 8,
+        col: palette[Math.floor(Math.random() * palette.length)],
+        vy: 2.2 + Math.random() * 3.5,
+        vx: (Math.random() - 0.5) * 2.4,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 0.16
+      }));
+
+      function frame() {
+        if (!confettiActive) return;
+        cctx.clearRect(0, 0, c.width, c.height);
+        for (const p of pieces) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vr;
+          if (p.y > c.height + 20) { p.y = -20; p.x = Math.random() * c.width; }
+          cctx.save();
+          cctx.translate(p.x, p.y);
+          cctx.rotate(p.rot);
+          cctx.fillStyle = p.col;
+          cctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          cctx.restore();
+        }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
+
+    function stopConfetti() {
+      confettiActive = false;
+      $("confetti-canvas").classList.add("hidden");
+    }
+
+    ensureAuth().catch(() => {});
+  </script>
+
+  <script src="games-menu.js"></script>
+</body>
+</html>
