@@ -1,4 +1,4 @@
-// games-menu.js — Shared game list + floating Home/Active/Games bar + Host Join Approval Popup
+// games-menu.js — Shared game list + floating Home/Active/Games bar + Host Join Approval + Live Heartbeat
 window.PARTY_GAMES = [
   {
     name: "TriviaPulse",
@@ -132,7 +132,7 @@ window.PARTY_GAMES = [
   const path = window.location.pathname;
   const currentFile = (path.split("/").pop() || "index.html").toLowerCase();
 
-  // 1. Inject styles (both menu & host join-request popup)
+  // 1. Inject styles
   const style = document.createElement("style");
   style.textContent = `
     #gm-bar {
@@ -194,7 +194,6 @@ window.PARTY_GAMES = [
       color: #bbf7d0; text-decoration: none; font-weight: 800; font-size: 14px;
     }
 
-    /* Host Join Request Popup Stack (Always visible even during gameplay) */
     #gm-req-stack {
       position: fixed; top: 16px; right: 16px; z-index: 10050;
       display: flex; flex-direction: column; gap: 10px;
@@ -228,7 +227,7 @@ window.PARTY_GAMES = [
   `;
   document.head.appendChild(style);
 
-  // 2. Floating Home + Active + Games bar (skip on index.html and activegames.html)
+  // 2. Floating Home + Active + Games bar
   if (currentFile !== "index.html" && currentFile !== "activegames.html") {
     const bar = document.createElement("div");
     bar.id = "gm-bar";
@@ -255,8 +254,7 @@ window.PARTY_GAMES = [
                 <div class="gm-icon">${g.icon}</div>
                 <div>
                   <div class="gm-title">
-                    ${g.name}
-                    ${g.players ? `<span class="gm-players">👥 ${g.players}</span>` : ""}
+                    ${g.name}${g.players ? `<span class="gm-players">👥 ${g.players}</span>` : ""}
                     ${isCurrent ? '<span class="gm-badge">Playing</span>' : ""}
                   </div>
                   <div class="gm-desc">${g.desc}</div>
@@ -302,12 +300,12 @@ window.PARTY_GAMES = [
     };
   }
 
-  // 3. Global Host Approval Listener (works on every page automatically)
+  // 3. Global Host Approval Listener + Live Room Heartbeat
   const reqStack = document.createElement("div");
   reqStack.id = "gm-req-stack";
   document.body.appendChild(reqStack);
 
-  (async function initHostApprovalListener() {
+  (async function initFirebaseHelpers() {
     try {
       const [appMod, authMod, fsMod] = await Promise.all([
         import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
@@ -330,12 +328,95 @@ window.PARTY_GAMES = [
       const db = fsMod.getFirestore(app);
 
       let unsubReqs = null;
+      let hbInterval = null;
+      let activeUser = null;
+      let lastHeartbeatedId = null;
+
       const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-      authMod.onAuthStateChanged(auth, (user) => {
-        if (unsubReqs) { unsubReqs(); unsubReqs = null; }
-        if (!user) { reqStack.innerHTML = ""; return; }
+      function isOnGameHome() {
+        const homeEl = document.querySelector("#view-home, #screen-home, #home-view, #home-screen, [data-view='home']");
+        if (!homeEl) return false;
+        return !homeEl.classList.contains("hidden") && window.getComputedStyle(homeEl).display !== "none";
+      }
 
+      function detectActiveRoomCode() {
+        if (isOnGameHome()) return null;
+        const el = document.querySelector("#header-code, #lobby-code, #room-code-display");
+        if (!el) return null;
+        const txt = (el.textContent || "").trim().toUpperCase();
+        if (/^[A-Z0-9]{4,8}$/.test(txt)) return txt;
+        return null;
+      }
+
+      async function clearLastHeartbeat() {
+        if (!lastHeartbeatedId) return;
+        const oldId = lastHeartbeatedId;
+        lastHeartbeatedId = null;
+        try {
+          await fsMod.updateDoc(fsMod.doc(db, "games", oldId), { hostHeartbeat: -1 });
+        } catch {}
+      }
+
+      async function sendHeartbeat() {
+        if (!activeUser || currentFile === "index.html" || currentFile === "activegames.html") return;
+
+        // Texas Hold'em tables use drop-in seats instead of a 6-letter code
+        if (currentFile === "holdem.html") {
+          if (isOnGameHome()) {
+            await clearLastHeartbeat();
+            return;
+          }
+          try {
+            const snap = await fsMod.getDocs(fsMod.query(fsMod.collection(db, "games"), fsMod.where("gameType", "==", "holdem")));
+            const myTable = snap.docs.find((d) => {
+              const seats = d.data().seats || [];
+              return seats.some((s) => s && s.uid === activeUser.uid);
+            });
+            if (myTable) {
+              lastHeartbeatedId = myTable.id;
+              await fsMod.updateDoc(fsMod.doc(db, "games", myTable.id), { hostHeartbeat: Date.now() });
+            }
+          } catch {}
+          return;
+        }
+
+        const code = detectActiveRoomCode();
+        if (!code) {
+          await clearLastHeartbeat();
+          return;
+        }
+
+        try {
+          const ref = fsMod.doc(db, "games", code);
+          const snap = await fsMod.getDoc(ref);
+          if (snap.exists() && snap.data().hostId === activeUser.uid && snap.data().status !== "finished") {
+            if (lastHeartbeatedId && lastHeartbeatedId !== code) {
+              await clearLastHeartbeat();
+            }
+            lastHeartbeatedId = code;
+            await fsMod.updateDoc(ref, { hostHeartbeat: Date.now() });
+          }
+        } catch {}
+      }
+
+      authMod.onAuthStateChanged(auth, (user) => {
+        activeUser = user;
+        if (unsubReqs) { unsubReqs(); unsubReqs = null; }
+        if (hbInterval) { clearInterval(hbInterval); hbInterval = null; }
+
+        if (!user) {
+          reqStack.innerHTML = "";
+          return;
+        }
+
+        // Start Host Heartbeat loop (every 25s while in a game room)
+        if (currentFile !== "index.html" && currentFile !== "activegames.html") {
+          setTimeout(sendHeartbeat, 2000);
+          hbInterval = setInterval(sendHeartbeat, 25000);
+        }
+
+        // Listen for incoming join requests for this host
         const q = fsMod.query(
           fsMod.collection(db, "joinRequests"),
           fsMod.where("hostId", "==", user.uid)
@@ -363,6 +444,11 @@ window.PARTY_GAMES = [
             </div>
           `).join("");
         });
+      });
+
+      // Clear heartbeat when navigating away
+      window.addEventListener("pagehide", () => {
+        if (lastHeartbeatedId) clearLastHeartbeat();
       });
 
       reqStack.addEventListener("click", async (e) => {
