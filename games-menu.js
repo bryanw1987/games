@@ -1,4 +1,4 @@
-// games-menu.js — Shared game list + floating Home/Active/Games bar + Host Join Approval + Live Heartbeat
+// games-menu.js — Shared game list + floating Home/Active/Games bar + Host Join Approval + Live Heartbeat + Auto-Join
 window.PARTY_GAMES = [
   {
     name: "TriviaPulse",
@@ -268,7 +268,8 @@ window.PARTY_GAMES = [
                 <div class="gm-icon">${g.icon}</div>
                 <div>
                   <div class="gm-title">
-                    ${g.name}${g.players ? `<span class="gm-players">👥 ${g.players}</span>` : ""}
+                    ${g.name}
+                    ${g.players ? `<span class="gm-players">👥 ${g.players}</span>` : ""}
                     ${isCurrent ? '<span class="gm-badge">Playing</span>' : ""}
                   </div>
                   <div class="gm-desc">${g.desc}</div>
@@ -375,7 +376,6 @@ window.PARTY_GAMES = [
       async function sendHeartbeat() {
         if (!activeUser || currentFile === "index.html" || currentFile === "activegames.html") return;
 
-        // Texas Hold'em tables use drop-in seats instead of a 6-letter code
         if (currentFile === "holdem.html") {
           if (isOnGameHome()) {
             await clearLastHeartbeat();
@@ -424,13 +424,11 @@ window.PARTY_GAMES = [
           return;
         }
 
-        // Start Host Heartbeat loop (every 25s while in a game room)
         if (currentFile !== "index.html" && currentFile !== "activegames.html") {
           setTimeout(sendHeartbeat, 2000);
           hbInterval = setInterval(sendHeartbeat, 25000);
         }
 
-        // Listen for incoming join requests for this host
         const q = fsMod.query(
           fsMod.collection(db, "joinRequests"),
           fsMod.where("hostId", "==", user.uid)
@@ -460,7 +458,6 @@ window.PARTY_GAMES = [
         });
       });
 
-      // Clear heartbeat when navigating away
       window.addEventListener("pagehide", () => {
         if (lastHeartbeatedId) clearLastHeartbeat();
       });
@@ -490,5 +487,56 @@ window.PARTY_GAMES = [
     } catch {
       // Silently ignore if offline or module blocked
     }
+  })();
+
+  // 4. Auto-fill name & auto-join when redirected from Active Games approval
+  (function handleAutoJoin() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("autojoin") !== "1") return;
+
+    const code = (params.get("code") || "").trim().toUpperCase();
+    const name = (params.get("name") || "").trim();
+    const tableId = (params.get("table") || "").trim();
+
+    // Remove autojoin from URL immediately so refreshing or leaving won't re-trigger it
+    const cleanUrl = code
+      ? `${window.location.pathname}?code=${encodeURIComponent(code)}`
+      : window.location.pathname;
+    try { window.history.replaceState({}, "", cleanUrl); } catch {}
+
+    // Hold'em drop-in table auto-sit
+    if (currentFile === "holdem.html") {
+      const nameIn = document.querySelector("#player-name-input");
+      if (nameIn && name) {
+        nameIn.value = name;
+        localStorage.setItem("holdem_name", name);
+      }
+      if (!tableId) return;
+      let tries = 0;
+      const poll = setInterval(() => {
+        tries++;
+        const sitBtn = document.querySelector(`[data-join-table="${tableId}"]`);
+        if (sitBtn && !sitBtn.disabled) {
+          clearInterval(poll);
+          sitBtn.click();
+        } else if (tries > 25) {
+          clearInterval(poll);
+        }
+      }, 250);
+      return;
+    }
+
+    // Standard room-code games
+    setTimeout(() => {
+      const codeIn = document.querySelector("#join-code-input, #join-code");
+      const nameIn = document.querySelector("#join-name-input, #join-name");
+      const joinBtn = document.querySelector("#btn-join-game, #join-btn");
+
+      if (codeIn && code) codeIn.value = code;
+      if (nameIn && name) nameIn.value = name;
+      if (joinBtn && !joinBtn.disabled && code && name) {
+        joinBtn.click();
+      }
+    }, 600);
   })();
 })();
