@@ -281,7 +281,7 @@
     </div>
   </div>
 
-  <script src="games-menu.js?v=4"></script>
+  <script src="games-menu.js?v=5"></script>
 
   <script type="module">
     import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -305,8 +305,8 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    const HEARTBEAT_TIMEOUT_MS = 65 * 1000; // Hide room if host hasn't pinged in 65s
-    const NEW_ROOM_GRACE_MS = 45 * 1000;    // Grace period before first heartbeat arrives
+    const HEARTBEAT_TIMEOUT_MS = 65 * 1000;
+    const NEW_ROOM_GRACE_MS = 45 * 1000;
 
     const TYPE_MAP = {
       trivia:            { name: "TriviaPulse",       file: "triviapulse.html",     icon: "⚡" },
@@ -328,7 +328,9 @@
       derby_dash:        { name: "DerbyDash",         file: "derbydash.html",       icon: "🏁" },
       spin_word:         { name: "SpinWord",          file: "spinword.html",        icon: "🎡" },
       euchre:            { name: "Euchre",            file: "euchre.html",          icon: "♠️" },
-      holdem:            { name: "Texas Hold'em",     file: "holdem.html",          icon: "♠️" }
+      holdem:            { name: "Texas Hold'em",     file: "holdem.html",          icon: "♠️" },
+      bingo_bash:        { name: "BingoBash",         file: "bingobash.html",       icon: "🎱" },
+      fleet_strike:      { name: "FleetStrike",       file: "fleetstrike.html",     icon: "🚢" }
     };
 
     let currentUser = null;
@@ -389,10 +391,9 @@
       if (g.gameType === "holdem" && Array.isArray(g.seats) && g.seats.filter(Boolean).length === 0) return false;
 
       const hb = g.hostHeartbeat;
-      if (hb === -1) return false; // Host explicitly left
+      if (hb === -1) return false;
       if (hb && (now - hb) < HEARTBEAT_TIMEOUT_MS) return true;
 
-      // Short grace window right after creation before the first heartbeat fires
       const created = getCreatedMs(g);
       if (!hb && created > 0 && (now - created) < NEW_ROOM_GRACE_MS) return true;
 
@@ -416,6 +417,8 @@
 
     function getHostUid(g) {
       if (g.hostId) return g.hostId;
+      if (g.hostUid) return g.hostUid;
+      if (g.creatorId) return g.creatorId;
       if (Array.isArray(g.seats)) {
         const first = g.seats.find(Boolean);
         return first ? first.uid : "";
@@ -502,7 +505,6 @@
 
         const isPending = req && req.status === "pending";
         const isDeniedActive = req && req.status === "denied" && (req.deniedUntil || 0) > now;
-        const isApproved = req && req.status === "approved";
 
         let statusBadge = `<span class="status-pill playing">🎮 In Progress</span>`;
         if (isHoldem && joinable) statusBadge = `<span class="status-pill open">♠️ Drop-In Open</span>`;
@@ -516,9 +518,6 @@
           actionHtml = `<a class="btn btn-gold btn-sm" href="${href}">👑 Resume Hosting</a>`;
         } else if (!joinable) {
           actionHtml = `<button type="button" class="btn btn-ghost btn-sm" disabled>🎮 Game Started</button>`;
-        } else if (isApproved) {
-          const href = isHoldem ? `./${info.file}` : `./${info.file}?code=${encodeURIComponent(g.code || g.id)}`;
-          actionHtml = `<a class="btn btn-green btn-sm" href="${href}">✅ Approved — Enter Now</a>`;
         } else if (isPending) {
           actionHtml = `
             <div class="row">
@@ -632,23 +631,35 @@
       const reqQ = query(collection(db, "joinRequests"), where("requesterUid", "==", user.uid));
       onSnapshot(reqQ, (snap) => {
         myRequests = {};
+        const now = Date.now();
         snap.docs.forEach((d) => {
           const data = d.data();
-          myRequests[data.gameId] = data;
 
-          if (data.status === "approved" && !redirectedIds.has(data.gameId) && (Date.now() - (data.resolvedAt || data.createdAt || 0)) < 60000) {
-            redirectedIds.add(data.gameId);
-            showToast(`✅ Approved! Joining ${data.gameName}...`);
-            const targetUrl = data.gameFile === "holdem.html"
-              ? `./${data.gameFile}`
-              : `./${data.gameFile}?code=${encodeURIComponent(data.code)}`;
-            setTimeout(() => { window.location.href = targetUrl; }, 700);
+          if (data.status === "approved") {
+            const age = now - (data.resolvedAt || data.createdAt || 0);
+            if (!redirectedIds.has(data.gameId) && age < 60000) {
+              redirectedIds.add(data.gameId);
+              showToast(`✅ Approved! Joining ${data.gameName}...`);
+              const targetUrl = data.gameFile === "holdem.html"
+                ? `./${data.gameFile}`
+                : `./${data.gameFile}?code=${encodeURIComponent(data.code)}`;
+              // Consume the one-time approval before redirecting
+              deleteDoc(doc(db, "joinRequests", d.id))
+                .catch(() => {})
+                .finally(() => {
+                  setTimeout(() => { window.location.href = targetUrl; }, 500);
+                });
+            } else if (age >= 60000) {
+              deleteDoc(doc(db, "joinRequests", d.id)).catch(() => {});
+            }
+            return;
           }
+
+          myRequests[data.gameId] = data;
         });
         renderRooms();
       });
 
-      // Re-evaluate live rooms & deny countdowns every 2 seconds
       setInterval(renderRooms, 2000);
     }
 
