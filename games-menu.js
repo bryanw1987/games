@@ -132,6 +132,13 @@ window.PARTY_GAMES = [
     icon: "🎱",
     players: "2–20 Players",
     desc: "Live multiplayer Bingo with auto-caller, 4 win patterns, voice announcements & verified cards."
+  },
+  {
+    name: "FleetStrike",
+    file: "fleetstrike.html",
+    icon: "🚢",
+    players: "1–2 Players",
+    desc: "Classic Battleship! Deploy your fleet, hunt enemy ships 1v1 or solo vs. Admiral Bot."
   }
 ];
 
