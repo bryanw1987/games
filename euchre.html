@@ -768,6 +768,13 @@
       return game.hostId === uid || seat0Uid === uid;
     }
 
+    function canManageLobby(game = currentGame) {
+      if (!game || game.status !== "lobby") return false;
+      if (checkIsHost(game)) return true;
+      const uid = getMyUid();
+      return Boolean(uid && Array.isArray(game.seats) && game.seats.some((s) => s && s.uid === uid));
+    }
+
     function showToast(msg) {
       const t = $("toast");
       t.textContent = msg;
@@ -1138,7 +1145,7 @@
     // ==================== LOBBY CONTROLS (TEAMS & BOTS) ====================
     ["setting-target", "setting-stick"].forEach((id) => {
       $(id).addEventListener("change", () => {
-        if (!currentGame || !checkIsHost()) return;
+        if (!currentGame || !canManageLobby()) return;
         updateDoc(doc(db, "games", currentGameCode), {
           targetScore: Number($("setting-target").value),
           stickDealer: $("setting-stick").value === "true"
@@ -1199,14 +1206,14 @@
     });
 
     $("btn-swap-partners").addEventListener("click", async () => {
-      if (!currentGame || !checkIsHost()) return;
+      if (!currentGame || !canManageLobby()) return;
       const s = [...currentGame.seats];
       const rotated = [s[0], s[2], s[3], s[1]];
       await updateDoc(doc(db, "games", currentGameCode), { seats: rotated });
     });
 
     $("btn-fill-bots").addEventListener("click", async () => {
-      if (!currentGame || !checkIsHost()) return;
+      if (!currentGame || !canManageLobby()) return;
       const seats = [...currentGame.seats];
       let added = 0;
       for (let i = 0; i < 4; i++) {
@@ -1260,7 +1267,7 @@
     }
 
     async function startNewMatch(fromLobby) {
-      if (!currentGame || !checkIsHost()) return;
+      if (!currentGame || !canManageLobby()) return;
       if (currentGame.seats.some((s) => !s)) {
         showToast("Fill all 4 seats (or tap Fill Bots) before dealing!");
         return;
@@ -1658,6 +1665,7 @@
       if (!currentGame) return;
       const myUid = getMyUid();
       const isHost = checkIsHost();
+      const canManage = canManageLobby();
       const seats = currentGame.seats || [null, null, null, null];
       const mySeat = seats.findIndex((s) => s && s.uid === myUid);
 
@@ -1689,10 +1697,10 @@
         }
 
         $("btn-switch-my-team").classList.toggle("hidden", mySeat === -1);
-        $("host-team-btns").classList.toggle("hidden", !isHost);
-        $("host-lobby-controls").classList.toggle("hidden", !isHost);
-        $("guest-lobby-wait").classList.toggle("hidden", isHost);
-        if (isHost) {
+        $("host-team-btns").classList.toggle("hidden", !canManage);
+        $("host-lobby-controls").classList.toggle("hidden", !canManage);
+        $("guest-lobby-wait").classList.toggle("hidden", canManage);
+        if (canManage) {
           $("setting-target").value = String(currentGame.targetScore || 10);
           $("setting-stick").value = String(Boolean(currentGame.stickDealer));
           $("btn-fill-bots").disabled = filledCount >= 4;
