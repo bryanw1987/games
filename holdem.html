@@ -78,6 +78,17 @@
       flex-wrap: wrap;
     }
 
+    .bankroll-pill {
+      font-size: 0.85rem;
+      font-weight: 900;
+      background: rgba(34, 197, 94, 0.16);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      color: #86efac;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+
     /* Cards & Controls */
     .card {
       background: rgba(19, 28, 49, 0.92);
@@ -489,9 +500,10 @@
     <header class="topbar">
       <div class="brand">
         <span>♠️ Texas Hold'em</span>
-        <span class="badge">$100K Tables</span>
+        <span class="badge">Persistent Bankroll</span>
       </div>
       <div class="top-actions">
+        <span id="header-bankroll" class="bankroll-pill">💰 Bankroll: $100,000</span>
         <button id="btn-open-ranks" class="btn btn-ghost btn-sm" type="button">📖 Hand Ranks</button>
         <button id="btn-leave-table" class="btn btn-red btn-sm hidden" type="button">🚪 Leave Table</button>
       </div>
@@ -508,12 +520,16 @@
         <div class="row" style="justify-content:space-between; align-items:flex-end;">
           <div style="flex:1; min-width:220px;">
             <h1>♠️ Poker Room</h1>
-            <p class="sub">Play solo with practice bots or drop into any live table with a <strong>$100,000</strong> stack. When a real player sits down, a bot automatically steps aside to free up a seat!</p>
+            <p class="sub">Your chip bankroll saves automatically after every hand—leave anytime and come back later with your exact stack! When a real player sits down, a bot steps aside.</p>
           </div>
           <div style="min-width:210px; flex:0.7;">
             <label for="player-name-input">Your Screen Name</label>
             <input id="player-name-input" type="text" maxlength="16" placeholder="e.g. Bryan" />
           </div>
+        </div>
+        <div id="home-rebuy-bar" class="row mt-12 hidden" style="justify-content:space-between; background:rgba(250,204,21,0.12); border:1px solid rgba(250,204,21,0.4); padding:10px 14px; border-radius:12px;">
+          <span style="font-size:0.88rem; font-weight:700; color:#fef08a;">💸 Your saved bankroll is $0! Reload before sitting down:</span>
+          <button id="btn-home-rebuy" class="btn btn-gold btn-sm" type="button">💵 Reload $100,000</button>
         </div>
       </div>
 
@@ -661,6 +677,7 @@
     const db = getFirestore(app);
 
     const STARTING_CHIPS = 100000;
+    const BANKROLL_KEY = "holdem_bankroll";
     const TURN_TIME_MS = 35000;
     const SHOWDOWN_PAUSE_MS = 6000;
     const RUNOUT_STEP_MS = 1350;
@@ -692,6 +709,39 @@
 
     const $ = (id) => document.getElementById(id);
 
+    // ==================== PERSISTENT BANKROLL HELPERS ====================
+    function getSavedBankroll() {
+      const raw = localStorage.getItem(BANKROLL_KEY);
+      if (raw === null) {
+        localStorage.setItem(BANKROLL_KEY, String(STARTING_CHIPS));
+        return STARTING_CHIPS;
+      }
+      const parsed = Number(raw);
+      if (!Number.isFinite(parsed) || parsed < 0) {
+        localStorage.setItem(BANKROLL_KEY, String(STARTING_CHIPS));
+        return STARTING_CHIPS;
+      }
+      return Math.round(parsed);
+    }
+
+    function saveBankroll(amount) {
+      const clean = Math.max(0, Math.round(Number(amount) || 0));
+      localStorage.setItem(BANKROLL_KEY, String(clean));
+      updateBankrollUI(clean);
+    }
+
+    function updateBankrollUI(amount = getSavedBankroll()) {
+      $("header-bankroll").textContent = `💰 Bankroll: ${fmtChips(amount)}`;
+      $("btn-create-table").textContent = `🃏 Open Table & Sit Down (${fmtChips(amount)})`;
+      $("home-rebuy-bar").classList.toggle("hidden", amount > 0);
+      if (openTables.length) renderOpenTables();
+    }
+
+    $("btn-home-rebuy").addEventListener("click", () => {
+      saveBankroll(STARTING_CHIPS);
+      showToast("💵 Bankroll reloaded to $100,000!");
+    });
+
     const savedName = localStorage.getItem("holdem_name");
     if (savedName) $("player-name-input").value = savedName;
     $("player-name-input").addEventListener("input", () => {
@@ -721,6 +771,7 @@
     function showView(id) {
       ["view-home", "view-table"].forEach((v) => $(v).classList.toggle("hidden", v !== id));
       $("btn-leave-table").classList.toggle("hidden", id !== "view-table");
+      updateBankrollUI();
     }
 
     function escapeHtml(s) {
@@ -872,7 +923,6 @@
     }
 
     // ==================== CASUAL BOT DECISION ENGINE ====================
-    // Intentionally loose-passive so real players have fun and win plenty of pots.
     function decideBotAction(table, seatIdx) {
       const seat = table.seats[seatIdx];
       const hole = (table.holeCards || {})[String(seatIdx)] || [];
@@ -895,9 +945,8 @@
       const isSuited = hole[0].s === hole[1].s;
       const roll = Math.random();
 
-      // Pre-flop: loose caller, rarely raises unless holding a big pair or AK
       if (table.status === "preflop") {
-        let strength = 1; // 0 = trash, 1 = playable/loose, 2 = decent, 3 = strong
+        let strength = 1;
         if (isPair && high >= 10) strength = 3;
         else if (high === 14 && low >= 12) strength = 3;
         else if (isPair || high >= 12 || (isSuited && high >= 9)) strength = 2;
@@ -911,7 +960,6 @@
           return { move: "call_check" };
         }
 
-        // Facing a bet/raise preflop
         if (strength === 3) {
           if (canRaise && roll < 0.35 && toCall <= bb * 6) {
             return { move: "raise", raiseTo: minRaiseTo };
@@ -922,17 +970,14 @@
           return { move: toCall <= Math.max(bb * 4, seat.chips * 0.25) ? "call_check" : "fold" };
         }
         if (strength === 1) {
-          // Loose call if cheap
           return { move: (toCall <= bb * 2 && roll < 0.72) ? "call_check" : "fold" };
         }
         return { move: (toCall <= bb && roll < 0.35) ? "call_check" : "fold" };
       }
 
-      // Post-flop (flop, turn, river)
       const evalRes = evaluateBestHand([...hole, ...board]);
-      const cat = evalRes.cat || 0; // 0=High Card, 1=Pair, 2=Two Pair, 3+=Trips+
+      const cat = evalRes.cat || 0;
 
-      // Check for a 4-card flush draw on flop/turn
       let hasFlushDraw = false;
       if (board.length < 5) {
         const suitCounts = {};
@@ -941,20 +986,12 @@
       }
 
       if (toCall === 0) {
-        // Sometimes leads out small with Two Pair+, occasionally with One Pair, rarely bluffs
-        if (cat >= 2 && canRaise && roll < 0.55) {
-          return { move: "raise", raiseTo: minRaiseTo };
-        }
-        if (cat === 1 && canRaise && roll < 0.22) {
-          return { move: "raise", raiseTo: minRaiseTo };
-        }
-        if (cat === 0 && canRaise && roll < 0.06) {
-          return { move: "raise", raiseTo: minRaiseTo };
-        }
+        if (cat >= 2 && canRaise && roll < 0.55) return { move: "raise", raiseTo: minRaiseTo };
+        if (cat === 1 && canRaise && roll < 0.22) return { move: "raise", raiseTo: minRaiseTo };
+        if (cat === 0 && canRaise && roll < 0.06) return { move: "raise", raiseTo: minRaiseTo };
         return { move: "call_check" };
       }
 
-      // Facing a bet post-flop
       if (cat >= 3) {
         if (canRaise && roll < 0.45) return { move: "raise", raiseTo: minRaiseTo };
         return { move: "call_check" };
@@ -964,14 +1001,12 @@
         return { move: toCall <= seat.chips * 0.5 ? "call_check" : "fold" };
       }
       if (cat === 1) {
-        // Calling station behavior: calls reasonable bets with any pair
         const affordable = toCall <= Math.max(bb * 4, (table.pot || bb) * 0.65);
         return { move: (affordable && roll < 0.78) ? "call_check" : "fold" };
       }
       if (hasFlushDraw) {
         return { move: (toCall <= bb * 3 && roll < 0.65) ? "call_check" : "fold" };
       }
-      // High card only: occasionally calls a tiny bet
       return { move: (toCall <= bb && roll < 0.25) ? "call_check" : "fold" };
     }
 
@@ -1001,8 +1036,10 @@
     function renderOpenTables() {
       $("open-table-count").textContent = openTables.length;
       const list = $("open-tables-list");
+      const myBankroll = getSavedBankroll();
+
       if (!openTables.length) {
-        list.innerHTML = `<p class="sub">No open tables right now. Open a new table below (with or without bots) and everyone else will see it appear here immediately!</p>`;
+        list.innerHTML = `<p class="sub">No open tables right now. Open a new table below and bring your <strong>${fmtChips(myBankroll)}</strong> bankroll!</p>`;
         return;
       }
 
@@ -1012,7 +1049,6 @@
         const botCount = seats.filter((s) => isBotSeat(s)).length;
         const maxSeats = t.maxSeats || seats.length || 8;
         const alreadyIn = seats.some((s) => s && s.uid === currentUser?.uid);
-        // Real players can always take a seat if an empty seat OR a bot seat is available
         const isFull = humanCount >= maxSeats && !alreadyIn;
         const sb = t.smallBlind || 500;
         const bb = t.bigBlind || 1000;
@@ -1031,7 +1067,7 @@
               <div class="tr-meta">
                 <span>💰 Blinds: <strong>${fmtChips(sb)} / ${fmtChips(bb)}</strong></span>
                 <span>👥 Humans: <strong>${humanCount} / ${maxSeats}</strong></span>
-                <span>💵 Buy-In: <strong>$100,000</strong></span>
+                <span>💵 Your Stack: <strong>${fmtChips(myBankroll)}</strong></span>
               </div>
             </div>
             <div>
@@ -1045,13 +1081,13 @@
       }).join("");
     }
 
-    function makeSeatObj(uid, name, waitingForNext, isBot = false) {
+    function makeSeatObj(uid, name, waitingForNext, isBot = false, chipAmount = STARTING_CHIPS) {
       return {
         uid,
         name,
         isBot,
         retireAfterHand: false,
-        chips: STARTING_CHIPS,
+        chips: chipAmount,
         bet: 0,
         totalBet: 0,
         folded: waitingForNext,
@@ -1062,10 +1098,17 @@
       };
     }
 
-    // Create a new open table
+    // Create a new open table with the user's saved bankroll
     $("btn-create-table").addEventListener("click", async () => {
       const name = $("player-name-input").value.trim();
       if (!name) { showToast("Enter your screen name first!"); $("player-name-input").focus(); return; }
+
+      let bankroll = getSavedBankroll();
+      if (bankroll <= 0) {
+        bankroll = STARTING_CHIPS;
+        saveBankroll(bankroll);
+      }
+
       const tableName = $("new-table-name").value.trim() || "Main Table";
       const sb = Number($("new-table-blinds").value) || 500;
       const bb = sb * 2;
@@ -1077,11 +1120,11 @@
         const user = await ensureAuth();
         const tableId = `holdem_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
         const seats = Array.from({ length: maxSeats }, () => null);
-        seats[0] = makeSeatObj(user.uid, name, false, false);
+        seats[0] = makeSeatObj(user.uid, name, false, false, bankroll);
 
         const pickedBots = shuffle(BOT_NAMES).slice(0, botCount);
         for (let i = 0; i < pickedBots.length; i++) {
-          seats[i + 1] = makeSeatObj(`bot_${i + 1}_${Date.now()}`, `${pickedBots[i]} (Bot)`, false, true);
+          seats[i + 1] = makeSeatObj(`bot_${i + 1}_${Date.now()}`, `${pickedBots[i]} (Bot)`, false, true, STARTING_CHIPS);
         }
 
         await setDoc(doc(db, "games", tableId), {
@@ -1105,8 +1148,8 @@
           holeCards: {},
           winnerSeats: [],
           lastAction: botCount > 0
-            ? `🃏 ${name} opened ${tableName} with ${botCount} bot${botCount > 1 ? "s" : ""}! Dealing first hand...`
-            : `🪑 ${name} opened ${tableName}! Waiting for a 2nd player...`,
+            ? `🃏 ${name} sat down with ${fmtChips(bankroll)} and ${botCount} bot${botCount > 1 ? "s" : ""}!`
+            : `🪑 ${name} opened ${tableName} with ${fmtChips(bankroll)}!`,
           turnEndsAt: 0,
           lastActivityAt: Date.now(),
           createdAt: serverTimestamp()
@@ -1119,12 +1162,18 @@
       }
     });
 
-    // Click Sit Down on an open table (automatically replaces a bot if needed!)
+    // Click Sit Down on an open table with the user's saved bankroll
     $("open-tables-list").addEventListener("click", async (e) => {
       const btn = e.target.closest("[data-join-table]");
       if (!btn || btn.disabled) return;
       const name = $("player-name-input").value.trim();
       if (!name) { showToast("Enter your screen name first!"); $("player-name-input").focus(); return; }
+
+      let bankroll = getSavedBankroll();
+      if (bankroll <= 0) {
+        bankroll = STARTING_CHIPS;
+        saveBankroll(bankroll);
+      }
 
       const tableId = btn.dataset.joinTable;
       btn.disabled = true;
@@ -1140,6 +1189,7 @@
 
         if (existingIdx !== -1) {
           seats[existingIdx].name = name;
+          saveBankroll(seats[existingIdx].chips);
           await updateDoc(ref, { seats, lastActivityAt: Date.now() });
           enterTable(tableId);
           return;
@@ -1150,13 +1200,11 @@
         let replacedBotName = "";
         let pendingBotNote = "";
 
-        // 1. Prefer replacing an inactive/folded bot first so the table doesn't get overcrowded
         const inactiveBotIdx = seats.findIndex((s) => isBotSeat(s) && (!midHand || s.folded || s.waitingForNextHand));
         if (inactiveBotIdx !== -1) {
           replacedBotName = seats[inactiveBotIdx].name;
           targetIdx = inactiveBotIdx;
         } else {
-          // 2. Otherwise take an empty seat and flag an active bot to leave after the hand
           const emptyIdx = seats.findIndex((s) => !s);
           if (emptyIdx !== -1) {
             targetIdx = emptyIdx;
@@ -1166,7 +1214,6 @@
               pendingBotNote = ` (${activeBot.name} leaves after this hand)`;
             }
           } else {
-            // 3. Table has no empty seats — replace an active bot right away (auto-folding its current hand)
             const anyBotIdx = seats.findIndex((s) => isBotSeat(s));
             if (anyBotIdx !== -1) {
               replacedBotName = seats[anyBotIdx].name;
@@ -1180,23 +1227,20 @@
           return;
         }
 
-        seats[targetIdx] = makeSeatObj(user.uid, name, midHand, false);
+        seats[targetIdx] = makeSeatObj(user.uid, name, midHand, false, bankroll);
 
         const actionMsg = replacedBotName
-          ? `🪑 ${name} replaced ${replacedBotName} with $100,000!${midHand ? " (Dealt in next hand)" : ""}`
-          : `🪑 ${name} sat down with $100,000!${pendingBotNote}`;
+          ? `🪑 ${name} replaced ${replacedBotName} with ${fmtChips(bankroll)}!${midHand ? " (Dealt in next hand)" : ""}`
+          : `🪑 ${name} sat down with ${fmtChips(bankroll)}!${pendingBotNote}`;
 
-        const patch = {
-          seats,
-          lastAction: actionMsg,
-          lastActivityAt: Date.now()
-        };
-
-        // If we replaced a bot whose turn it currently was mid-hand, advance turn cleanly
         if (midHand && t.turnSeat === targetIdx) {
           await advanceAfterAction(ref, seats, { ...t, seats }, actionMsg);
         } else {
-          await updateDoc(ref, patch);
+          await updateDoc(ref, {
+            seats,
+            lastAction: actionMsg,
+            lastActivityAt: Date.now()
+          });
         }
 
         enterTable(tableId);
@@ -1220,6 +1264,13 @@
           return;
         }
         currentTable = snap.data();
+
+        // Sync user's latest stack to persistent storage automatically
+        const mySeat = (currentTable.seats || []).find((s) => s && s.uid === currentUser?.uid);
+        if (mySeat && typeof mySeat.chips === "number") {
+          saveBankroll(mySeat.chips);
+        }
+
         renderTable();
       }, (err) => showError(`Table sync error: ${err.message}`));
 
@@ -1237,7 +1288,7 @@
       showView("view-home");
     }
 
-    // ==================== LEAVE TABLE (CLOSES TABLE IF NO HUMANS LEFT) ====================
+    // ==================== LEAVE TABLE (SAVES BANKROLL & FREES SEAT) ====================
     $("btn-leave-table").addEventListener("click", async () => {
       if (!currentTable || !currentTableId || isSubmitting) {
         exitToLobbyView();
@@ -1250,11 +1301,13 @@
         const myIdx = seats.findIndex((s) => s && s.uid === currentUser?.uid);
 
         if (myIdx !== -1) {
+          // Persist exact remaining chips before vacating seat
+          saveBankroll(seats[myIdx].chips);
+
           const wasMyTurn = currentTable.turnSeat === myIdx && isBettingStreet(currentTable.status);
           const myName = seats[myIdx].name;
           seats[myIdx] = null;
 
-          // If no real humans remain at the table, delete the table completely so bots don't run forever
           const remainingHumans = seats.filter((s) => s && !isBotSeat(s));
           if (remainingHumans.length === 0) {
             await deleteDoc(ref);
@@ -1309,7 +1362,6 @@
     });
 
     // ==================== POKER TABLE HELPERS ====================
-    // Dynamic host is always the first seated REAL human player
     function getDynamicHostUid(t) {
       if (!t || !t.seats) return null;
       const firstHuman = t.seats.find((s) => s && !isBotSeat(s));
@@ -1342,7 +1394,6 @@
       if (!currentTable || getDynamicHostUid(currentTable) !== currentUser?.uid) return;
       const seats = currentTable.seats.map((s) => (s ? { ...s } : null));
 
-      // Remove any bots flagged to step aside after the previous hand, and auto-rebuy busted bots
       for (let i = 0; i < seats.length; i++) {
         const s = seats[i];
         if (!s) continue;
@@ -1457,7 +1508,7 @@
 
     $("btn-deal-now").addEventListener("click", dealNewHand);
 
-    // ==================== REBUY $100,000 ====================
+    // ==================== REBUY $100,000 (ONLY WHEN BUSTED AT $0) ====================
     $("btn-rebuy").addEventListener("click", async () => {
       if (!currentTable || isSubmitting) return;
       const myIdx = currentTable.seats.findIndex((s) => s && s.uid === currentUser?.uid);
@@ -1468,12 +1519,13 @@
         const seats = currentTable.seats.map((s) => (s ? { ...s } : null));
         seats[myIdx].chips = STARTING_CHIPS;
         seats[myIdx].lastMove = "Rebought $100K";
+        saveBankroll(STARTING_CHIPS);
         await updateDoc(doc(db, "games", currentTableId), {
           seats,
           lastAction: `💵 ${seats[myIdx].name} rebought for $100,000!`,
           lastActivityAt: Date.now()
         });
-        showToast("💵 Added $100,000 to your stack!");
+        showToast("💵 Added $100,000 to your bankroll!");
       } catch (err) {
         showError(`Rebuy failed: ${err.message}`);
       } finally {
@@ -1806,7 +1858,6 @@
 
         const activeSeat = currentTable.seats[currentTable.turnSeat];
 
-        // Bot Turn Execution (driven by dynamic human host)
         if (isHost && isBotSeat(activeSeat)) {
           const botKey = `bot_${currentTable.handNum}_${currentTable.status}_${currentTable.turnSeat}_${currentTable.turnEndsAt}`;
           if (!localLocks.has(botKey)) {
@@ -1822,7 +1873,6 @@
           return;
         }
 
-        // AFK Auto-Check / Auto-Fold for human players
         if (left <= 0 && isHost && activeSeat && !isBotSeat(activeSeat)) {
           const afkKey = `afk_${currentTable.handNum}_${currentTable.status}_${currentTable.turnSeat}_${currentTable.turnEndsAt}`;
           if (!localLocks.has(afkKey)) {
@@ -1837,7 +1887,6 @@
 
       if (!isHost) return;
 
-      // 1. Auto-start when waiting and 2+ funded players (human + bots/humans) are seated
       if (currentTable.status === "waiting") {
         const funded = (currentTable.seats || []).filter((s) => s && s.chips > 0).length;
         if (funded >= 2) {
@@ -1852,7 +1901,6 @@
         return;
       }
 
-      // 2. All-In Runout
       if (isBettingStreet(currentTable.status) && currentTable.turnSeat === -1) {
         const runKey = `run_${currentTable.handNum}_${currentTable.status}`;
         if (!localLocks.has(runKey)) {
@@ -1867,7 +1915,6 @@
         return;
       }
 
-      // 3. Auto-deal next hand after Showdown pause
       if (currentTable.status === "showdown") {
         const nextKey = `next_${currentTable.handNum}`;
         if (!localLocks.has(nextKey)) {
@@ -2003,6 +2050,7 @@
       }
     }
 
+    updateBankrollUI();
     ensureAuth().then(startLobbyListener).catch(() => {});
   </script>
 
