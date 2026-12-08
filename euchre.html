@@ -229,8 +229,11 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
     }
     .seat-slot.filled { border-style: solid; border-color: rgba(255, 255, 255, 0.14); }
+    .seat-slot.clickable-open { cursor: pointer; }
+    .seat-slot.clickable-open:hover { border-color: var(--gold); background: rgba(250, 204, 21, 0.08); }
 
     /* Scoreboard Bar */
     .score-bar {
@@ -523,14 +526,14 @@
         <div style="font-size: 3rem; margin-bottom: 6px;">♠️♥️♣️♦️</div>
         <h1>Euchre</h1>
         <p class="sub" style="max-width: 540px; margin: 0 auto;">
-          Classic 4-player, 2v2 partnership Euchre! Call trump, watch out for the Right &amp; Left Bowers, go alone for 4 points, and race to 10. Need extra seats? Fill open spots with bots in the lobby.
+          Classic 4-player, 2v2 partnership Euchre! Call trump, watch out for the Right &amp; Left Bowers, go alone for 4 points, and race to 10. Play solo with 3 bots, pair up with a friend, or fill all 4 seats with players.
         </p>
       </div>
 
       <div class="grid-2">
         <div class="card">
           <h2>🎤 Host a Table</h2>
-          <p class="sub">Start a 4-seat table, set partners, and share the QR code.</p>
+          <p class="sub">Start a 4-seat table, pick your team, and fill open spots with bots or friends.</p>
           <div class="mt-16">
             <label for="host-name-input">Your Screen Name</label>
             <input id="host-name-input" type="text" maxlength="16" placeholder="e.g. Bryan" />
@@ -566,24 +569,26 @@
       </div>
 
       <div class="card">
-        <div class="row" style="justify-content:space-between; margin-bottom:12px;">
+        <div class="row" style="justify-content:space-between; margin-bottom:8px;">
           <h2>Teams (<span id="lobby-seat-count">0</span> / 4 Seated)</h2>
-          <div id="host-team-btns" class="row hidden">
-            <button id="btn-swap-partners" class="btn btn-ghost btn-sm" type="button">🔀 Swap Partners</button>
-            <button id="btn-add-bot" class="btn btn-ghost btn-sm" type="button">🤖 Add Bot</button>
+          <div class="row">
+            <button id="btn-switch-my-team" class="btn btn-primary btn-sm hidden" type="button">🔄 Switch Team</button>
+            <button id="btn-swap-partners" class="btn btn-ghost btn-sm hidden" type="button">🔀 Rotate Seats</button>
+            <button id="btn-fill-bots" class="btn btn-ghost btn-sm hidden" type="button">🤖 Fill Bots</button>
           </div>
         </div>
+        <p class="sub" style="margin-bottom:10px; font-size:0.84rem;">Tap any <strong>Open Seat</strong> to take it, use <strong>Switch Team</strong> to hop between Blue and Gold, or tap <strong>Fill Bots</strong> for 1P/2P/3P matches.</p>
 
         <div class="grid-2">
           <div class="team-box team-a">
             <div class="team-title"><span style="color:var(--blue);">🔵 Team Blue</span><span class="sub">Seats 1 &amp; 3</span></div>
-            <div id="lobby-seat-0" class="seat-slot">Waiting for player...</div>
-            <div id="lobby-seat-2" class="seat-slot">Waiting for player...</div>
+            <div id="lobby-seat-0" class="seat-slot" data-seat-slot="0">Waiting for player...</div>
+            <div id="lobby-seat-2" class="seat-slot" data-seat-slot="2">Waiting for player...</div>
           </div>
           <div class="team-box team-b">
             <div class="team-title"><span style="color:var(--gold);">🟡 Team Gold</span><span class="sub">Seats 2 &amp; 4</span></div>
-            <div id="lobby-seat-1" class="seat-slot">Waiting for player...</div>
-            <div id="lobby-seat-3" class="seat-slot">Waiting for player...</div>
+            <div id="lobby-seat-1" class="seat-slot" data-seat-slot="1">Waiting for player...</div>
+            <div id="lobby-seat-3" class="seat-slot" data-seat-slot="3">Waiting for player...</div>
           </div>
         </div>
       </div>
@@ -944,9 +949,7 @@
       const legal = getLegalCards(hand, trump, tableCards);
       if (legal.length === 1) return legal[0].id;
 
-      // Leading
       if (!tableCards.length) {
-        // Lead highest card (trump bower or off-ace)
         const sorted = [...legal].sort((a, b) => {
           const pa = effectiveSuit(a, trump) === trump ? cardPower(a, trump, trump) : BASE_VAL[a.r] + 20;
           const pb = effectiveSuit(b, trump) === trump ? cardPower(b, trump, trump) : BASE_VAL[b.r] + 20;
@@ -960,19 +963,16 @@
       const partnerWinning = (curWinSeat % 2) === (mySeat % 2);
       const curBestPow = Math.max(...tableCards.map((t) => cardPower(t.card, trump, ledSuit)));
 
-      // If partner is winning, play lowest legal card
       if (partnerWinning) {
         const low = [...legal].sort((a, b) => cardPower(a, trump, ledSuit) - cardPower(b, trump, ledSuit));
         return low[0].id;
       }
 
-      // Try to beat current winning card with the cheapest winner
       const winners = legal
         .filter((c) => cardPower(c, trump, ledSuit) > curBestPow)
         .sort((a, b) => cardPower(a, trump, ledSuit) - cardPower(b, trump, ledSuit));
       if (winners.length > 0) return winners[0].id;
 
-      // Otherwise dump lowest card
       const dump = [...legal].sort((a, b) => {
         const pa = effectiveSuit(a, trump) === trump ? cardPower(a, trump, trump) : BASE_VAL[a.r];
         const pb = effectiveSuit(b, trump) === trump ? cardPower(b, trump, trump) : BASE_VAL[b.r];
@@ -1064,7 +1064,6 @@
           return;
         }
 
-        // Fill first empty seat (or replace a bot if table has bots)
         let openIdx = seats.findIndex((s) => !s);
         if (openIdx === -1) openIdx = seats.findIndex((s) => s && s.isBot);
         if (openIdx === -1) {
@@ -1120,7 +1119,7 @@
       catch { showToast(`Room code: ${currentGameCode}`); }
     });
 
-    // ==================== LOBBY CONTROLS (HOST) ====================
+    // ==================== LOBBY CONTROLS (TEAMS & BOTS) ====================
     ["setting-target", "setting-stick"].forEach((id) => {
       $(id).addEventListener("change", () => {
         if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
@@ -1131,22 +1130,81 @@
       });
     });
 
+    function movePlayerToSeat(seats, fromIdx, toIdx) {
+      const moving = seats[fromIdx];
+      if (!moving) return;
+      const target = seats[toIdx];
+      if (!target) {
+        seats[toIdx] = moving;
+        seats[fromIdx] = null;
+      } else if (target.isBot) {
+        // Swap places with a bot so team size stays balanced
+        seats[toIdx] = moving;
+        seats[fromIdx] = target;
+      } else {
+        // Swap with another human
+        seats[toIdx] = moving;
+        seats[fromIdx] = target;
+      }
+    }
+
+    $("btn-switch-my-team").addEventListener("click", async () => {
+      if (!currentGame || currentGame.status !== "lobby" || !currentUser) return;
+      const seats = [...(currentGame.seats || [null, null, null, null])];
+      const myIdx = seats.findIndex((s) => s && s.uid === currentUser.uid);
+      if (myIdx === -1) return;
+
+      const myTeam = myIdx % 2; // 0 = Blue (0, 2), 1 = Gold (1, 3)
+      const targetTeam = 1 - myTeam;
+      const teamSeats = targetTeam === 0 ? [0, 2] : [1, 3];
+      const destIdx = teamSeats.find((i) => !seats[i]) ?? teamSeats.find((i) => seats[i]?.isBot);
+
+      if (destIdx === undefined) {
+        showToast("That team is full of human players!");
+        return;
+      }
+
+      movePlayerToSeat(seats, myIdx, destIdx);
+      await updateDoc(doc(db, "games", currentGameCode), { seats });
+      showToast(targetTeam === 0 ? "Switched to 🔵 Team Blue!" : "Switched to 🟡 Team Gold!");
+    });
+
+    document.getElementById("view-lobby").addEventListener("click", async (e) => {
+      const slotEl = e.target.closest("[data-seat-slot]");
+      if (!slotEl || !currentGame || currentGame.status !== "lobby" || !currentUser) return;
+      const targetIdx = Number(slotEl.dataset.seatSlot);
+      const seats = [...(currentGame.seats || [null, null, null, null])];
+      if (seats[targetIdx]) return; // Only open slots are clickable to claim
+
+      const myIdx = seats.findIndex((s) => s && s.uid === currentUser.uid);
+      if (myIdx !== -1) {
+        seats[targetIdx] = seats[myIdx];
+        seats[myIdx] = null;
+        await updateDoc(doc(db, "games", currentGameCode), { seats });
+        showToast(`Moved to ${targetIdx % 2 === 0 ? "🔵 Team Blue" : "🟡 Team Gold"}!`);
+      }
+    });
+
     $("btn-swap-partners").addEventListener("click", async () => {
       if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
       const s = [...currentGame.seats];
-      // Rotate seats 1, 2, 3 so host (seat 0) gets a new partner
       const rotated = [s[0], s[2], s[3], s[1]];
       await updateDoc(doc(db, "games", currentGameCode), { seats: rotated });
     });
 
-    $("btn-add-bot").addEventListener("click", async () => {
+    $("btn-fill-bots").addEventListener("click", async () => {
       if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
       const seats = [...currentGame.seats];
-      const openIdx = seats.findIndex((s) => !s);
-      if (openIdx === -1) { showToast("All 4 seats are already filled!"); return; }
-      const botName = BOT_NAMES[openIdx % BOT_NAMES.length];
-      seats[openIdx] = { uid: `bot_${openIdx}_${Date.now()}`, name: botName, isBot: true };
+      let added = 0;
+      for (let i = 0; i < 4; i++) {
+        if (!seats[i]) {
+          seats[i] = { uid: `bot_${i}_${Date.now()}`, name: BOT_NAMES[i % BOT_NAMES.length], isBot: true };
+          added++;
+        }
+      }
+      if (!added) { showToast("All 4 seats are already filled!"); return; }
       await updateDoc(doc(db, "games", currentGameCode), { seats });
+      showToast(`Added ${added} bot${added > 1 ? "s" : ""}!`);
     });
 
     // ==================== DEALING & HAND FLOW ====================
@@ -1191,7 +1249,7 @@
     async function startNewMatch(fromLobby) {
       if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
       if (currentGame.seats.some((s) => !s)) {
-        showToast("Fill all 4 seats (or add Bots) before dealing!");
+        showToast("Fill all 4 seats (or tap Fill Bots) before dealing!");
         return;
       }
       const targetScore = fromLobby ? (Number($("setting-target").value) || 10) : (currentGame.targetScore || 10);
@@ -1220,7 +1278,6 @@
 
       if (action === "pass") {
         if (seat === dealer) {
-          // Everyone passed Round 1 -> Round 2 bidding
           await updateDoc(doc(db, "games", currentGameCode), {
             phase: "bid2",
             turnedDownSuit: currentGame.upCard.s,
@@ -1236,14 +1293,12 @@
         return;
       }
 
-      // Ordered up / Picked up!
       const trump = currentGame.upCard.s;
       const sitOutSeat = goAlone ? (seat + 2) % 4 : -1;
       const hands = { ...currentGame.hands };
       const dealerHand = [...(hands[String(dealer)] || []), currentGame.upCard];
       hands[String(dealer)] = dealerHand;
 
-      // If dealer is sitting out (their partner ordered up alone), skip discard and start play!
       if (sitOutSeat === dealer) {
         const leadSeat = nextActiveSeat(dealer, sitOutSeat);
         await updateDoc(doc(db, "games", currentGameCode), {
@@ -1295,7 +1350,6 @@
 
       if (suitOrPass === "pass") {
         if (seat === dealer && !currentGame.stickDealer) {
-          // Redeal with next dealer
           const nextDealer = (dealer + 1) % 4;
           await dealHand(
             nextDealer,
@@ -1356,7 +1410,6 @@
           lastAction: `${currentGame.seats[seat].name} played ${card.r}${SUIT_SYM[card.s]}.`
         });
       } else {
-        // Trick complete!
         const winSeat = findTrickWinnerSeat(tableCards, currentGame.trump);
         const winTeam = winSeat % 2;
         const tricksWon = [...(currentGame.tricksWon || [0, 0])];
@@ -1373,7 +1426,6 @@
       }
     }
 
-    // Host clears trick after pause -> next trick or score hand
     async function finishTrickPause() {
       if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.phase !== "trick_pause") return;
       const winSeat = currentGame.trickWinnerSeat;
@@ -1390,7 +1442,6 @@
         return;
       }
 
-      // Hand complete — score it!
       const makerTeam = currentGame.makerSeat % 2;
       const defTeam = 1 - makerTeam;
       const makerTricks = currentGame.tricksWon[makerTeam];
@@ -1512,7 +1563,6 @@
       const isHost = currentGame.hostId === currentUser?.uid;
 
       if (currentGame.status === "playing" && isHost) {
-        // 1. Auto-clear completed trick after 2.1s (local host timer, immune to clock skew)
         if (currentGame.phase === "trick_pause") {
           const tKey = `trick_${currentGame.matchNum}_${currentGame.handNum}_${currentGame.trickNum}`;
           if (!localLockKeys.has(tKey)) {
@@ -1526,7 +1576,6 @@
           return;
         }
 
-        // 2. Drive Bot Turns if active seat is a Bot
         const activeSeat = currentGame.turnSeat;
         const activePlayer = currentGame.seats?.[activeSeat];
         if (activePlayer && activePlayer.isBot) {
@@ -1567,7 +1616,6 @@
         return;
       }
 
-      // 3. Hand Reveal Auto-Advance
       if (currentGame.status === "hand_reveal") {
         if (currentGame.revealPaused) {
           const rem = currentGame.revealRemainingMs || REVEAL_AUTO_MS;
@@ -1597,7 +1645,6 @@
       const seats = currentGame.seats || [null, null, null, null];
       const mySeat = seats.findIndex((s) => s && s.uid === currentUser?.uid);
 
-      // ---- LOBBY ----
       if (currentGame.status === "lobby") {
         stopConfetti();
         showView("view-lobby");
@@ -1614,21 +1661,25 @@
           const s = seats[i];
           if (s) {
             el.classList.add("filled");
+            el.classList.remove("clickable-open");
             const icon = s.isBot ? "🤖" : (s.uid === currentGame.hostId ? "👑" : "🃏");
             el.innerHTML = `<span>${icon} ${escapeHtml(s.name)}</span><span class="sub">${s.uid === currentUser?.uid ? "You" : (s.isBot ? "Bot" : "Ready")}</span>`;
           } else {
             el.classList.remove("filled");
-            el.innerHTML = `<span class="sub">Open Seat...</span>`;
+            const canClaim = mySeat !== -1;
+            el.classList.toggle("clickable-open", canClaim);
+            el.innerHTML = `<span class="sub">${canClaim ? "➕ Tap to Sit Here" : "Open Seat..."}</span>`;
           }
         }
 
+        $("btn-switch-my-team").classList.toggle("hidden", mySeat === -1);
         $("host-team-btns").classList.toggle("hidden", !isHost);
         $("host-lobby-controls").classList.toggle("hidden", !isHost);
         $("guest-lobby-wait").classList.toggle("hidden", isHost);
         if (isHost) {
           $("setting-target").value = String(currentGame.targetScore || 10);
           $("setting-stick").value = String(Boolean(currentGame.stickDealer));
-          $("btn-add-bot").disabled = filledCount >= 4;
+          $("btn-fill-bots").disabled = filledCount >= 4;
           $("btn-start-game").disabled = filledCount < 4;
           $("btn-start-game").textContent = filledCount < 4
             ? `🃏 Deal Hand 1 (Need ${4 - filledCount} More)`
@@ -1639,7 +1690,6 @@
         return;
       }
 
-      // ---- PLAYING ----
       if (currentGame.status === "playing") {
         stopConfetti();
         showView("view-play");
@@ -1650,7 +1700,6 @@
         const topIdx = (viewSeat + 2) % 4;
         const rightIdx = (viewSeat + 3) % 4;
 
-        // Scoreboard
         $("names-team-a").textContent = `${seats[0]?.name || "P1"} & ${seats[2]?.name || "P3"}`;
         $("names-team-b").textContent = `${seats[1]?.name || "P2"} & ${seats[3]?.name || "P4"}`;
         $("score-team-a").textContent = currentGame.scores?.[0] || 0;
@@ -1659,7 +1708,6 @@
         $("tricks-team-b").textContent = currentGame.tricksWon?.[1] || 0;
         document.querySelectorAll(".target-lbl").forEach((el) => { el.textContent = currentGame.targetScore || 10; });
 
-        // Trump Pill
         const trump = currentGame.trump || "";
         const tpEl = $("trump-suit-icon");
         if (trump) {
@@ -1673,13 +1721,11 @@
           $("maker-mini").textContent = currentGame.phase === "bid1" ? "Round 1 Bid" : "Round 2 Bid";
         }
 
-        // Status Bar
         const isMyTurn = mySeat !== -1 && currentGame.turnSeat === mySeat && currentGame.phase !== "trick_pause";
         const sb = $("status-bar");
         sb.className = `status-bar ${isMyTurn ? "my-turn" : ""}`;
         sb.textContent = currentGame.lastAction || "Playing Euchre";
 
-        // Seat Tags
         function fillSeatTag(elId, seatIdx, posLabel) {
           const el = $(elId);
           const p = seats[seatIdx] || { name: "Player" };
@@ -1700,7 +1746,6 @@
         fillSeatTag("seat-top", topIdx, "Partner");
         fillSeatTag("seat-right", rightIdx, "Right");
 
-        // Table Center (Upcard during bidding, or 4-card trick cross during play)
         const center = $("table-center");
         if (currentGame.phase === "bid1" || currentGame.phase === "dealer_discard") {
           const up = currentGame.upCard;
@@ -1738,7 +1783,6 @@
           `;
         }
 
-        // Bidding Panel (only when it's your turn to bid)
         const bp = $("bid-panel");
         if (isMyTurn && currentGame.phase === "bid1") {
           bp.classList.remove("hidden");
@@ -1778,7 +1822,6 @@
           bp.classList.add("hidden");
         }
 
-        // Render Your Hand
         const myRawHand = mySeat !== -1 ? (currentGame.hands?.[String(mySeat)] || []) : [];
         const sortedHand = sortHand(myRawHand, trump);
         const legalIds = new Set(
@@ -1816,7 +1859,6 @@
         return;
       }
 
-      // ---- HAND REVEAL ----
       if (currentGame.status === "hand_reveal") {
         showView("view-hand-reveal");
         $("reveal-headline").textContent = currentGame.handResultMsg || "Hand Complete!";
@@ -1838,7 +1880,6 @@
         return;
       }
 
-      // ---- FINISHED ----
       if (currentGame.status === "finished") {
         showView("view-finished");
         const s0 = currentGame.scores?.[0] || 0;
@@ -1919,6 +1960,6 @@
     ensureAuth().catch(() => {});
   </script>
 
-  <script src="games-menu.js"></script>
+  <script src="games-menu.js?v=7"></script>
 </body>
 </html>
