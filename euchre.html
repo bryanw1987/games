@@ -574,7 +574,7 @@
           <div class="row">
             <button id="btn-switch-my-team" class="btn btn-primary btn-sm hidden" type="button">🔄 Switch Team</button>
             <button id="btn-swap-partners" class="btn btn-ghost btn-sm hidden" type="button">🔀 Rotate Seats</button>
-            <button id="btn-fill-bots" class="btn btn-ghost btn-sm hidden" type="button">🤖 Fill Bots</button>
+            <button id="btn-fill-bots" class="btn btn-gold btn-sm hidden" type="button">🤖 Fill Bots</button>
           </div>
         </div>
         <p class="sub" style="margin-bottom:10px; font-size:0.84rem;">Tap any <strong>Open Seat</strong> to take it, use <strong>Switch Team</strong> to hop between Blue and Gold, or tap <strong>Fill Bots</strong> for 1P/2P/3P matches.</p>
@@ -757,6 +757,17 @@
 
     const $ = (id) => document.getElementById(id);
 
+    function getMyUid() {
+      return currentUser?.uid || auth.currentUser?.uid || "";
+    }
+
+    function checkIsHost(game = currentGame) {
+      const uid = getMyUid();
+      if (!uid || !game) return false;
+      const seat0Uid = game.seats?.[0]?.uid;
+      return game.hostId === uid || seat0Uid === uid;
+    }
+
     function showToast(msg) {
       const t = $("toast");
       t.textContent = msg;
@@ -809,7 +820,12 @@
         throw err;
       }
     }
-    onAuthStateChanged(auth, (u) => { if (u) currentUser = u; });
+    onAuthStateChanged(auth, (u) => {
+      if (u) {
+        currentUser = u;
+        if (currentGame) renderState();
+      }
+    });
 
     const urlCode = new URLSearchParams(window.location.search).get("code");
     if (urlCode) {
@@ -1122,7 +1138,7 @@
     // ==================== LOBBY CONTROLS (TEAMS & BOTS) ====================
     ["setting-target", "setting-stick"].forEach((id) => {
       $(id).addEventListener("change", () => {
-        if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+        if (!currentGame || !checkIsHost()) return;
         updateDoc(doc(db, "games", currentGameCode), {
           targetScore: Number($("setting-target").value),
           stickDealer: $("setting-stick").value === "true"
@@ -1137,24 +1153,20 @@
       if (!target) {
         seats[toIdx] = moving;
         seats[fromIdx] = null;
-      } else if (target.isBot) {
-        // Swap places with a bot so team size stays balanced
-        seats[toIdx] = moving;
-        seats[fromIdx] = target;
       } else {
-        // Swap with another human
         seats[toIdx] = moving;
         seats[fromIdx] = target;
       }
     }
 
     $("btn-switch-my-team").addEventListener("click", async () => {
-      if (!currentGame || currentGame.status !== "lobby" || !currentUser) return;
+      const myUid = getMyUid();
+      if (!currentGame || currentGame.status !== "lobby" || !myUid) return;
       const seats = [...(currentGame.seats || [null, null, null, null])];
-      const myIdx = seats.findIndex((s) => s && s.uid === currentUser.uid);
+      const myIdx = seats.findIndex((s) => s && s.uid === myUid);
       if (myIdx === -1) return;
 
-      const myTeam = myIdx % 2; // 0 = Blue (0, 2), 1 = Gold (1, 3)
+      const myTeam = myIdx % 2;
       const targetTeam = 1 - myTeam;
       const teamSeats = targetTeam === 0 ? [0, 2] : [1, 3];
       const destIdx = teamSeats.find((i) => !seats[i]) ?? teamSeats.find((i) => seats[i]?.isBot);
@@ -1171,12 +1183,13 @@
 
     document.getElementById("view-lobby").addEventListener("click", async (e) => {
       const slotEl = e.target.closest("[data-seat-slot]");
-      if (!slotEl || !currentGame || currentGame.status !== "lobby" || !currentUser) return;
+      const myUid = getMyUid();
+      if (!slotEl || !currentGame || currentGame.status !== "lobby" || !myUid) return;
       const targetIdx = Number(slotEl.dataset.seatSlot);
       const seats = [...(currentGame.seats || [null, null, null, null])];
-      if (seats[targetIdx]) return; // Only open slots are clickable to claim
+      if (seats[targetIdx]) return;
 
-      const myIdx = seats.findIndex((s) => s && s.uid === currentUser.uid);
+      const myIdx = seats.findIndex((s) => s && s.uid === myUid);
       if (myIdx !== -1) {
         seats[targetIdx] = seats[myIdx];
         seats[myIdx] = null;
@@ -1186,14 +1199,14 @@
     });
 
     $("btn-swap-partners").addEventListener("click", async () => {
-      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      if (!currentGame || !checkIsHost()) return;
       const s = [...currentGame.seats];
       const rotated = [s[0], s[2], s[3], s[1]];
       await updateDoc(doc(db, "games", currentGameCode), { seats: rotated });
     });
 
     $("btn-fill-bots").addEventListener("click", async () => {
-      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      if (!currentGame || !checkIsHost()) return;
       const seats = [...currentGame.seats];
       let added = 0;
       for (let i = 0; i < 4; i++) {
@@ -1247,7 +1260,7 @@
     }
 
     async function startNewMatch(fromLobby) {
-      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      if (!currentGame || !checkIsHost()) return;
       if (currentGame.seats.some((s) => !s)) {
         showToast("Fill all 4 seats (or tap Fill Bots) before dealing!");
         return;
@@ -1263,7 +1276,7 @@
     $("btn-instant-rematch").addEventListener("click", () => startNewMatch(false));
 
     $("btn-play-again").addEventListener("click", async () => {
-      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      if (!currentGame || !checkIsHost()) return;
       await updateDoc(doc(db, "games", currentGameCode), {
         status: "lobby",
         scores: [0, 0]
@@ -1427,7 +1440,7 @@
     }
 
     async function finishTrickPause() {
-      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.phase !== "trick_pause") return;
+      if (!currentGame || !checkIsHost() || currentGame.phase !== "trick_pause") return;
       const winSeat = currentGame.trickWinnerSeat;
 
       if (currentGame.trickNum < 5) {
@@ -1482,7 +1495,7 @@
     }
 
     async function dealNextHand() {
-      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "hand_reveal") return;
+      if (!currentGame || !checkIsHost() || currentGame.status !== "hand_reveal") return;
       const nextDealer = (currentGame.dealerSeat + 1) % 4;
       await dealHand(
         nextDealer,
@@ -1497,7 +1510,7 @@
     $("btn-next-hand").addEventListener("click", dealNextHand);
 
     $("btn-pause-reveal").addEventListener("click", async () => {
-      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "hand_reveal") return;
+      if (!currentGame || !checkIsHost() || currentGame.status !== "hand_reveal") return;
       if (currentGame.revealPaused) {
         const rem = Math.max(1000, currentGame.revealRemainingMs || REVEAL_AUTO_MS);
         await updateDoc(doc(db, "games", currentGameCode), {
@@ -1516,8 +1529,9 @@
     // ==================== CLICK HANDLERS FOR HAND & BIDDING ====================
     $("my-hand").addEventListener("click", async (e) => {
       const el = e.target.closest("[data-card-id]");
+      const myUid = getMyUid();
       if (!el || isSubmitting || !currentGame || currentGame.status !== "playing") return;
-      const mySeat = currentGame.seats.findIndex((s) => s && s.uid === currentUser?.uid);
+      const mySeat = currentGame.seats.findIndex((s) => s && s.uid === myUid);
       if (mySeat === -1 || currentGame.turnSeat !== mySeat) return;
 
       const cardId = el.dataset.cardId;
@@ -1537,8 +1551,9 @@
 
     $("bid-panel").addEventListener("click", async (e) => {
       const btn = e.target.closest("[data-bid-action]");
+      const myUid = getMyUid();
       if (!btn || isSubmitting || !currentGame || currentGame.status !== "playing") return;
-      const mySeat = currentGame.seats.findIndex((s) => s && s.uid === currentUser?.uid);
+      const mySeat = currentGame.seats.findIndex((s) => s && s.uid === myUid);
       if (mySeat === -1 || currentGame.turnSeat !== mySeat) return;
 
       const goAlone = Boolean($("chk-go-alone")?.checked);
@@ -1560,7 +1575,7 @@
     // ==================== HOST AUTOMATION TICK (TRICK PAUSE, BOTS, REVEAL) ====================
     function onGlobalTick() {
       if (!currentGame) return;
-      const isHost = currentGame.hostId === currentUser?.uid;
+      const isHost = checkIsHost();
 
       if (currentGame.status === "playing" && isHost) {
         if (currentGame.phase === "trick_pause") {
@@ -1641,9 +1656,10 @@
     // ==================== RENDER STATE ====================
     function renderState() {
       if (!currentGame) return;
-      const isHost = currentGame.hostId === currentUser?.uid;
+      const myUid = getMyUid();
+      const isHost = checkIsHost();
       const seats = currentGame.seats || [null, null, null, null];
-      const mySeat = seats.findIndex((s) => s && s.uid === currentUser?.uid);
+      const mySeat = seats.findIndex((s) => s && s.uid === myUid);
 
       if (currentGame.status === "lobby") {
         stopConfetti();
@@ -1663,7 +1679,7 @@
             el.classList.add("filled");
             el.classList.remove("clickable-open");
             const icon = s.isBot ? "🤖" : (s.uid === currentGame.hostId ? "👑" : "🃏");
-            el.innerHTML = `<span>${icon} ${escapeHtml(s.name)}</span><span class="sub">${s.uid === currentUser?.uid ? "You" : (s.isBot ? "Bot" : "Ready")}</span>`;
+            el.innerHTML = `<span>${icon} ${escapeHtml(s.name)}</span><span class="sub">${s.uid === myUid ? "You" : (s.isBot ? "Bot" : "Ready")}</span>`;
           } else {
             el.classList.remove("filled");
             const canClaim = mySeat !== -1;
