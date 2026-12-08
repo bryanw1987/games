@@ -143,8 +143,8 @@
       letter-spacing: 0.04em;
     }
 
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; }
     .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .mt-12 { margin-top: 12px; }
     .mt-16 { margin-top: 16px; }
@@ -210,6 +210,7 @@
     .pill.live { background: rgba(34, 197, 94, 0.2); color: #86efac; }
     .pill.wait { background: rgba(250, 204, 21, 0.2); color: #fde68a; }
     .pill.full { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .pill.bot { background: rgba(56, 189, 248, 0.18); color: #bae6fd; }
 
     /* Poker Felt Table */
     .felt-arena {
@@ -507,7 +508,7 @@
         <div class="row" style="justify-content:space-between; align-items:flex-end;">
           <div style="flex:1; min-width:220px;">
             <h1>♠️ Poker Room</h1>
-            <p class="sub">Drop into any open table anytime with a <strong>$100,000</strong> chip stack. Tables stay live as long as 2+ players are seated.</p>
+            <p class="sub">Play solo with practice bots or drop into any live table with a <strong>$100,000</strong> stack. When a real player sits down, a bot automatically steps aside to free up a seat!</p>
           </div>
           <div style="min-width:210px; flex:0.7;">
             <label for="player-name-input">Your Screen Name</label>
@@ -530,7 +531,7 @@
       <!-- Create New Table -->
       <div class="card">
         <h2>➕ Open a New Table</h2>
-        <div class="grid-3 mt-12">
+        <div class="grid-4 mt-12">
           <div>
             <label for="new-table-name">Table Name</label>
             <input id="new-table-name" type="text" maxlength="24" value="Main Table" placeholder="e.g. High Rollers" />
@@ -548,6 +549,16 @@
             <select id="new-table-seats">
               <option value="6">6-Max Table</option>
               <option value="8" selected>8-Player Table</option>
+            </select>
+          </div>
+          <div>
+            <label for="new-table-bots">Practice Bots</label>
+            <select id="new-table-bots">
+              <option value="0">0 Bots (Humans Only)</option>
+              <option value="1">1 Bot (Heads-Up)</option>
+              <option value="2" selected>2 Bots (3-Handed)</option>
+              <option value="3">3 Bots (4-Handed)</option>
+              <option value="5">5 Bots (Full 6-Max)</option>
             </select>
           </div>
         </div>
@@ -651,9 +662,12 @@
 
     const STARTING_CHIPS = 100000;
     const TURN_TIME_MS = 35000;
-    const SHOWDOWN_PAUSE_MS = 6500;
-    const RUNOUT_STEP_MS = 1400;
-    const STALE_TABLE_MS = 2 * 60 * 60 * 1000; // Hide tables inactive for 2+ hours
+    const SHOWDOWN_PAUSE_MS = 6000;
+    const RUNOUT_STEP_MS = 1350;
+    const BOT_THINK_MS = 1050;
+    const STALE_TABLE_MS = 2 * 60 * 60 * 1000;
+
+    const BOT_NAMES = ["Chip", "Ace", "Sunny", "Lucky", "Maverick", "Penny", "Gus"];
 
     const SUITS = ["S", "H", "C", "D"];
     const SUIT_SYM = { S: "♠", H: "♥", C: "♣", D: "♦" };
@@ -678,7 +692,6 @@
 
     const $ = (id) => document.getElementById(id);
 
-    // Remember player name locally
     const savedName = localStorage.getItem("holdem_name");
     if (savedName) $("player-name-input").value = savedName;
     $("player-name-input").addEventListener("input", () => {
@@ -716,6 +729,10 @@
 
     function fmtChips(n) {
       return `$${Math.max(0, Math.round(n || 0)).toLocaleString()}`;
+    }
+
+    function isBotSeat(s) {
+      return Boolean(s && (s.isBot || String(s.uid || "").startsWith("bot_")));
     }
 
     function shuffle(arr) {
@@ -767,14 +784,12 @@
       const vals = cards.map((c) => RANK_VAL[c.r]).sort((a, b) => b - a);
       const isFlush = cards.every((c) => c.s === cards[0].s);
 
-      // Count frequencies
       const freq = {};
       for (const v of vals) freq[v] = (freq[v] || 0) + 1;
       const groups = Object.entries(freq)
         .map(([v, cnt]) => ({ v: Number(v), cnt }))
         .sort((a, b) => b.cnt - a.cnt || b.v - a.v);
 
-      // Straight check (including A-2-3-4-5 wheel)
       let isStraight = false;
       let straightHigh = vals[0];
       if (groups.length === 5) {
@@ -835,11 +850,11 @@
     function evaluateBestHand(cards) {
       if (!cards || cards.length < 5) {
         if (cards && cards.length === 2 && cards[0].r === cards[1].r) {
-          return { score: 0, label: `Pocket ${cards[0].r}s` };
+          return { score: 0, cat: 1, label: `Pocket ${cards[0].r}s` };
         }
-        return { score: 0, label: "Pre-Flop" };
+        return { score: 0, cat: 0, label: "Pre-Flop" };
       }
-      let best = { score: -1, label: "High Card" };
+      let best = { score: -1, cat: 0, label: "High Card" };
       const n = cards.length;
       for (let a = 0; a < n - 4; a++) {
         for (let b = a + 1; b < n - 3; b++) {
@@ -856,6 +871,110 @@
       return best;
     }
 
+    // ==================== CASUAL BOT DECISION ENGINE ====================
+    // Intentionally loose-passive so real players have fun and win plenty of pots.
+    function decideBotAction(table, seatIdx) {
+      const seat = table.seats[seatIdx];
+      const hole = (table.holeCards || {})[String(seatIdx)] || [];
+      const board = table.board || [];
+      const bb = table.bigBlind || 1000;
+      const toCall = Math.max(0, (table.currentBet || 0) - seat.bet);
+      const maxTotal = seat.bet + seat.chips;
+      const canRaise = maxTotal > (table.currentBet || 0);
+      const minRaiseTo = Math.min(maxTotal, (table.currentBet || 0) + (table.minRaise || bb));
+
+      if (hole.length < 2) {
+        return { move: toCall === 0 ? "call_check" : "fold" };
+      }
+
+      const v1 = RANK_VAL[hole[0].r];
+      const v2 = RANK_VAL[hole[1].r];
+      const high = Math.max(v1, v2);
+      const low = Math.min(v1, v2);
+      const isPair = v1 === v2;
+      const isSuited = hole[0].s === hole[1].s;
+      const roll = Math.random();
+
+      // Pre-flop: loose caller, rarely raises unless holding a big pair or AK
+      if (table.status === "preflop") {
+        let strength = 1; // 0 = trash, 1 = playable/loose, 2 = decent, 3 = strong
+        if (isPair && high >= 10) strength = 3;
+        else if (high === 14 && low >= 12) strength = 3;
+        else if (isPair || high >= 12 || (isSuited && high >= 9)) strength = 2;
+        else if (high >= 8 || isSuited || (high - low <= 2)) strength = 1;
+        else strength = 0;
+
+        if (toCall === 0) {
+          if (strength === 3 && canRaise && roll < 0.55) {
+            return { move: "raise", raiseTo: minRaiseTo };
+          }
+          return { move: "call_check" };
+        }
+
+        // Facing a bet/raise preflop
+        if (strength === 3) {
+          if (canRaise && roll < 0.35 && toCall <= bb * 6) {
+            return { move: "raise", raiseTo: minRaiseTo };
+          }
+          return { move: "call_check" };
+        }
+        if (strength === 2) {
+          return { move: toCall <= Math.max(bb * 4, seat.chips * 0.25) ? "call_check" : "fold" };
+        }
+        if (strength === 1) {
+          // Loose call if cheap
+          return { move: (toCall <= bb * 2 && roll < 0.72) ? "call_check" : "fold" };
+        }
+        return { move: (toCall <= bb && roll < 0.35) ? "call_check" : "fold" };
+      }
+
+      // Post-flop (flop, turn, river)
+      const evalRes = evaluateBestHand([...hole, ...board]);
+      const cat = evalRes.cat || 0; // 0=High Card, 1=Pair, 2=Two Pair, 3+=Trips+
+
+      // Check for a 4-card flush draw on flop/turn
+      let hasFlushDraw = false;
+      if (board.length < 5) {
+        const suitCounts = {};
+        [...hole, ...board].forEach((c) => { suitCounts[c.s] = (suitCounts[c.s] || 0) + 1; });
+        hasFlushDraw = Object.values(suitCounts).some((cnt) => cnt === 4);
+      }
+
+      if (toCall === 0) {
+        // Sometimes leads out small with Two Pair+, occasionally with One Pair, rarely bluffs
+        if (cat >= 2 && canRaise && roll < 0.55) {
+          return { move: "raise", raiseTo: minRaiseTo };
+        }
+        if (cat === 1 && canRaise && roll < 0.22) {
+          return { move: "raise", raiseTo: minRaiseTo };
+        }
+        if (cat === 0 && canRaise && roll < 0.06) {
+          return { move: "raise", raiseTo: minRaiseTo };
+        }
+        return { move: "call_check" };
+      }
+
+      // Facing a bet post-flop
+      if (cat >= 3) {
+        if (canRaise && roll < 0.45) return { move: "raise", raiseTo: minRaiseTo };
+        return { move: "call_check" };
+      }
+      if (cat === 2) {
+        if (canRaise && roll < 0.2) return { move: "raise", raiseTo: minRaiseTo };
+        return { move: toCall <= seat.chips * 0.5 ? "call_check" : "fold" };
+      }
+      if (cat === 1) {
+        // Calling station behavior: calls reasonable bets with any pair
+        const affordable = toCall <= Math.max(bb * 4, (table.pot || bb) * 0.65);
+        return { move: (affordable && roll < 0.78) ? "call_check" : "fold" };
+      }
+      if (hasFlushDraw) {
+        return { move: (toCall <= bb * 3 && roll < 0.65) ? "call_check" : "fold" };
+      }
+      // High card only: occasionally calls a tiny bet
+      return { move: (toCall <= bb && roll < 0.25) ? "call_check" : "fold" };
+    }
+
     // ==================== LIVE OPEN TABLES BROWSER ====================
     function startLobbyListener() {
       if (unsubLobby) return;
@@ -865,14 +984,15 @@
         openTables = snap.docs
           .map((d) => ({ id: d.id, ...d.data() }))
           .filter((t) => {
-            const seated = (t.seats || []).filter(Boolean).length;
+            const seats = t.seats || [];
+            const humans = seats.filter((s) => s && !isBotSeat(s)).length;
             const fresh = now - (t.lastActivityAt || 0) < STALE_TABLE_MS;
-            return seated > 0 && fresh;
+            return humans > 0 && fresh;
           })
           .sort((a, b) => {
-            const sa = (a.seats || []).filter(Boolean).length;
-            const sb = (b.seats || []).filter(Boolean).length;
-            return sb - sa || (b.lastActivityAt || 0) - (a.lastActivityAt || 0);
+            const ha = (a.seats || []).filter((s) => s && !isBotSeat(s)).length;
+            const hb = (b.seats || []).filter((s) => s && !isBotSeat(s)).length;
+            return hb - ha || (b.lastActivityAt || 0) - (a.lastActivityAt || 0);
           });
         renderOpenTables();
       }, (err) => showError(`Could not load tables: ${err.message}`));
@@ -882,20 +1002,22 @@
       $("open-table-count").textContent = openTables.length;
       const list = $("open-tables-list");
       if (!openTables.length) {
-        list.innerHTML = `<p class="sub">No open tables right now. Open a new table below and everyone else will see it appear here immediately!</p>`;
+        list.innerHTML = `<p class="sub">No open tables right now. Open a new table below (with or without bots) and everyone else will see it appear here immediately!</p>`;
         return;
       }
 
       list.innerHTML = openTables.map((t) => {
         const seats = t.seats || [];
-        const seatedCount = seats.filter(Boolean).length;
+        const humanCount = seats.filter((s) => s && !isBotSeat(s)).length;
+        const botCount = seats.filter((s) => isBotSeat(s)).length;
         const maxSeats = t.maxSeats || seats.length || 8;
         const alreadyIn = seats.some((s) => s && s.uid === currentUser?.uid);
-        const isFull = seatedCount >= maxSeats && !alreadyIn;
+        // Real players can always take a seat if an empty seat OR a bot seat is available
+        const isFull = humanCount >= maxSeats && !alreadyIn;
         const sb = t.smallBlind || 500;
         const bb = t.bigBlind || 1000;
         const statusCls = t.status === "waiting" ? "wait" : "live";
-        const statusTxt = t.status === "waiting" ? "Waiting for 2nd Player" : `Hand #${t.handNum || 1} Live`;
+        const statusTxt = t.status === "waiting" ? "Waiting for Players" : `Hand #${t.handNum || 1} Live`;
 
         return `
           <div class="table-row">
@@ -903,11 +1025,12 @@
               <div class="tr-title">
                 <span>🃏 ${escapeHtml(t.tableName || "Poker Table")}</span>
                 <span class="pill ${statusCls}">${statusTxt}</span>
+                ${botCount > 0 ? `<span class="pill bot">🤖 ${botCount} Bot${botCount > 1 ? "s" : ""} (Replaceable)</span>` : ""}
                 ${isFull ? `<span class="pill full">FULL</span>` : ""}
               </div>
               <div class="tr-meta">
                 <span>💰 Blinds: <strong>${fmtChips(sb)} / ${fmtChips(bb)}</strong></span>
-                <span>👥 Seated: <strong>${seatedCount} / ${maxSeats}</strong></span>
+                <span>👥 Humans: <strong>${humanCount} / ${maxSeats}</strong></span>
                 <span>💵 Buy-In: <strong>$100,000</strong></span>
               </div>
             </div>
@@ -922,6 +1045,23 @@
       }).join("");
     }
 
+    function makeSeatObj(uid, name, waitingForNext, isBot = false) {
+      return {
+        uid,
+        name,
+        isBot,
+        retireAfterHand: false,
+        chips: STARTING_CHIPS,
+        bet: 0,
+        totalBet: 0,
+        folded: waitingForNext,
+        allIn: false,
+        waitingForNextHand: waitingForNext,
+        acted: false,
+        lastMove: waitingForNext ? "Next Hand" : ""
+      };
+    }
+
     // Create a new open table
     $("btn-create-table").addEventListener("click", async () => {
       const name = $("player-name-input").value.trim();
@@ -930,13 +1070,19 @@
       const sb = Number($("new-table-blinds").value) || 500;
       const bb = sb * 2;
       const maxSeats = Number($("new-table-seats").value) || 8;
+      const botCount = Math.min(maxSeats - 1, Math.max(0, Number($("new-table-bots").value) || 0));
 
       $("btn-create-table").disabled = true;
       try {
         const user = await ensureAuth();
         const tableId = `holdem_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
         const seats = Array.from({ length: maxSeats }, () => null);
-        seats[0] = makeSeatObj(user.uid, name, false);
+        seats[0] = makeSeatObj(user.uid, name, false, false);
+
+        const pickedBots = shuffle(BOT_NAMES).slice(0, botCount);
+        for (let i = 0; i < pickedBots.length; i++) {
+          seats[i + 1] = makeSeatObj(`bot_${i + 1}_${Date.now()}`, `${pickedBots[i]} (Bot)`, false, true);
+        }
 
         await setDoc(doc(db, "games", tableId), {
           gameType: "holdem",
@@ -945,7 +1091,7 @@
           bigBlind: bb,
           maxSeats,
           seats,
-          status: "waiting", // waiting | preflop | flop | turn | river | showdown
+          status: "waiting",
           handNum: 0,
           dealerSeat: 0,
           sbSeat: -1,
@@ -958,7 +1104,9 @@
           board: [],
           holeCards: {},
           winnerSeats: [],
-          lastAction: `🪑 ${name} opened ${tableName}! Waiting for a 2nd player...`,
+          lastAction: botCount > 0
+            ? `🃏 ${name} opened ${tableName} with ${botCount} bot${botCount > 1 ? "s" : ""}! Dealing first hand...`
+            : `🪑 ${name} opened ${tableName}! Waiting for a 2nd player...`,
           turnEndsAt: 0,
           lastActivityAt: Date.now(),
           createdAt: serverTimestamp()
@@ -971,7 +1119,7 @@
       }
     });
 
-    // Click Sit Down on an open table
+    // Click Sit Down on an open table (automatically replaces a bot if needed!)
     $("open-tables-list").addEventListener("click", async (e) => {
       const btn = e.target.closest("[data-join-table]");
       if (!btn || btn.disabled) return;
@@ -987,29 +1135,70 @@
         if (!snap.exists()) { showToast("That table just closed."); return; }
 
         const t = snap.data();
-        const seats = [...(t.seats || [])];
+        const seats = t.seats.map((s) => (s ? { ...s } : null));
         const existingIdx = seats.findIndex((s) => s && s.uid === user.uid);
 
         if (existingIdx !== -1) {
-          seats[existingIdx] = { ...seats[existingIdx], name };
+          seats[existingIdx].name = name;
           await updateDoc(ref, { seats, lastActivityAt: Date.now() });
           enterTable(tableId);
           return;
         }
 
-        const openIdx = seats.findIndex((s) => !s);
-        if (openIdx === -1) { showToast("Table is full!"); return; }
+        const midHand = t.status !== "waiting" && t.status !== "showdown";
+        let targetIdx = -1;
+        let replacedBotName = "";
+        let pendingBotNote = "";
 
-        const midHand = t.status !== "waiting";
-        seats[openIdx] = makeSeatObj(user.uid, name, midHand);
+        // 1. Prefer replacing an inactive/folded bot first so the table doesn't get overcrowded
+        const inactiveBotIdx = seats.findIndex((s) => isBotSeat(s) && (!midHand || s.folded || s.waitingForNextHand));
+        if (inactiveBotIdx !== -1) {
+          replacedBotName = seats[inactiveBotIdx].name;
+          targetIdx = inactiveBotIdx;
+        } else {
+          // 2. Otherwise take an empty seat and flag an active bot to leave after the hand
+          const emptyIdx = seats.findIndex((s) => !s);
+          if (emptyIdx !== -1) {
+            targetIdx = emptyIdx;
+            const activeBot = seats.find((s) => isBotSeat(s) && !s.retireAfterHand);
+            if (activeBot) {
+              activeBot.retireAfterHand = true;
+              pendingBotNote = ` (${activeBot.name} leaves after this hand)`;
+            }
+          } else {
+            // 3. Table has no empty seats — replace an active bot right away (auto-folding its current hand)
+            const anyBotIdx = seats.findIndex((s) => isBotSeat(s));
+            if (anyBotIdx !== -1) {
+              replacedBotName = seats[anyBotIdx].name;
+              targetIdx = anyBotIdx;
+            }
+          }
+        }
 
-        await updateDoc(ref, {
+        if (targetIdx === -1) {
+          showToast("Table is full of real players!");
+          return;
+        }
+
+        seats[targetIdx] = makeSeatObj(user.uid, name, midHand, false);
+
+        const actionMsg = replacedBotName
+          ? `🪑 ${name} replaced ${replacedBotName} with $100,000!${midHand ? " (Dealt in next hand)" : ""}`
+          : `🪑 ${name} sat down with $100,000!${pendingBotNote}`;
+
+        const patch = {
           seats,
-          lastAction: midHand
-            ? `🪑 ${name} sat down (dealt in next hand).`
-            : `🪑 ${name} sat down with $100,000!`,
+          lastAction: actionMsg,
           lastActivityAt: Date.now()
-        });
+        };
+
+        // If we replaced a bot whose turn it currently was mid-hand, advance turn cleanly
+        if (midHand && t.turnSeat === targetIdx) {
+          await advanceAfterAction(ref, seats, { ...t, seats }, actionMsg);
+        } else {
+          await updateDoc(ref, patch);
+        }
+
         enterTable(tableId);
       } catch (err) {
         showError(`Could not join table: ${err.message}`);
@@ -1017,21 +1206,6 @@
         btn.disabled = false;
       }
     });
-
-    function makeSeatObj(uid, name, waitingForNext) {
-      return {
-        uid,
-        name,
-        chips: STARTING_CHIPS,
-        bet: 0,
-        totalBet: 0,
-        folded: waitingForNext,
-        allIn: false,
-        waitingForNextHand: waitingForNext,
-        acted: false,
-        lastMove: waitingForNext ? "Next Hand" : ""
-      };
-    }
 
     function enterTable(tableId) {
       if (unsubTable) { unsubTable(); unsubTable = null; }
@@ -1063,7 +1237,7 @@
       showView("view-home");
     }
 
-    // ==================== LEAVE TABLE (CLEAN HANDOFF) ====================
+    // ==================== LEAVE TABLE (CLOSES TABLE IF NO HUMANS LEFT) ====================
     $("btn-leave-table").addEventListener("click", async () => {
       if (!currentTable || !currentTableId || isSubmitting) {
         exitToLobbyView();
@@ -1080,18 +1254,17 @@
           const myName = seats[myIdx].name;
           seats[myIdx] = null;
 
-          const remainingSeated = seats.filter(Boolean);
-          if (remainingSeated.length === 0) {
+          // If no real humans remain at the table, delete the table completely so bots don't run forever
+          const remainingHumans = seats.filter((s) => s && !isBotSeat(s));
+          if (remainingHumans.length === 0) {
             await deleteDoc(ref);
             exitToLobbyView();
             return;
           }
 
-          // Check if mid-hand
           if (isBettingStreet(currentTable.status)) {
             const liveIndices = getLiveSeatIndices(seats);
             if (liveIndices.length <= 1) {
-              // Award pot to the last remaining player
               const winSeat = liveIndices[0];
               if (winSeat !== undefined) {
                 seats[winSeat].chips += currentTable.pot || 0;
@@ -1108,7 +1281,6 @@
                 lastActivityAt: Date.now()
               });
             } else if (wasMyTurn) {
-              // Advance turn cleanly
               await advanceAfterAction(ref, seats, currentTable, `🚪 ${myName} folded & left the table.`);
             } else {
               await updateDoc(ref, {
@@ -1137,10 +1309,11 @@
     });
 
     // ==================== POKER TABLE HELPERS ====================
+    // Dynamic host is always the first seated REAL human player
     function getDynamicHostUid(t) {
       if (!t || !t.seats) return null;
-      const first = t.seats.find((s) => s !== null);
-      return first ? first.uid : null;
+      const firstHuman = t.seats.find((s) => s && !isBotSeat(s));
+      return firstHuman ? firstHuman.uid : null;
     }
 
     function isBettingStreet(st) {
@@ -1164,10 +1337,24 @@
       return -1;
     }
 
-    // ==================== DEAL NEW HAND (DYNAMIC HOST) ====================
+    // ==================== DEAL NEW HAND (DYNAMIC HUMAN HOST) ====================
     async function dealNewHand() {
       if (!currentTable || getDynamicHostUid(currentTable) !== currentUser?.uid) return;
       const seats = currentTable.seats.map((s) => (s ? { ...s } : null));
+
+      // Remove any bots flagged to step aside after the previous hand, and auto-rebuy busted bots
+      for (let i = 0; i < seats.length; i++) {
+        const s = seats[i];
+        if (!s) continue;
+        if (isBotSeat(s) && s.retireAfterHand) {
+          seats[i] = null;
+          continue;
+        }
+        if (isBotSeat(s) && s.chips <= 0) {
+          s.chips = STARTING_CHIPS;
+        }
+      }
+
       const fundedIndices = [];
       seats.forEach((s, i) => {
         if (s && s.chips > 0) fundedIndices.push(i);
@@ -1175,6 +1362,7 @@
 
       if (fundedIndices.length < 2) {
         await updateDoc(doc(db, "games", currentTableId), {
+          seats,
           status: "waiting",
           turnSeat: -1,
           board: [],
@@ -1186,7 +1374,6 @@
         return;
       }
 
-      // Reset all seats for new hand
       seats.forEach((s) => {
         if (!s) return;
         s.bet = 0;
@@ -1210,13 +1397,11 @@
         holeCards[String(idx)] = [deck.pop(), deck.pop()];
       });
 
-      // Rotate dealer button clockwise among funded players
       const prevDealer = currentTable.dealerSeat ?? -1;
       const dealerSeat = nextSeatMatching(seats, prevDealer, (s) => !s.waitingForNextHand);
 
       let sbSeat, bbSeat, firstToAct;
       if (fundedIndices.length === 2) {
-        // Heads-up rule: Dealer posts Small Blind and acts first preflop
         sbSeat = dealerSeat;
         bbSeat = nextSeatMatching(seats, dealerSeat, (s) => !s.waitingForNextHand);
         firstToAct = sbSeat;
@@ -1244,7 +1429,6 @@
       const currentBet = Math.max(sbAmt, bbAmt);
       const nextHandNum = (currentTable.handNum || 0) + 1;
 
-      // If firstToAct is already all-in from posting blind, find next non-all-in
       let turnSeat = firstToAct;
       if (seats[turnSeat].allIn) {
         turnSeat = nextSeatMatching(seats, turnSeat, (s) => !s.folded && !s.allIn && !s.waitingForNextHand);
@@ -1297,7 +1481,7 @@
       }
     });
 
-    // ==================== PLAYER BETTING ACTIONS ====================
+    // ==================== PLAYER & BOT BETTING ACTIONS ====================
     async function submitPlayerMove(seatIdx, moveType, raiseToVal = 0) {
       if (!currentTable || !isBettingStreet(currentTable.status) || currentTable.turnSeat !== seatIdx) return;
 
@@ -1351,7 +1535,6 @@
         if (raiseDiff > 0) {
           if (raiseDiff >= minRaise) minRaise = raiseDiff;
           currentBet = p.bet;
-          // Everyone else who is still active and not all-in must act again
           seats.forEach((s, i) => {
             if (s && i !== seatIdx && !s.folded && !s.allIn && !s.waitingForNextHand) {
               s.acted = false;
@@ -1377,7 +1560,6 @@
     async function advanceAfterAction(ref, seats, state, actionMsg) {
       const liveIndices = getLiveSeatIndices(seats);
 
-      // 1. Everyone else folded -> Award entire pot immediately!
       if (liveIndices.length === 1) {
         const winIdx = liveIndices[0];
         seats[winIdx].chips += state.pot;
@@ -1395,7 +1577,6 @@
         return;
       }
 
-      // 2. Check if any non-folded, non-all-in player still needs to act
       const needAct = seats.filter((s) => s && !s.folded && !s.allIn && !s.waitingForNextHand && (!s.acted || s.bet < state.currentBet));
 
       if (needAct.length > 0) {
@@ -1419,7 +1600,6 @@
         }
       }
 
-      // 3. Betting street complete -> Advance to Flop / Turn / River / Showdown
       await advanceStreet(ref, seats, state, actionMsg);
     }
 
@@ -1427,7 +1607,6 @@
       const deck = [...(state.deck || [])];
       const board = [...(state.board || [])];
 
-      // Clear street bets & acted flags
       seats.forEach((s) => {
         if (!s) return;
         s.bet = 0;
@@ -1454,11 +1633,9 @@
         return;
       }
 
-      // Check how many live players can still bet (not all-in)
       const canBetCount = seats.filter((s) => s && !s.folded && !s.allIn && !s.waitingForNextHand).length;
       let nextTurn = -1;
       if (canBetCount >= 2) {
-        // Postflop: first active player left of dealer acts first (works for both heads-up and multiway!)
         nextTurn = nextSeatMatching(seats, state.dealerSeat, (s) => !s.folded && !s.allIn && !s.waitingForNextHand);
       }
 
@@ -1480,7 +1657,6 @@
       });
     }
 
-    // Side-Pot-Aware Showdown Payouts
     async function resolveShowdown(ref, seats, holeCards, board, totalPot) {
       const liveIndices = getLiveSeatIndices(seats);
       const evals = {};
@@ -1489,7 +1665,6 @@
         evals[idx] = evaluateBestHand(cards);
       });
 
-      // Build side pots from unique totalBet tiers
       const contributors = [];
       seats.forEach((s, i) => {
         if (s && (s.totalBet || 0) > 0) contributors.push({ idx: i, bet: s.totalBet, live: !s.folded && !s.waitingForNextHand });
@@ -1526,7 +1701,6 @@
         });
       }
 
-      // Fallback if pot somehow had unmatched rounding
       const paidTotal = Object.values(winnings).reduce((a, b) => a + b, 0);
       if (paidTotal === 0 && liveIndices.length > 0 && totalPot > 0) {
         winnings[liveIndices[0]] = totalPot;
@@ -1617,13 +1791,12 @@
       slider.dispatchEvent(new Event("input"));
     });
 
-    // ==================== AUTOMATED HOST TICK (DEAL, RUNOUT, SHOWDOWN, AFK) ====================
+    // ==================== AUTOMATED HOST TICK (BOTS, DEAL, RUNOUT, SHOWDOWN, AFK) ====================
     function onTableTick() {
       if (!currentTable) return;
       const now = Date.now();
       const isHost = getDynamicHostUid(currentTable) === currentUser?.uid;
 
-      // Update Turn Timer Bar for everyone
       if (isBettingStreet(currentTable.status) && currentTable.turnEndsAt > 0 && currentTable.turnSeat !== -1) {
         const left = Math.max(0, currentTable.turnEndsAt - now);
         const pct = Math.max(0, Math.min(100, (left / TURN_TIME_MS) * 100));
@@ -1631,16 +1804,31 @@
         $("turn-timer-fill").style.width = `${pct}%`;
         $("turn-timer-fill").classList.toggle("danger", left <= 7000);
 
-        // AFK Auto-Check / Auto-Fold (Dynamic Host)
-        if (left <= 0 && isHost) {
+        const activeSeat = currentTable.seats[currentTable.turnSeat];
+
+        // Bot Turn Execution (driven by dynamic human host)
+        if (isHost && isBotSeat(activeSeat)) {
+          const botKey = `bot_${currentTable.handNum}_${currentTable.status}_${currentTable.turnSeat}_${currentTable.turnEndsAt}`;
+          if (!localLocks.has(botKey)) {
+            localLocks.add(botKey);
+            const targetSeatIdx = currentTable.turnSeat;
+            setTimeout(() => {
+              if (currentTable && isBettingStreet(currentTable.status) && currentTable.turnSeat === targetSeatIdx) {
+                const choice = decideBotAction(currentTable, targetSeatIdx);
+                submitPlayerMove(targetSeatIdx, choice.move, choice.raiseTo || 0);
+              }
+            }, BOT_THINK_MS);
+          }
+          return;
+        }
+
+        // AFK Auto-Check / Auto-Fold for human players
+        if (left <= 0 && isHost && activeSeat && !isBotSeat(activeSeat)) {
           const afkKey = `afk_${currentTable.handNum}_${currentTable.status}_${currentTable.turnSeat}_${currentTable.turnEndsAt}`;
           if (!localLocks.has(afkKey)) {
             localLocks.add(afkKey);
-            const activeSeat = currentTable.seats[currentTable.turnSeat];
-            if (activeSeat) {
-              const toCall = Math.max(0, (currentTable.currentBet || 0) - activeSeat.bet);
-              submitPlayerMove(currentTable.turnSeat, toCall === 0 ? "call_check" : "fold");
-            }
+            const toCall = Math.max(0, (currentTable.currentBet || 0) - activeSeat.bet);
+            submitPlayerMove(currentTable.turnSeat, toCall === 0 ? "call_check" : "fold");
           }
         }
       } else {
@@ -1649,7 +1837,7 @@
 
       if (!isHost) return;
 
-      // 1. Auto-start when waiting and 2+ funded players are seated
+      // 1. Auto-start when waiting and 2+ funded players (human + bots/humans) are seated
       if (currentTable.status === "waiting") {
         const funded = (currentTable.seats || []).filter((s) => s && s.chips > 0).length;
         if (funded >= 2) {
@@ -1658,13 +1846,13 @@
             localLocks.add(startKey);
             setTimeout(() => {
               if (currentTable?.status === "waiting") dealNewHand();
-            }, 1500);
+            }, 1400);
           }
         }
         return;
       }
 
-      // 2. All-In Runout (when betting street has turnSeat === -1)
+      // 2. All-In Runout
       if (isBettingStreet(currentTable.status) && currentTable.turnSeat === -1) {
         const runKey = `run_${currentTable.handNum}_${currentTable.status}`;
         if (!localLocks.has(runKey)) {
@@ -1701,20 +1889,17 @@
       const isMyTurn = myIdx !== -1 && currentTable.turnSeat === myIdx && isBettingStreet(currentTable.status);
       const isShowdown = currentTable.status === "showdown";
 
-      // Header Pills & Pot
       $("tbl-name-pill").textContent = `🃏 ${currentTable.tableName || "Poker Table"}`;
       $("tbl-stakes-pill").textContent = `Blinds: ${fmtChips(currentTable.smallBlind)} / ${fmtChips(currentTable.bigBlind)}`;
       $("tbl-hand-pill").textContent = `Hand #${currentTable.handNum || 0}`;
       $("tbl-street-pill").textContent = (currentTable.status || "waiting").toUpperCase();
       $("pot-amount").textContent = fmtChips(currentTable.pot);
 
-      // 5 Community Cards
       const board = currentTable.board || [];
       $("board-cards").innerHTML = [0, 1, 2, 3, 4].map((i) =>
         board[i] ? renderCardHtml(board[i]) : `<div class="card-slot-empty"></div>`
       ).join("");
 
-      // Seats Grid (only show occupied seats to keep mobile clean)
       const winners = new Set(currentTable.winnerSeats || []);
       const holeMap = currentTable.holeCards || {};
       const showOpponentCards = isShowdown && getLiveSeatIndices(seats).length > 1;
@@ -1722,6 +1907,7 @@
       $("seats-grid").innerHTML = seats.map((s, idx) => {
         if (!s) return "";
         const isMe = idx === myIdx;
+        const isBot = isBotSeat(s);
         const isAct = currentTable.turnSeat === idx && isBettingStreet(currentTable.status);
         const isWin = winners.has(idx);
         const isDealer = currentTable.dealerSeat === idx && currentTable.status !== "waiting";
@@ -1744,10 +1930,12 @@
           isBB ? `<span class="pos-tag bb">BB</span>` : ""
         ].join(" ");
 
+        const iconPrefix = isMe ? "⭐ " : (isBot ? "🤖 " : "");
+
         return `
           <div class="seat-card ${isMe ? "me" : ""} ${isAct ? "active-turn" : ""} ${isWin ? "winner-seat" : ""} ${s.folded ? "folded" : ""}">
             <div class="sc-head">
-              <span class="sc-name">${isMe ? "⭐ " : ""}${escapeHtml(s.name)}</span>
+              <span class="sc-name">${iconPrefix}${escapeHtml(s.name)}</span>
               <span>${tags}</span>
             </div>
             <div class="sc-chips">${fmtChips(s.chips)}</div>
@@ -1759,14 +1947,12 @@
         `;
       }).join("");
 
-      // Status Banner
       const sb = $("status-banner");
       sb.className = `status-banner ${isMyTurn ? "my-turn" : ""} ${isShowdown ? "win" : ""}`;
       sb.textContent = isMyTurn
         ? `🎯 YOUR TURN! ${currentTable.lastAction || ""}`
         : (currentTable.lastAction || "Waiting for players...");
 
-      // My Hole Cards & Hand Strength
       const myCards = myIdx !== -1 ? (holeMap[String(myIdx)] || []) : [];
       if (myCards.length === 2 && mySeat && !mySeat.waitingForNextHand) {
         $("my-hole-cards").innerHTML = renderCardHtml(myCards[0], "big") + renderCardHtml(myCards[1], "big");
@@ -1780,14 +1966,12 @@
 
       $("my-stack-label").textContent = mySeat ? `💰 ${fmtChips(mySeat.chips)}` : "Spectating";
 
-      // Rebuy & Manual Deal Now buttons
       const showRebuy = mySeat && mySeat.chips === 0 && (currentTable.status === "waiting" || isShowdown || mySeat.folded);
       $("btn-rebuy").classList.toggle("hidden", !showRebuy);
 
       const fundedCount = seats.filter((s) => s && s.chips > 0).length;
       $("btn-deal-now").classList.toggle("hidden", !(isHost && currentTable.status === "waiting" && fundedCount >= 2));
 
-      // Action Controls
       $("action-controls").classList.toggle("hidden", !isMyTurn);
       if (isMyTurn && mySeat) {
         const toCall = Math.max(0, (currentTable.currentBet || 0) - mySeat.bet);
@@ -1819,10 +2003,9 @@
       }
     }
 
-    // Boot Auth & Live Table List
     ensureAuth().then(startLobbyListener).catch(() => {});
   </script>
 
-  <script src="games-menu.js"></script>
+  <script src="games-menu.js?v=7"></script>
 </body>
 </html>
