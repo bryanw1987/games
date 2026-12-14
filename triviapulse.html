@@ -263,6 +263,22 @@
       gap: 6px;
     }
 
+    .shuffle-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 9px 14px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+    }
+    .shuffle-toggle input { width: auto; accent-color: var(--green); }
+
     /* Countdown & Question */
     .big-countdown {
       font-size: 6rem;
@@ -412,7 +428,7 @@
         <div style="font-size: 3rem; margin-bottom: 6px;">⚡🏆</div>
         <h1>TriviaPulse</h1>
         <p class="sub" style="max-width: 540px; margin: 0 auto;">
-          Host live trivia right away with <strong>6 built-in quiz packs (60 questions)</strong> or build your own custom quizzes—complete with QR-code joining, 10-second speed scoring, and shareable podiums.
+          Host live trivia right away with <strong>10 built-in quiz packs (100 questions)</strong> or build your own custom quizzes—complete with QR-code joining, 10-second speed scoring, and shareable podiums.
         </p>
       </div>
 
@@ -450,7 +466,7 @@
           </div>
         </div>
 
-        <div class="lib-section-label">🎁 Ready-to-Play Quiz Packs (Built-In)</div>
+        <div class="lib-section-label">🎁 Ready-to-Play Quiz Packs (10 Packs • 100 Questions)</div>
         <div id="builtin-quiz-list"></div>
 
         <div class="lib-section-label" style="margin-top: 24px;">💾 Custom Saved Quizzes</div>
@@ -495,6 +511,12 @@
         <div id="lobby-players" class="player-chips"></div>
 
         <div id="host-lobby-actions" class="mt-20 hidden">
+          <div class="row" style="margin-bottom:12px;">
+            <label class="shuffle-toggle">
+              <input id="chk-shuffle-questions" type="checkbox" checked />
+              <span>🔀 Shuffle Question Order</span>
+            </label>
+          </div>
           <button id="btn-start-game" class="btn btn-green btn-block">🚀 Start Trivia Game</button>
         </div>
         <p id="guest-lobby-wait" class="sub mt-16 hidden" style="text-align:center;">
@@ -599,7 +621,7 @@
     const MAX_PTS = 1000;
     const MIN_PTS = 200;
 
-    // ==================== 6 BUILT-IN READY-TO-PLAY QUIZ PACKS (60 QUESTIONS) ====================
+    // ==================== 10 BUILT-IN READY-TO-PLAY QUIZ PACKS (100 QUESTIONS) ====================
     const BUILTIN_QUIZZES = [
       {
         id: "builtin_general",
@@ -702,6 +724,74 @@
           { q: "Roughly how many bones are in an adult human body?", options: ["106", "206", "306", "406"], correctIndex: 1 },
           { q: "What natural satellite orbits around Earth?", options: ["The Moon", "Mars", "Halley's Comet", "Titan"], correctIndex: 0 }
         ]
+      },
+      {
+        id: "builtin_pa",
+        title: "🏟️ Pennsylvania & Pittsburgh",
+        tag: "Local Pride",
+        questions: [
+          { q: "What is the capital city of Pennsylvania?", options: ["Pittsburgh", "Philadelphia", "Harrisburg", "Allentown"], correctIndex: 2 },
+          { q: "What color are the Terrible Towels waved by Pittsburgh Steelers fans?", options: ["Black", "Gold / Yellow", "White", "Silver"], correctIndex: 1 },
+          { q: "How many Super Bowl championships have the Pittsburgh Steelers won?", options: ["4", "5", "6", "7"], correctIndex: 2 },
+          { q: "Which two rivers meet in downtown Pittsburgh to form the Ohio River?", options: ["Allegheny & Monongahela", "Susquehanna & Delaware", "Schuylkill & Lehigh", "Juniata & Clarion"], correctIndex: 0 },
+          { q: "What is Pennsylvania's official state nickname?", options: ["The Empire State", "The Keystone State", "The Buckeye State", "The Garden State"], correctIndex: 1 },
+          { q: "Which NHL team plays its home games in Pittsburgh?", options: ["Flyers", "Sabres", "Penguins", "Capitals"], correctIndex: 2 },
+          { q: "What famous Pennsylvania holiday happens every February 2nd?", options: ["Groundhog Day", "Founder's Day", "Miner's Day", "Maple Day"], correctIndex: 0 },
+          { q: "Which MLB team plays at PNC Park in Pittsburgh?", options: ["Phillies", "Pirates", "Reds", "Guardians"], correctIndex: 1 },
+          { q: "What is the name of the famous historic bell located in Philadelphia?", options: ["Freedom Bell", "Liberty Bell", "Patriot Bell", "Keystone Bell"], correctIndex: 1 },
+          { q: "Which major interstate runs east-west across northern and central Pennsylvania?", options: ["I-70", "I-76", "I-80", "I-95"], correctIndex: 2 }
+        ]
+      },
+      {
+        id: "builtin_music",
+        title: "🎵 Music & Throwbacks",
+        tag: "Party Mix",
+        questions: [
+          { q: "How many strings does a standard acoustic or electric guitar have?", options: ["4", "5", "6", "8"], correctIndex: 2 },
+          { q: "Which band released the hit song 'Bohemian Rhapsody'?", options: ["The Beatles", "Queen", "Led Zeppelin", "Fleetwood Mac"], correctIndex: 1 },
+          { q: "How many keys are on a standard full-size piano?", options: ["66", "76", "88", "92"], correctIndex: 2 },
+          { q: "Which decade is famous for bringing neon fashion and MTV to living rooms?", options: ["1960s", "1970s", "1980s", "1990s"], correctIndex: 2 },
+          { q: "What instrument does a drummer hit with sticks or mallets?", options: ["Violin", "Snare Drum", "Clarinet", "Harp"], correctIndex: 1 },
+          { q: "Which artist is famously known as the 'King of Pop'?", options: ["Elvis Presley", "Michael Jackson", "Prince", "Stevie Wonder"], correctIndex: 1 },
+          { q: "In music, what does 'tempo' measure?", options: ["Volume", "Speed / Beats per minute", "Pitch", "Lyrics"], correctIndex: 1 },
+          { q: "Which brass instrument uses a slide to change notes?", options: ["Trumpet", "Tuba", "Trombone", "French Horn"], correctIndex: 2 },
+          { q: "How many members were in The Beatles?", options: ["3", "4", "5", "6"], correctIndex: 1 },
+          { q: "What is a group of three singers or musicians called?", options: ["Solo", "Duet", "Trio", "Quartet"], correctIndex: 2 }
+        ]
+      },
+      {
+        id: "builtin_geo",
+        title: "🗺️ Geography & Landmarks",
+        tag: "World Tour",
+        questions: [
+          { q: "Which river is traditionally recognized as the longest in Africa?", options: ["Congo River", "Nile River", "Zambezi River", "Niger River"], correctIndex: 1 },
+          { q: "In which city would you find the Eiffel Tower?", options: ["Berlin", "Madrid", "Paris", "Vienna"], correctIndex: 2 },
+          { q: "What is the largest country in the world by land area?", options: ["Canada", "China", "United States", "Russia"], correctIndex: 3 },
+          { q: "Which desert is the largest hot desert in the world?", options: ["Gobi Desert", "Sahara Desert", "Mojave Desert", "Kalahari Desert"], correctIndex: 1 },
+          { q: "What is the capital city of Canada?", options: ["Toronto", "Vancouver", "Ottawa", "Montreal"], correctIndex: 2 },
+          { q: "Which U.S. state is made up entirely of islands?", options: ["Alaska", "Hawaii", "Florida", "Rhode Island"], correctIndex: 1 },
+          { q: "Which ocean borders the east coast of the United States?", options: ["Pacific Ocean", "Atlantic Ocean", "Indian Ocean", "Arctic Ocean"], correctIndex: 1 },
+          { q: "What is the smallest country in the world by area?", options: ["Monaco", "Vatican City", "San Marino", "Liechtenstein"], correctIndex: 1 },
+          { q: "Which mountain range runs along the western side of South America?", options: ["Rockies", "Alps", "Andes", "Appalachians"], correctIndex: 2 },
+          { q: "What is the capital city of Italy?", options: ["Venice", "Milan", "Florence", "Rome"], correctIndex: 3 }
+        ]
+      },
+      {
+        id: "builtin_tf",
+        title: "⚡ True or False Blitz",
+        tag: "Rapid Fire",
+        questions: [
+          { q: "True or False: Venus is hotter than Mercury despite being farther from the Sun.", options: ["True", "False", "Only in Summer", "Same Temp"], correctIndex: 0 },
+          { q: "True or False: Bats are the only mammals capable of true, sustained flight.", options: ["True", "False", "Squirrels Can", "Penguins Can"], correctIndex: 0 },
+          { q: "True or False: The Great Wall of China is located in Japan.", options: ["True", "False", "South Korea", "Mongolia"], correctIndex: 1 },
+          { q: "True or False: Sharks are mammals.", options: ["True", "False", "Amphibians", "Reptiles"], correctIndex: 1 },
+          { q: "True or False: Bananas grow on trees rather than giant herbs.", options: ["True", "False", "Underground", "On Vines"], correctIndex: 1 },
+          { q: "True or False: Lightning is hotter than the surface of the Sun.", options: ["True", "False", "About 100°F", "Cold Plasma"], correctIndex: 0 },
+          { q: "True or False: There are 12 months in a year.", options: ["True", "False", "10 Months", "13 Months"], correctIndex: 0 },
+          { q: "True or False: Octopuses have three hearts.", options: ["True", "False", "One Heart", "Two Hearts"], correctIndex: 0 },
+          { q: "True or False: Mount Rushmore features four U.S. presidents.", options: ["True", "False", "Three", "Five"], correctIndex: 0 },
+          { q: "True or False: Diamonds are made of pure carbon.", options: ["True", "False", "Pure Iron", "Quartz"], correctIndex: 0 }
+        ]
       }
     ];
 
@@ -745,6 +835,20 @@
 
     function escapeHtml(s) {
       return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function shuffleArray(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function prepareQuestions(questions, shouldShuffle) {
+      const copy = JSON.parse(JSON.stringify(questions || []));
+      return shouldShuffle ? shuffleArray(copy) : copy;
     }
 
     function genCode() {
@@ -796,7 +900,7 @@
     function renderQuizList() {
       const list = $("quiz-list");
       if (!savedQuizzes.length) {
-        list.innerHTML = `<p class="sub">No custom quizzes saved yet. Play any built-in pack above, or click <strong>Create Custom Quiz</strong> to build your own!</p>`;
+        list.innerHTML = `<p class="sub">No custom quizzes saved yet. Host any of the 10 built-in packs above, or click <strong>Create Custom Quiz</strong> to make your own!</p>`;
         return;
       }
       list.innerHTML = savedQuizzes.map((q) => `
@@ -970,6 +1074,7 @@
           quizId: quiz.id,
           quizTitle: quiz.title,
           questions: quiz.questions,
+          shuffleQuestions: true,
           status: "lobby",
           currentQuestionIndex: 0,
           questionStartedAt: 0,
@@ -1058,13 +1163,22 @@
       catch { showToast(`Room code: ${currentGameCode}`); }
     });
 
-    // ==================== GAMEPLAY FLOW (HOST) ====================
-    async function launchQuestion(idx) {
+    $("chk-shuffle-questions").addEventListener("change", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
       await updateDoc(doc(db, "games", currentGameCode), {
+        shuffleQuestions: $("chk-shuffle-questions").checked
+      });
+    });
+
+    // ==================== GAMEPLAY FLOW (HOST) ====================
+    async function launchQuestion(idx, questionsOverride = null) {
+      const patch = {
         status: "countdown",
         currentQuestionIndex: idx,
         questionStartedAt: Date.now()
-      });
+      };
+      if (questionsOverride) patch.questions = questionsOverride;
+      await updateDoc(doc(db, "games", currentGameCode), patch);
 
       clearTimeout(phaseTimeout);
       phaseTimeout = setTimeout(async () => {
@@ -1092,7 +1206,10 @@
     }
 
     $("btn-start-game").addEventListener("click", () => {
-      if (currentGame?.hostId === currentUser?.uid) launchQuestion(0);
+      if (currentGame?.hostId !== currentUser?.uid) return;
+      const shouldShuffle = $("chk-shuffle-questions").checked;
+      const ordered = prepareQuestions(currentGame.questions || [], shouldShuffle);
+      launchQuestion(0, ordered);
     });
 
     $("btn-next-question").addEventListener("click", async () => {
@@ -1125,7 +1242,6 @@
           }
         }
 
-        // Reset all players in this room to 0 points
         for (const p of playersList) {
           await updateDoc(doc(db, "players", `${currentGameCode}_${p.uid}`), {
             score: 0,
@@ -1136,7 +1252,6 @@
           });
         }
 
-        // Return the same room to the lobby with the chosen quiz
         await updateDoc(doc(db, "games", currentGameCode), {
           quizId: nextQuizId,
           quizTitle: nextQuizTitle,
@@ -1198,6 +1313,9 @@
 
         $("host-lobby-actions").classList.toggle("hidden", !isHost);
         $("guest-lobby-wait").classList.toggle("hidden", isHost);
+        if (isHost) {
+          $("chk-shuffle-questions").checked = currentGame.shuffleQuestions !== false;
+        }
         return;
       }
 
@@ -1335,7 +1453,6 @@
           </div>
         `).join("");
 
-        // Host Rematch Box
         $("host-rematch-box").classList.toggle("hidden", !isHost);
         $("guest-rematch-wait").classList.toggle("hidden", isHost || isReadOnlyResults);
         if (isHost) {
@@ -1440,6 +1557,6 @@
     }
   </script>
 
-  <script src="games-menu.js"></script>
+  <script src="games-menu.js?v=7"></script>
 </body>
 </html>
