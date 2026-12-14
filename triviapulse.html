@@ -837,6 +837,10 @@
       return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
+    function escapeAttr(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
     function shuffleArray(arr) {
       const a = [...arr];
       for (let i = a.length - 1; i > 0; i--) {
@@ -881,8 +885,8 @@
             <div class="sub">${q.questions.length} questions • Ready to play</div>
           </div>
           <div class="row">
-            <button class="btn btn-green btn-sm" data-host-builtin="${q.id}">▶ Host</button>
-            <button class="btn btn-ghost btn-sm" data-copy-builtin="${q.id}">📋 Copy &amp; Edit</button>
+            <button type="button" class="btn btn-green btn-sm" data-host-builtin="${escapeAttr(q.id)}">▶ Host</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-copy-builtin="${escapeAttr(q.id)}">📋 Copy &amp; Edit</button>
           </div>
         </div>
       `).join("");
@@ -910,9 +914,9 @@
             <div class="sub">${(q.questions || []).length} questions</div>
           </div>
           <div class="row">
-            <button class="btn btn-green btn-sm" data-host-quiz="${q.id}">▶ Host</button>
-            <button class="btn btn-ghost btn-sm" data-edit-quiz="${q.id}">✏️ Edit</button>
-            <button class="btn btn-red btn-sm" data-del-quiz="${q.id}">🗑️</button>
+            <button type="button" class="btn btn-green btn-sm" data-host-quiz="${escapeAttr(q.id)}">▶ Host</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-edit-quiz="${escapeAttr(q.id)}">✏️ Edit</button>
+            <button type="button" class="btn btn-red btn-sm" data-del-quiz="${escapeAttr(q.id)}">🗑️</button>
           </div>
         </div>
       `).join("");
@@ -927,12 +931,12 @@
       options.push(`<option value="__CURRENT__">Replay: ${escapeHtml(currentTitle || "Current Quiz")}</option>`);
 
       BUILTIN_QUIZZES.forEach((q) => {
-        options.push(`<option value="${q.id}">${escapeHtml(q.title)} (${q.questions.length} Qs)</option>`);
+        options.push(`<option value="${escapeAttr(q.id)}">${escapeHtml(q.title)} (${q.questions.length} Qs)</option>`);
       });
 
       savedQuizzes.forEach((q) => {
         if ((q.questions || []).length > 0) {
-          options.push(`<option value="${q.id}">💾 ${escapeHtml(q.title)} (${q.questions.length} Qs)</option>`);
+          options.push(`<option value="${escapeAttr(q.id)}">💾 ${escapeHtml(q.title)} (${q.questions.length} Qs)</option>`);
         }
       });
 
@@ -941,6 +945,7 @@
 
     $("btn-open-library").addEventListener("click", async () => {
       renderBuiltinQuizzes();
+      renderQuizList();
       showView("view-library");
       try { await loadQuizzes(); } catch (err) { showError(`Could not load saved quizzes: ${err.message}`); }
     });
@@ -948,11 +953,16 @@
     $("btn-library-back").addEventListener("click", () => showView("view-home"));
 
     function openBuilder(quiz = null, asCopy = false) {
-      editingQuizId = (quiz && !asCopy) ? quiz.id : null;
+      editingQuizId = (quiz && !asCopy) ? String(quiz.id) : null;
       $("builder-heading").textContent = (quiz && !asCopy) ? "Edit Quiz" : "Create New Quiz";
       $("quiz-title-input").value = quiz ? (asCopy ? `${quiz.title} (Custom)` : quiz.title) : "";
-      draftQuestions = quiz && quiz.questions?.length
-        ? JSON.parse(JSON.stringify(quiz.questions))
+      const rawQs = Array.isArray(quiz?.questions) ? quiz.questions : [];
+      draftQuestions = rawQs.length > 0
+        ? rawQs.map((item) => ({
+            q: String(item.q || ""),
+            options: [0, 1, 2, 3].map((oi) => String((item.options || [])[oi] || "")),
+            correctIndex: Number.isInteger(item.correctIndex) ? item.correctIndex : 0
+          }))
         : [{ q: "", options: ["", "", "", ""], correctIndex: 0 }];
       renderDraftQuestions();
       showView("view-builder");
@@ -965,12 +975,12 @@
             <strong>Question ${idx + 1}</strong>
             ${draftQuestions.length > 1 ? `<button type="button" class="btn btn-ghost btn-sm" data-remove-q="${idx}">Remove</button>` : ""}
           </div>
-          <input type="text" class="q-text-in" placeholder="Enter question..." value="${escapeHtml(item.q)}" />
+          <input type="text" class="q-text-in" placeholder="Enter question..." value="${escapeAttr(item.q)}" />
           <div class="grid-2 mt-12">
             ${[0, 1, 2, 3].map((oi) => `
               <div>
                 <label>Option ${oi + 1} ${item.correctIndex === oi ? "✅ (Correct)" : ""}</label>
-                <input type="text" class="q-opt-in" data-opt-idx="${oi}" placeholder="Answer ${oi + 1}" value="${escapeHtml(item.options[oi] || "")}" />
+                <input type="text" class="q-opt-in" data-opt-idx="${oi}" placeholder="Answer ${oi + 1}" value="${escapeAttr(item.options[oi] || "")}" />
               </div>
             `).join("")}
           </div>
@@ -985,14 +995,25 @@
     }
 
     function syncDraftFromDOM() {
-      document.querySelectorAll(".q-editor-card").forEach((card) => {
+      const nextDraft = [];
+      document.querySelectorAll(".q-editor-card").forEach((card, fallbackIdx) => {
         const idx = Number(card.dataset.qIdx);
-        draftQuestions[idx].q = card.querySelector(".q-text-in").value;
+        const base = draftQuestions[idx] || draftQuestions[fallbackIdx] || { q: "", options: ["", "", "", ""], correctIndex: 0 };
+        const opts = [...(base.options || ["", "", "", ""])];
         card.querySelectorAll(".q-opt-in").forEach((inp) => {
-          draftQuestions[idx].options[Number(inp.dataset.optIdx)] = inp.value;
+          opts[Number(inp.dataset.optIdx)] = inp.value;
         });
-        draftQuestions[idx].correctIndex = Number(card.querySelector(".q-correct-sel").value);
+        const selEl = card.querySelector(".q-correct-sel");
+        const qInput = card.querySelector(".q-text-in");
+        nextDraft.push({
+          q: qInput ? qInput.value : base.q,
+          options: opts,
+          correctIndex: selEl ? Number(selEl.value) : (base.correctIndex || 0)
+        });
       });
+      if (nextDraft.length > 0) {
+        draftQuestions = nextDraft;
+      }
     }
 
     $("btn-new-quiz").addEventListener("click", () => openBuilder(null));
@@ -1015,7 +1036,13 @@
       syncDraftFromDOM();
       const title = $("quiz-title-input").value.trim();
       if (!title) { showToast("Enter a quiz name."); return; }
-      const validQs = draftQuestions.filter((d) => d.q.trim() && d.options.every((o) => o.trim()));
+      const validQs = draftQuestions
+        .filter((d) => d.q.trim() && d.options.every((o) => o.trim()))
+        .map((d) => ({
+          q: d.q.trim(),
+          options: d.options.map((o) => o.trim()),
+          correctIndex: Math.min(3, Math.max(0, Number(d.correctIndex) || 0))
+        }));
       if (!validQs.length) { showToast("Fill out at least 1 complete question and all 4 options."); return; }
 
       try {
@@ -1050,11 +1077,25 @@
       const delBtn = e.target.closest("[data-del-quiz]");
 
       if (hostBtn) {
-        const q = savedQuizzes.find((x) => x.id === hostBtn.dataset.hostQuiz);
+        const q = savedQuizzes.find((x) => String(x.id) === String(hostBtn.dataset.hostQuiz));
         if (q) await hostQuizRoom(q);
       } else if (editBtn) {
-        const q = savedQuizzes.find((x) => x.id === editBtn.dataset.editQuiz);
-        if (q) openBuilder(q, false);
+        const targetId = String(editBtn.dataset.editQuiz);
+        let q = savedQuizzes.find((x) => String(x.id) === targetId);
+        if (!q) {
+          try {
+            await loadQuizzes();
+            q = savedQuizzes.find((x) => String(x.id) === targetId);
+          } catch (err) {
+            showError(`Could not load quiz for editing: ${err.message}`);
+            return;
+          }
+        }
+        if (q) {
+          openBuilder(q, false);
+        } else {
+          showToast("Quiz not found.");
+        }
       } else if (delBtn) {
         if (!confirm("Delete this quiz?")) return;
         await deleteDoc(doc(db, "quizzes", delBtn.dataset.delQuiz));
@@ -1158,7 +1199,7 @@
     $("btn-finished-home").addEventListener("click", leaveRoom);
 
     $("btn-copy-link").addEventListener("click", async () => {
-      const url = `${window.location.origin}${window.location.pathname}?code=${currentGameCode}`;
+      const url = `${window.location.origin}${window.location.pathname}?results=${currentGameCode}`;
       try { await navigator.clipboard.writeText(url); showToast("Join link copied!"); }
       catch { showToast(`Room code: ${currentGameCode}`); }
     });
@@ -1476,7 +1517,8 @@
         `⚡ TriviaPulse Results — ${currentGame?.quizTitle || "Trivia"}`,
         ...playersList.map((p, i) => `${medals[i] || `#${i + 1}`} ${p.name}: ${(p.score || 0).toLocaleString()} pts`)
       ];
-      const text = lines.join("\n");
+      const text = lines.join("
+");
       if (navigator.share) {
         try { await navigator.share({ title: "TriviaPulse Results", text }); return; } catch {}
       }
@@ -1488,7 +1530,8 @@
       const totalQ = (currentGame?.questions || []).length;
       const rows = [["Rank", "Screen Name", "Score", "Correct", "Total Questions"]];
       playersList.forEach((p, i) => rows.push([i + 1, `"${(p.name || "").replace(/"/g, '""')}"`, p.score || 0, p.correctCount || 0, totalQ]));
-      const csv = rows.map((r) => r.join(",")).join("\n");
+      const csv = rows.map((r) => r.join(",")).join("
+");
       const blob = new Blob([csv], { type: "text/csv" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
