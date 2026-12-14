@@ -627,7 +627,7 @@
 
         <details class="mt-16" style="background:var(--surface-2); padding:12px 14px; border-radius:12px; border:1px solid var(--border);">
           <summary style="cursor:pointer; font-weight:700;">➕ Add Custom Prompts (Optional)</summary>
-          <p class="sub mt-12">Mix your own inside jokes into the 70+ built-in prompts.</p>
+          <p class="sub mt-12">Mix your own inside jokes into 50,000+ built-in &amp; generated prompts.</p>
           <div class="row mt-12">
             <input id="custom-prompt-input" type="text" maxlength="60" placeholder="e.g. A raccoon stealing a slice of pizza" style="flex:1;" />
             <button id="btn-add-prompt" class="btn btn-ghost btn-sm" type="button">Add</button>
@@ -812,6 +812,7 @@
     </section>
   </div>
 
+  <script src="sketchbluff-prompts.js"></script>
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -835,84 +836,14 @@
     const db = getFirestore(app);
 
     const REVEAL_AUTO_MS = 15000;
-
-    // 72 built-in prompts (used both as real prompts and as sneaky House Decoys)
-    const BUILTIN_PROMPTS = [
-      "A cat trying to use a treadmill",
-      "Bigfoot ordering at a drive-thru",
-      "A giraffe with a sore throat",
-      "An octopus juggling chainsaws",
-      "A squirrel robbing a bird feeder",
-      "A snowman sun tanning on a beach",
-      "A dinosaur trying to make a bed",
-      "A pirate who is terrified of water",
-      "A dog driving a lawnmower",
-      "A ghost getting stuck in a vacuum",
-      "A penguin riding a skateboard",
-      "A ninja slipping on a banana peel",
-      "A vampire brushing his teeth",
-      "A shark wearing a tuxedo",
-      "An alien abducting a lawn flamingo",
-      "A bear stuck in a hammock",
-      "A superhero doing laundry",
-      "A robot learning how to salsa dance",
-      "A raccoon hosting a cooking show",
-      "A frog lifting heavy weights",
-      "A wizard losing his wand in a couch",
-      "A chicken crossing a busy highway",
-      "A lobster playing the drums",
-      "A moose trying to fit in a kayak",
-      "A sloth winning a marathon",
-      "A cowboy riding a giant rubber duck",
-      "A dragon roasting marshmallows",
-      "A kangaroo boxing a snowman",
-      "A flamingo standing on a bowling ball",
-      "A mermaid stuck in a kiddie pool",
-      "A skeleton eating spaghetti",
-      "A koala drinking an iced coffee",
-      "A seagull stealing an entire pizza",
-      "A horse trying to use a smartphone",
-      "A turtle with rocket boosters",
-      "A clown stuck in traffic",
-      "A yeti getting a haircut",
-      "A duck wearing rain boots",
-      "A monkey assembling IKEA furniture",
-      "A hippo doing ballet",
-      "A zombie trying to hail a taxi",
-      "A deer wearing sunglasses",
-      "A cat knocking a mug off a table",
-      "A dog tangled in Christmas lights",
-      "A hamster driving a monster truck",
-      "A chef fighting a giant meatball",
-      "A knight jousting on a bicycle",
-      "An astronaut grilling burgers on the moon",
-      "A walrus playing the saxophone",
-      "A cactus trying to give a hug",
-      "A pigeon running for mayor",
-      "A goat eating a homework assignment",
-      "A crocodile at the dentist",
-      "A hedgehog popping birthday balloons",
-      "A panda rolling down a hill",
-      "A bee wearing a tiny hard hat",
-      "A crab holding a magnifying glass",
-      "A fox stealing a camper's cooler",
-      "A llama wearing a winter scarf",
-      "A seagull wearing a crown",
-      "A toaster launching toast into orbit",
-      "A bowling ball with a mohawk",
-      "A haunted refrigerator",
-      "A taco riding a unicycle",
-      "A pineapple wearing headphones",
-      "A melting ice cream cone running away",
-      "A couch potato literally watching TV",
-      "A flying saucer parallel parking",
-      "A submarine in a bathtub",
-      "A campfire telling ghost stories",
-      "A giant rubber duck in a tornado",
-      "A lawn gnome mowing the grass"
-    ];
-
     const COLORS = ["#000000", "#ef4444", "#f97316", "#eab308", "#22c55e", "#3b82f6", "#a855f7", "#ec4899", "#8b5a2b"];
+
+    function drawPrompts(count, usedList = [], customList = []) {
+      if (window.SKETCHBLUFF_PROMPTS?.getUniquePrompts) {
+        return window.SKETCHBLUFF_PROMPTS.getUniquePrompts(count, usedList, customList);
+      }
+      return Array.from({ length: count }, (_, i) => customList[i] || `Mystery Drawing #${usedList.length + i + 1}`);
+    }
 
     let currentUser = null;
     let currentGameCode = null;
@@ -1267,15 +1198,13 @@
 
     // ==================== GAME FLOW (HOST) ====================
     async function dealRoundAndStartDrawing(roundNum, totalRounds, usedPrompts) {
-      const pool = shuffle([...customPrompts, ...BUILTIN_PROMPTS].filter((p) => !usedPrompts.includes(p)));
-      const fallbackPool = shuffle([...customPrompts, ...BUILTIN_PROMPTS]);
-      const newUsed = [...usedPrompts];
+      const freshPrompts = drawPrompts(playersList.length, usedPrompts, customPrompts);
+      const newUsed = [...usedPrompts, ...freshPrompts];
 
       const artistOrder = shuffle(playersList.map((p) => p.uid));
       for (let i = 0; i < playersList.length; i++) {
         const p = playersList[i];
-        const prompt = pool[i] || fallbackPool[i % fallbackPool.length];
-        newUsed.push(prompt);
+        const prompt = freshPrompts[i];
         await updateDoc(doc(db, "players", `${currentGameCode}_${p.uid}`), {
           prompt,
           drawingData: "",
@@ -1321,7 +1250,7 @@
           bluffSeconds: Number($("setting-bluff-sec").value) || 40,
           decoyMode: $("setting-decoys").value || "auto"
         });
-        await dealRoundAndStartDrawing(1, totalRounds, []);
+        await dealRoundAndStartDrawing(1, totalRounds, currentGame.usedPrompts || []);
       } catch (err) {
         showError(`Could not start: ${err.message}`);
       } finally {
@@ -1422,15 +1351,11 @@
       if (mode === "auto") decoyCount = playersList.length <= 4 ? 2 : 1;
       else decoyCount = Number(mode) || 0;
 
+      const updatedUsed = [...(currentGame.usedPrompts || [])];
       if (decoyCount > 0) {
-        const usedSet = new Set((currentGame.usedPrompts || []).map((p) => p.toLowerCase()));
-        const decoyPool = shuffle(
-          [...BUILTIN_PROMPTS, ...customPrompts].filter((p) => !seenLower.has(p.toLowerCase()) && !usedSet.has(p.toLowerCase()))
-        );
-        const fallbackDecoys = shuffle(BUILTIN_PROMPTS.filter((p) => !seenLower.has(p.toLowerCase())));
-        const picks = decoyPool.length >= decoyCount ? decoyPool : fallbackDecoys;
-
-        for (let i = 0; i < decoyCount && i < picks.length; i++) {
+        const picks = drawPrompts(decoyCount, [...updatedUsed, ...seenLower], customPrompts);
+        for (let i = 0; i < picks.length; i++) {
+          updatedUsed.push(picks[i]);
           options.push({
             id: `opt_decoy_${i}`,
             text: picks[i],
@@ -1442,6 +1367,7 @@
 
       await updateDoc(doc(db, "games", currentGameCode), {
         status: "voting",
+        usedPrompts: updatedUsed,
         voteOptions: shuffle(options),
         votes: {},
         revealLikes: {},
@@ -1598,12 +1524,12 @@
           submittedDrawing: false
         });
       }
+      // Keep usedPrompts across rematches in the same room so prompts stay fresh for hours
       await updateDoc(doc(db, "games", currentGameCode), {
         status: "lobby",
         currentRound: 1,
         artistOrder: [],
         artistIndex: 0,
-        usedPrompts: [],
         bluffs: {},
         voteOptions: [],
         votes: {},
