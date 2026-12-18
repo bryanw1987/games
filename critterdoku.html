@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CritterDoku — Color-Zone Logic Puzzle (Solo &amp; Multiplayer)</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1c2842;
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --teal: #14b8a6;
+      --gold: #facc15;
+      --green: #22c55e;
+      --red: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #0f3a3a 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px;
+      padding-bottom: 90px;
+    }
+
+    .hidden { display: none !important; }
+    .container { width: 100%; max-width: 900px; margin: 0 auto; }
+
+    /* Topbar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 11px 16px;
+      margin-bottom: 14px;
+      background: rgba(19, 28, 49, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      backdrop-filter: blur(10px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      font-size: 1.25rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand .badge {
+      font-size: 0.7rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--teal), #0f766e);
+      color: #fff;
+      padding: 3px 9px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .room-pill {
+      font-size: 0.85rem;
+      font-weight: 800;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Cards & Controls */
+    .card {
+      background: rgba(19, 28, 49, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+      margin-bottom: 14px;
+    }
+
+    h1 { font-size: 2rem; font-weight: 900; margin-bottom: 6px; }
+    h2 { font-size: 1.25rem; font-weight: 800; margin-bottom: 10px; }
+    h3 { font-size: 1.02rem; font-weight: 800; margin-bottom: 6px; }
+    p.sub { color: var(--muted); font-size: 0.92rem; line-height: 1.45; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 11px 16px;
+      border-radius: 13px;
+      border: none;
+      font-size: 0.93rem;
+      font-weight: 800;
+      cursor: pointer;
+      color: #fff;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+      user-select: none;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; transform: none; }
+
+    .btn-primary { background: linear-gradient(135deg, var(--primary), #8b5cf6); }
+    .btn-teal { background: linear-gradient(135deg, var(--teal), #0d9488); }
+    .btn-green { background: linear-gradient(135deg, #16a34a, var(--green)); }
+    .btn-gold { background: linear-gradient(135deg, #eab308, #d97706); color: #1c1917; }
+    .btn-ghost { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 7px 12px; font-size: 0.82rem; border-radius: 10px; }
+    .btn-block { width: 100%; }
+
+    input, select {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.96rem;
+      font-weight: 600;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--teal); }
+
+    label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: var(--muted);
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .mt-12 { margin-top: 12px; }
+    .mt-16 { margin-top: 16px; }
+
+    #toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      border: 1px solid var(--teal);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      z-index: 10000;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Play Layout */
+    .play-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 280px;
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 780px) {
+      .play-layout { grid-template-columns: 1fr; }
+    }
+
+    .board-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .zone-grid {
+      display: grid;
+      gap: 0;
+      border: 3px solid #0f172a;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #0f172a;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+      user-select: none;
+    }
+
+    .z-cell {
+      width: clamp(44px, 11vw, 66px);
+      height: clamp(44px, 11vw, 66px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(1.25rem, 3.2vw, 1.95rem);
+      cursor: pointer;
+      position: relative;
+      border: 1px solid rgba(15, 23, 42, 0.25);
+      transition: filter 0.1s ease, transform 0.08s ease;
+    }
+    .z-cell:hover { filter: brightness(1.08); }
+    .z-cell:active { transform: scale(0.95); }
+
+    /* Thick outer borders between different color zones */
+    .z-cell.bt { border-top: 3px solid #0f172a; }
+    .z-cell.bb { border-bottom: 3px solid #0f172a; }
+    .z-cell.bl { border-left: 3px solid #0f172a; }
+    .z-cell.br { border-right: 3px solid #0f172a; }
+
+    .z-cell.mark-x::after {
+      content: "✕";
+      color: rgba(15, 23, 42, 0.55);
+      font-weight: 900;
+      font-size: clamp(1rem, 2.5vw, 1.35rem);
+    }
+
+    .z-cell.conflict {
+      box-shadow: inset 0 0 0 4px #ef4444;
+    }
+
+    .z-cell.win-pulse {
+      animation: winPop 0.6s ease;
+    }
+
+    @keyframes winPop {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+      100% { transform: scale(1); }
+    }
+
+    .rule-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-top: 8px;
+      font-size: 0.86rem;
+      line-height: 1.4;
+    }
+
+    .player-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-top: 6px;
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="hidden"></div>
+
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <span id="brand-icon">🦊</span>
+        <span>CritterDoku</span>
+        <span class="badge">Zone Logic</span>
+      </div>
+      <div class="row">
+        <span id="header-room" class="room-pill hidden">ROOM: <strong id="header-code">------</strong></span>
+        <button id="btn-home-nav" class="btn btn-ghost btn-sm hidden" type="button">🏠 Menu</button>
+      </div>
+    </header>
+
+    <!-- ==================== HOME ==================== -->
+    <section id="view-home">
+      <div class="card" style="text-align:center; padding: 26px 20px;">
+        <div style="font-size: 2.8rem; margin-bottom: 6px;">🦊🐸🦉🐼</div>
+        <h1>CritterDoku</h1>
+        <p class="sub" style="max-width: 600px; margin: 0 auto;">
+          A color-zone logic puzzle (just like Meowdoku, zero cats!) where every <strong>row</strong>, <strong>column</strong>, and <strong>color zone</strong> gets exactly <strong>1 critter</strong>—and no two critters may touch, even diagonally.
+        </p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>🎯 Solo Puzzle</h2>
+          <p class="sub">Fresh, randomly generated color zones with a guaranteed valid layout every round.</p>
+          <div class="grid-2 mt-12">
+            <div>
+              <label for="solo-size">Grid Size</label>
+              <select id="solo-size">
+                <option value="5">5×5 (Quick)</option>
+                <option value="6" selected>6×6 (Classic)</option>
+                <option value="7">7×7 (Brain Burner)</option>
+              </select>
+            </div>
+            <div>
+              <label for="solo-theme">Critter Pack</label>
+              <select id="solo-theme">
+                <option value="fox" selected>🦊 Forest Foxes</option>
+                <option value="frog">🐸 Pond Frogs</option>
+                <option value="owl">🦉 Night Owls</option>
+                <option value="panda">🐼 Bamboo Pandas</option>
+                <option value="dino">🦖 Mini Dinos</option>
+                <option value="crown">👑 Royal Crowns</option>
+              </select>
+            </div>
+          </div>
+          <button id="btn-start-solo" class="btn btn-teal btn-block mt-16" type="button">🎲 Start Random Puzzle</button>
+        </div>
+
+        <div class="card">
+          <h2>👥 Race Friends (Multiplayer)</h2>
+          <p class="sub">Host or join a live room so everyone races on the exact same color-zone board.</p>
+          <div class="grid-2 mt-12">
+            <div>
+              <label for="mp-name">Your Name</label>
+              <input id="mp-name" type="text" maxlength="16" placeholder="Your name" />
+            </div>
+            <div>
+              <label for="mp-size">Grid Size</label>
+              <select id="mp-size">
+                <option value="5">5×5</option>
+                <option value="6" selected>6×6</option>
+                <option value="7">7×7</option>
+              </select>
+            </div>
+          </div>
+          <div class="row mt-12">
+            <button id="btn-host-mp" class="btn btn-primary" style="flex:1;" type="button">🎤 Host Room</button>
+            <input id="mp-join-code" type="text" maxlength="6" placeholder="CODE" style="width:110px; text-transform:uppercase; letter-spacing:0.12em;" />
+            <button id="btn-join-mp" class="btn btn-green" type="button">Join</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PLAY ==================== -->
+    <section id="view-play" class="hidden">
+      <div class="card" style="padding:14px 16px;">
+        <div class="row" style="justify-content:space-between;">
+          <div>
+            <strong id="puzzle-title" style="font-size:1.1rem;">6×6 CritterDoku</strong>
+            <span class="sub" id="timer-readout" style="margin-left:10px; font-weight:800;">⏱️ 00:00</span>
+          </div>
+          <div class="row">
+            <button id="btn-mode-toggle" class="btn btn-ghost btn-sm" type="button">Click: ✕ / Critter</button>
+            <button id="btn-hint" class="btn btn-gold btn-sm" type="button">💡 Hint</button>
+            <button id="btn-clear-board" class="btn btn-ghost btn-sm" type="button">↺ Clear</button>
+            <button id="btn-new-board" class="btn btn-teal btn-sm" type="button">🎲 New Puzzle</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="play-layout">
+        <div class="card board-wrap">
+          <div class="row" style="width:100%; justify-content:space-between; margin-bottom:10px;">
+            <span class="room-pill" id="placed-pill">Placed: 0 / 6</span>
+            <span class="sub" style="font-size:0.82rem;">Tap once = <strong>✕</strong> • Tap twice = <strong id="hint-emo">🦊</strong> • Tap 3rd = Clear</span>
+          </div>
+          <div id="zone-grid" class="zone-grid"></div>
+        </div>
+
+        <div class="card">
+          <h3>📜 How to Win</h3>
+          <div class="rule-item">1. Place <strong>1</strong> critter in every <strong>row</strong>.</div>
+          <div class="rule-item">2. Place <strong>1</strong> critter in every <strong>column</strong>.</div>
+          <div class="rule-item">3. Place <strong>1</strong> critter in every <strong>color zone</strong>.</div>
+          <div class="rule-item">4. Critters <strong>cannot touch</strong> each other—not even diagonally!</div>
+
+          <div id="mp-scoreboard-wrap" class="mt-16 hidden">
+            <h3>🏆 Room Race</h3>
+            <div id="mp-scoreboard"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot,
+      collection, query, where, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAdZ5auDDA3El1UReu52GcMv88L7MVjyM4",
+      authDomain: "bwtrivia.firebaseapp.com",
+      projectId: "bwtrivia",
+      storageBucket: "bwtrivia.firebasestorage.app",
+      messagingSenderId: "905208729759",
+      appId: "1:905208729759:web:07633ff00736c3a387d2aa",
+      measurementId: "G-QKW9L9WHMZ"
+    };
+
+    let db = null, auth = null, currentUser = null;
+    try {
+      const app = initializeApp(firebaseConfig);
+      auth = getAuth(app);
+      db = getFirestore(app);
+      onAuthStateChanged(auth, (u) => { if (u) currentUser = u; });
+    } catch {}
+
+    const THEMES = {
+      fox: { emoji: "🦊", label: "Forest Foxes" },
+      frog: { emoji: "🐸", label: "Pond Frogs" },
+      owl: { emoji: "🦉", label: "Night Owls" },
+      panda: { emoji: "🐼", label: "Bamboo Pandas" },
+      dino: { emoji: "🦖", label: "Mini Dinos" },
+      crown: { emoji: "👑", label: "Royal Crowns" }
+    };
+
+    const ZONE_COLORS = [
+      "#fca5a5", // soft coral
+      "#93c5fd", // sky blue
+      "#86efac", // mint green
+      "#fde047", // warm yellow
+      "#d8b4fe", // lavender
+      "#fdba74", // peach
+      "#5eead4"  // teal
+    ];
+
+    const $ = (id) => document.getElementById(id);
+
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function randomSeed() {
+      return (Math.floor(Math.random() * 0x7fffffff) ^ Date.now()) >>> 0;
+    }
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(t._tid);
+      t._tid = setTimeout(() => t.classList.add("hidden"), 2400);
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    // ==================== N-QUEENS (NO DIAGONAL TOUCH) GENERATOR ====================
+    function generateCritterPositions(n, rng) {
+      const cols = Array(n).fill(-1);
+      function ok(r, c) {
+        for (let pr = 0; pr < r; pr++) {
+          const pc = cols[pr];
+          if (pc === c) return false;
+          // No touching even diagonally (|dr|<=1 && |dc|<=1)
+          if (Math.abs(pr - r) <= 1 && Math.abs(pc - c) <= 1) return false;
+        }
+        return true;
+      }
+      function backtrack(r) {
+        if (r === n) return true;
+        const order = Array.from({ length: n }, (_, i) => i);
+        for (let i = order.length - 1; i > 0; i--) {
+          const j = Math.floor(rng() * (i + 1));
+          [order[i], order[j]] = [order[j], order[i]];
+        }
+        for (const c of order) {
+          if (ok(r, c)) {
+            cols[r] = c;
+            if (backtrack(r + 1)) return true;
+            cols[r] = -1;
+          }
+        }
+        return false;
+      }
+      backtrack(0);
+      return cols; // row -> col
+    }
+
+    function generateColorZones(n, solutionCols, rng) {
+      const zones = Array.from({ length: n }, () => Array(n).fill(-1));
+      const frontiers = [];
+      for (let r = 0; r < n; r++) {
+        const c = solutionCols[r];
+        zones[r][c] = r; // seed each zone with its unique critter
+        frontiers.push([[r, c]]);
+      }
+
+      const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+      let remaining = n * n - n;
+
+      while (remaining > 0) {
+        const zid = Math.floor(rng() * n);
+        const candidates = [];
+        for (const [fr, fc] of frontiers[zid]) {
+          for (const [dr, dc] of dirs) {
+            const nr = fr + dr, nc = fc + dc;
+            if (nr >= 0 && nr < n && nc >= 0 && nc < n && zones[nr][nc] === -1) {
+              candidates.push([nr, nc]);
+            }
+          }
+        }
+        if (candidates.length === 0) continue;
+        const [pr, pc] = candidates[Math.floor(rng() * candidates.length)];
+        zones[pr][pc] = zid;
+        frontiers[zid].push([pr, pc]);
+        remaining--;
+      }
+      return zones;
+    }
+
+    // ==================== GAME STATE ====================
+    let size = 6;
+    let themeKey = "fox";
+    let seed = 0;
+    let solutionCols = [];
+    let zones = [];
+    // 0 = empty, 1 = X mark, 2 = critter
+    let board = [];
+    let placeDirectMode = false;
+    let startedAt = Date.now();
+    let timerId = null;
+    let isMultiplayer = false;
+    let mpCode = null;
+    let unsubRoom = null, unsubPlayers = null;
+
+    function startPuzzle(newSize, newSeed, newTheme, mpMeta = null) {
+      size = newSize;
+      seed = newSeed;
+      themeKey = newTheme || themeKey;
+      const rng = mulberry32(seed);
+      solutionCols = generateCritterPositions(size, rng);
+      zones = generateColorZones(size, solutionCols, rng);
+      board = Array.from({ length: size }, () => Array(size).fill(0));
+      startedAt = Date.now();
+      isMultiplayer = Boolean(mpMeta);
+      mpCode = mpMeta?.code || null;
+
+      const emo = THEMES[themeKey].emoji;
+      $("brand-icon").textContent = emo;
+      $("hint-emo").textContent = emo;
+      $("puzzle-title").textContent = `${size}×${size} ${THEMES[themeKey].label} (#${String(seed).slice(-4)})`;
+      $("header-room").classList.toggle("hidden", !isMultiplayer);
+      if (isMultiplayer) $("header-code").textContent = mpCode;
+      $("mp-scoreboard-wrap").classList.toggle("hidden", !isMultiplayer);
+      $("btn-home-nav").classList.remove("hidden");
+
+      $("view-home").classList.add("hidden");
+      $("view-play").classList.remove("hidden");
+
+      renderBoard();
+      clearInterval(timerId);
+      timerId = setInterval(() => {
+        const sec = Math.floor((Date.now() - startedAt) / 1000);
+        const mm = String(Math.floor(sec / 60)).padStart(2, "0");
+        const ss = String(sec % 60).padStart(2, "0");
+        $("timer-readout").textContent = `⏱️ ${mm}:${ss}`;
+      }, 500);
+      syncMp(false);
+    }
+
+    function getConflicts() {
+      const bad = new Set();
+      const critters = [];
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (board[r][c] === 2) critters.push([r, c]);
+        }
+      }
+      for (let i = 0; i < critters.length; i++) {
+        for (let j = i + 1; j < critters.length; j++) {
+          const [r1, c1] = critters[i];
+          const [r2, c2] = critters[j];
+          const sameRow = r1 === r2;
+          const sameCol = c1 === c2;
+          const sameZone = zones[r1][c1] === zones[r2][c2];
+          const touching = Math.abs(r1 - r2) <= 1 && Math.abs(c1 - c2) <= 1;
+          if (sameRow || sameCol || sameZone || touching) {
+            bad.add(`${r1},${c1}`);
+            bad.add(`${r2},${c2}`);
+          }
+        }
+      }
+      return { bad, count: critters.length };
+    }
+
+    function renderBoard(winPulse = false) {
+      const gridEl = $("zone-grid");
+      gridEl.style.gridTemplateColumns = `repeat(${size}, auto)`;
+      const { bad, count } = getConflicts();
+      const emo = THEMES[themeKey].emoji;
+
+      const html = [];
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          const z = zones[r][c];
+          const state = board[r][c];
+          const cls = [
+            "z-cell",
+            r === 0 || zones[r - 1][c] !== z ? "bt" : "",
+            r === size - 1 || zones[r + 1][c] !== z ? "bb" : "",
+            c === 0 || zones[r][c - 1] !== z ? "bl" : "",
+            c === size - 1 || zones[r][c + 1] !== z ? "br" : "",
+            state === 1 ? "mark-x" : "",
+            bad.has(`${r},${c}`) ? "conflict" : "",
+            winPulse && state === 2 ? "win-pulse" : ""
+          ].filter(Boolean).join(" ");
+
+          const bg = ZONE_COLORS[z % ZONE_COLORS.length];
+          const content = state === 2 ? emo : "";
+          html.push(`<div class="${cls}" style="background:${bg};" data-r="${r}" data-c="${c}">${content}</div>`);
+        }
+      }
+      gridEl.innerHTML = html.join("");
+      $("placed-pill").textContent = `Placed: ${count} / ${size}`;
+    }
+
+    function checkWin() {
+      const { bad, count } = getConflicts();
+      if (count === size && bad.size === 0) {
+        clearInterval(timerId);
+        renderBoard(true);
+        const sec = Math.floor((Date.now() - startedAt) / 1000);
+        showToast(`🏆 Solved ${size}×${size} in ${sec}s! Tap "New Puzzle" for another!`);
+        syncMp(true);
+      }
+    }
+
+    $("zone-grid").addEventListener("click", (e) => {
+      const cell = e.target.closest(".z-cell");
+      if (!cell) return;
+      const r = Number(cell.dataset.r);
+      const c = Number(cell.dataset.c);
+
+      if (placeDirectMode) {
+        board[r][c] = board[r][c] === 2 ? 0 : 2;
+      } else {
+        // 0 (empty) -> 1 (X) -> 2 (critter) -> 0 (empty)
+        board[r][c] = (board[r][c] + 1) % 3;
+      }
+      renderBoard();
+      checkWin();
+      syncMp(false);
+    });
+
+    $("btn-mode-toggle").addEventListener("click", () => {
+      placeDirectMode = !placeDirectMode;
+      $("btn-mode-toggle").textContent = placeDirectMode
+        ? `Click: ${THEMES[themeKey].emoji} Direct`
+        : "Click: ✕ / Critter";
+    });
+
+    $("btn-clear-board").addEventListener("click", () => {
+      board = Array.from({ length: size }, () => Array(size).fill(0));
+      renderBoard();
+      syncMp(false);
+    });
+
+    $("btn-hint").addEventListener("click", () => {
+      for (let r = 0; r < size; r++) {
+        const c = solutionCols[r];
+        if (board[r][c] !== 2) {
+          board[r][c] = 2;
+          renderBoard();
+          checkWin();
+          syncMp(false);
+          showToast(`💡 Placed a ${THEMES[themeKey].emoji} in Row ${r + 1}!`);
+          return;
+        }
+      }
+    });
+
+    $("btn-new-board").addEventListener("click", async () => {
+      const nextSeed = randomSeed();
+      if (isMultiplayer && db && mpCode) {
+        await updateDoc(doc(db, "critterdoku_rooms", mpCode), {
+          seed: nextSeed,
+          updatedAt: serverTimestamp()
+        });
+      } else {
+        startPuzzle(size, nextSeed, themeKey);
+      }
+    });
+
+    $("btn-home-nav").addEventListener("click", () => {
+      clearInterval(timerId);
+      if (unsubRoom) { unsubRoom(); unsubRoom = null; }
+      if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
+      isMultiplayer = false;
+      mpCode = null;
+      $("header-room").classList.add("hidden");
+      $("btn-home-nav").classList.add("hidden");
+      $("view-play").classList.add("hidden");
+      $("view-home").classList.remove("hidden");
+    });
+
+    $("btn-start-solo").addEventListener("click", () => {
+      startPuzzle(Number($("solo-size").value), randomSeed(), $("solo-theme").value);
+    });
+
+    // ==================== MULTIPLAYER SYNC ====================
+    async function ensureAnon() {
+      if (!auth) throw new Error("Firebase not initialized");
+      if (auth.currentUser) return auth.currentUser;
+      const cred = await signInAnonymously(auth);
+      currentUser = cred.user;
+      return currentUser;
+    }
+
+    function attachMp(code) {
+      if (unsubRoom) unsubRoom();
+      if (unsubPlayers) unsubPlayers();
+
+      unsubRoom = onSnapshot(doc(db, "critterdoku_rooms", code), (snap) => {
+        if (!snap.exists()) return;
+        const d = snap.data();
+        if (d.seed !== seed || d.size !== size) {
+          startPuzzle(d.size || 6, d.seed, d.theme || "fox", { code });
+          showToast("🎲 New room puzzle loaded!");
+        }
+      });
+
+      const pq = query(collection(db, "critterdoku_players"), where("roomCode", "==", code));
+      unsubPlayers = onSnapshot(pq, (snap) => {
+        const list = snap.docs.map((d) => d.data()).sort((a, b) => (b.solved ? 1 : 0) - (a.solved ? 1 : 0) || (b.placed || 0) - (a.placed || 0));
+        $("mp-scoreboard").innerHTML = list.map((p) => `
+          <div class="player-row">
+            <span>${p.solved ? "🏆" : THEMES[themeKey].emoji} ${escapeHtml(p.name || "Player")}</span>
+            <span>${p.solved ? "SOLVED!" : `${p.placed || 0} / ${size}`}</span>
+          </div>
+        `).join("");
+      });
+    }
+
+    async function syncMp(solved) {
+      if (!isMultiplayer || !db || !mpCode) return;
+      try {
+        const user = await ensureAnon();
+        const { count } = getConflicts();
+        await setDoc(doc(db, "critterdoku_players", `${mpCode}_${user.uid}`), {
+          roomCode: mpCode,
+          uid: user.uid,
+          name: $("mp-name").value.trim() || "Player",
+          placed: count,
+          solved: Boolean(solved),
+          updatedAt: Date.now()
+        }, { merge: true });
+      } catch {}
+    }
+
+    $("btn-host-mp").addEventListener("click", async () => {
+      try {
+        const user = await ensureAnon();
+        const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        let code = "";
+        for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+        const s = Number($("mp-size").value);
+        const t = $("solo-theme").value || "fox";
+        const newSeed = randomSeed();
+        await setDoc(doc(db, "critterdoku_rooms", code), {
+          code,
+          hostId: user.uid,
+          size: s,
+          theme: t,
+          seed: newSeed,
+          createdAt: serverTimestamp()
+        });
+        startPuzzle(s, newSeed, t, { code });
+        attachMp(code);
+      } catch (err) {
+        showToast(`Could not host: ${err.message}`);
+      }
+    });
+
+    $("btn-join-mp").addEventListener("click", async () => {
+      const code = $("mp-join-code").value.trim().toUpperCase();
+      if (code.length < 4) { showToast("Enter a 6-letter room code."); return; }
+      try {
+        await ensureAnon();
+        const snap = await getDoc(doc(db, "critterdoku_rooms", code));
+        if (!snap.exists()) { showToast("Room not found."); return; }
+        const d = snap.data();
+        startPuzzle(d.size || 6, d.seed, d.theme || "fox", { code });
+        attachMp(code);
+      } catch (err) {
+        showToast(`Join failed: ${err.message}`);
+      }
+    });
+  </script>
+
+  <script src="games-menu.js?v=7"></script>
+</body>
+</html>
