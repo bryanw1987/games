@@ -1451,6 +1451,16 @@
 
         $("btn-instant-rematch").classList.toggle("hidden", !isHost);
         $("btn-play-again").classList.toggle("hidden", !isHost);
+        const saveKey = `fleetstrike_${currentGameCode}_${currentGame.matchNum || 0}`;
+        if (window._aaSavedKey !== saveKey) {
+          window._aaSavedKey = saveKey;
+          const iWon = currentGame.winnerUid === currentUser?.uid;
+          window.ARCADE_AUTH?.recordGameResult({
+            gameId: "fleetstrike",
+            won: iWon,
+            score: iWon ? 500 : 100
+          });
+        }
         startConfetti();
       }
     }
@@ -1507,5 +1517,6 @@
   </script>
 
   <script src="games-menu.js"></script>
+  <script type="module" src="arcade-auth.js?v=1"></script>
 </body>
 </html>
