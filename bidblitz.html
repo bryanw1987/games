@@ -1512,6 +1512,16 @@
 
         $("champ-headline").textContent = `${champ?.name || "Champion"} Wins!`;
         $("champ-sub").textContent = `Reached ${champ?.wins || 0} round wins in ${currentGame.roundNumber} rounds.`;
+        const myRow = sorted.find((p) => p.uid === currentUser?.uid);
+        const saveKey = `bidblitz_${currentGameCode}_${currentGame.roundNumber || 0}`;
+        if (myRow && window._aaSavedKey !== saveKey) {
+          window._aaSavedKey = saveKey;
+          window.ARCADE_AUTH?.recordGameResult({
+            gameId: "bidblitz",
+            won: champ?.uid === currentUser?.uid,
+            score: (myRow.wins || 0) * 300 + (myRow.exactHits || 0) * 200
+          });
+        }
 
         const medals = ["🥇", "🥈", "🥉"];
         $("final-standings").innerHTML = sorted.map((p, i) => `
@@ -1646,5 +1656,6 @@
   </script>
 
   <script src="games-menu.js"></script>
+  <script type="module" src="arcade-auth.js?v=1"></script>
 </body>
 </html>
