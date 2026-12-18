@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Murdoku — Murder Sudoku (Solo &amp; Multiplayer)</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1c2842;
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --crimson: #e11d48;
+      --gold: #facc15;
+      --green: #22c55e;
+      --red: #ef4444;
+      --cyan: #38bdf8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #3b0d24 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px;
+      padding-bottom: 90px;
+    }
+
+    .hidden { display: none !important; }
+    .container { width: 100%; max-width: 960px; margin: 0 auto; }
+
+    /* Topbar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 11px 16px;
+      margin-bottom: 14px;
+      background: rgba(19, 28, 49, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      backdrop-filter: blur(10px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      font-size: 1.25rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand .badge {
+      font-size: 0.7rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--crimson), #9f1239);
+      color: #fff;
+      padding: 3px 9px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .room-pill {
+      font-size: 0.85rem;
+      font-weight: 800;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Cards & Controls */
+    .card {
+      background: rgba(19, 28, 49, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+      margin-bottom: 14px;
+    }
+
+    h1 { font-size: 2rem; font-weight: 900; margin-bottom: 6px; }
+    h2 { font-size: 1.25rem; font-weight: 800; margin-bottom: 10px; }
+    h3 { font-size: 1.02rem; font-weight: 800; margin-bottom: 6px; }
+    p.sub { color: var(--muted); font-size: 0.92rem; line-height: 1.45; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 11px 16px;
+      border-radius: 13px;
+      border: none;
+      font-size: 0.93rem;
+      font-weight: 800;
+      cursor: pointer;
+      color: #fff;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+      user-select: none;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; transform: none; }
+
+    .btn-primary { background: linear-gradient(135deg, var(--primary), #8b5cf6); }
+    .btn-crimson { background: linear-gradient(135deg, var(--crimson), #be123c); }
+    .btn-green { background: linear-gradient(135deg, #16a34a, var(--green)); }
+    .btn-gold { background: linear-gradient(135deg, #eab308, #d97706); color: #1c1917; }
+    .btn-ghost { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 7px 12px; font-size: 0.82rem; border-radius: 10px; }
+    .btn-block { width: 100%; }
+
+    input, select {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.96rem;
+      font-weight: 600;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--crimson); }
+
+    label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: var(--muted);
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .mt-12 { margin-top: 12px; }
+    .mt-16 { margin-top: 16px; }
+
+    #toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      border: 1px solid var(--crimson);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      z-index: 10000;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    #error-banner {
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid var(--red);
+      color: #fecaca;
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.9rem;
+    }
+
+    /* Case Briefing Banner */
+    .case-banner {
+      background: linear-gradient(135deg, rgba(225, 29, 72, 0.18), rgba(99, 102, 241, 0.14));
+      border: 1px solid rgba(225, 29, 72, 0.45);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .case-title { font-size: 1.15rem; font-weight: 900; color: #fda4af; }
+    .case-meta { font-size: 0.88rem; color: #e2e8f0; margin-top: 4px; line-height: 1.45; }
+
+    /* Game Layout */
+    .play-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 310px;
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 820px) {
+      .play-layout { grid-template-columns: 1fr; }
+    }
+
+    /* 6x6 Murdoku Board */
+    .board-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .murdoku-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(46px, 68px));
+      grid-template-rows: repeat(6, minmax(46px, 68px));
+      border: 3px solid #f8fafc;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #0f172a;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5);
+    }
+
+    .m-cell {
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      user-select: none;
+      transition: background 0.12s ease, transform 0.08s ease;
+    }
+    .m-cell:hover { background: rgba(255, 255, 255, 0.12); }
+    .m-cell.selected {
+      outline: 3px solid var(--gold);
+      outline-offset: -3px;
+      z-index: 2;
+      background: rgba(250, 204, 21, 0.16);
+    }
+    .m-cell.highlight-peer { background: rgba(99, 102, 241, 0.14); }
+    .m-cell.clue-cell { background: rgba(225, 29, 72, 0.16); cursor: default; }
+    .m-cell.conflict { background: rgba(239, 68, 68, 0.34); }
+    .m-cell.correct-lock { background: rgba(34, 197, 94, 0.16); }
+
+    /* 2x3 Box Borders */
+    .m-cell.b-right  { border-right: 3px solid #f8fafc; }
+    .m-cell.b-bottom { border-bottom: 3px solid #f8fafc; }
+
+    .m-emoji { font-size: clamp(1.2rem, 3.2vw, 1.85rem); line-height: 1; }
+    .m-sub { font-size: 0.58rem; font-weight: 800; color: #cbd5e1; margin-top: 2px; opacity: 0.85; }
+    .m-notes {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      font-size: 0.62rem;
+      line-height: 1;
+      color: #94a3b8;
+      padding: 2px;
+      text-align: center;
+    }
+
+    /* Suspect Keypad */
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      width: 100%;
+      max-width: 408px;
+      margin-top: 12px;
+    }
+    .key-btn {
+      background: var(--surface-2);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 6px;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-weight: 800;
+      font-size: 0.72rem;
+      transition: transform 0.1s, border-color 0.12s;
+    }
+    .key-btn:hover { border-color: var(--gold); transform: translateY(-1px); }
+    .key-btn .k-emo { font-size: 1.35rem; line-height: 1; }
+
+    /* Clues & Scoreboard */
+    .clue-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-top: 8px;
+      font-size: 0.86rem;
+      line-height: 1.38;
+    }
+    .clue-tag {
+      display: inline-block;
+      font-size: 0.65rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(225, 29, 72, 0.25);
+      color: #fda4af;
+      margin-right: 6px;
+    }
+
+    .player-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-top: 6px;
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+
+    .legend-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="hidden"></div>
+
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <span>🕵️ Murdoku</span>
+        <span class="badge">Murder Sudoku</span>
+      </div>
+      <div class="row">
+        <span id="header-room" class="room-pill hidden">
+          <span>CASE: <strong id="header-code">------</strong></span>
+        </span>
+        <button id="btn-home-nav" class="btn btn-ghost btn-sm hidden" type="button">🏠 Cases</button>
+      </div>
+    </header>
+
+    <div id="error-banner" class="hidden">
+      <span id="error-text"></span>
+      <button id="btn-close-error" class="btn btn-ghost btn-sm">Dismiss</button>
+    </div>
+
+    <!-- ==================== HOME / MODE SELECT ==================== -->
+    <section id="view-home">
+      <div class="card" style="text-align:center; padding: 26px 20px;">
+        <div style="font-size: 2.8rem; margin-bottom: 6px;">🕵️🔪🔢</div>
+        <h1>Murdoku</h1>
+        <p class="sub" style="max-width: 600px; margin: 0 auto;">
+          A fresh <strong>6×6 Murder Sudoku</strong> deduction game on every single round. Place the 6 suspects across every row, column, and 2×3 room using Sudoku logic + detective clues—play solo or race friends live in Firebase.
+        </p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>🕵️ Solo Case</h2>
+          <p class="sub">Generate a brand-new randomized murder grid with a unique solution every time.</p>
+          <div class="grid-2 mt-12">
+            <div>
+              <label for="solo-difficulty">Difficulty</label>
+              <select id="solo-difficulty">
+                <option value="easy">Easy (More Clues)</option>
+                <option value="medium" selected>Medium (Balanced)</option>
+                <option value="hard">Hard (Master Sleuth)</option>
+              </select>
+            </div>
+            <div>
+              <label for="solo-name">Detective Name</label>
+              <input id="solo-name" type="text" maxlength="16" placeholder="e.g. Bryan" />
+            </div>
+          </div>
+          <button id="btn-start-solo" class="btn btn-crimson btn-block mt-16" type="button">🎲 Generate New Case</button>
+        </div>
+
+        <div class="card">
+          <h2>👥 Multiplayer Case Room</h2>
+          <p class="sub">Host a live room or join a friend's case code to solve the same randomized grid together.</p>
+          <div class="grid-2 mt-12">
+            <div>
+              <label for="mp-name">Your Name</label>
+              <input id="mp-name" type="text" maxlength="16" placeholder="Your name" />
+            </div>
+            <div>
+              <label for="mp-difficulty">Difficulty</label>
+              <select id="mp-difficulty">
+                <option value="easy">Easy</option>
+                <option value="medium" selected>Medium</option>
+                <option value="hard">Hard</option>
+              </select>
+            </div>
+          </div>
+          <div class="row mt-12">
+            <button id="btn-host-mp" class="btn btn-primary" style="flex:1;" type="button">🎤 Host Room</button>
+            <input id="mp-join-code" type="text" maxlength="6" placeholder="CODE" style="width:110px; text-transform:uppercase; letter-spacing:0.12em;" />
+            <button id="btn-join-mp" class="btn btn-green" type="button">Join</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== CASE PLAY VIEW ==================== -->
+    <section id="view-play" class="hidden">
+      <div class="case-banner">
+        <div class="row" style="justify-content:space-between;">
+          <div>
+            <div class="case-title" id="case-headline">Case #1 — The Manor Mystery</div>
+            <div class="case-meta" id="case-briefing">Every row, column, and 2×3 room must contain all 6 suspects once.</div>
+          </div>
+          <div class="row">
+            <button id="btn-notes-mode" class="btn btn-ghost btn-sm" type="button">✏️ Notes: OFF</button>
+            <button id="btn-hint" class="btn btn-gold btn-sm" type="button">💡 Hint</button>
+            <button id="btn-new-random-case" class="btn btn-crimson btn-sm" type="button">🎲 New Random Case</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="play-layout">
+        <div class="card board-wrap">
+          <div class="row" style="width:100%; justify-content:space-between; margin-bottom:10px;">
+            <span class="room-pill" id="progress-pill">Solved: 0 / 36</span>
+            <span class="sub" id="timer-readout" style="font-weight:800;">⏱️ 00:00</span>
+          </div>
+
+          <div id="murdoku-grid" class="murdoku-grid"></div>
+
+          <div id="keypad" class="keypad"></div>
+
+          <div class="row" style="width:100%; max-width:408px; margin-top:10px;">
+            <button id="btn-erase-cell" class="btn btn-ghost btn-sm" style="flex:1;" type="button">🗑️ Clear Cell</button>
+            <button id="btn-check-case" class="btn btn-green btn-sm" style="flex:1;" type="button">✅ Solve / Verify Case</button>
+          </div>
+
+          <div class="legend-strip" id="suspect-legend"></div>
+        </div>
+
+        <div class="card">
+          <h3>🔎 Detective Clues</h3>
+          <p class="sub" style="font-size:0.82rem;">Generated fresh for this seed—use them alongside row/col/box elimination.</p>
+          <div id="clues-list"></div>
+
+          <div id="mp-scoreboard-wrap" class="mt-16 hidden">
+            <h3>👥 Detectives in Room</h3>
+            <div id="mp-scoreboard"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot,
+      collection, query, where, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAdZ5auDDA3El1UReu52GcMv88L7MVjyM4",
+      authDomain: "bwtrivia.firebaseapp.com",
+      projectId: "bwtrivia",
+      storageBucket: "bwtrivia.firebasestorage.app",
+      messagingSenderId: "905208729759",
+      appId: "1:905208729759:web:07633ff00736c3a387d2aa",
+      measurementId: "G-QKW9L9WHMZ"
+    };
+
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    try {
+      const app = initializeApp(firebaseConfig);
+      auth = getAuth(app);
+      db = getFirestore(app);
+      onAuthStateChanged(auth, (u) => { if (u) currentUser = u; });
+    } catch {}
+
+    const SUSPECT_POOLS = [
+      [
+        { id: 1, name: "Butler", emoji: "🤵" },
+        { id: 2, name: "Chef", emoji: "👨‍🍳" },
+        { id: 3, name: "Doctor", emoji: "🩺" },
+        { id: 4, name: "Judge", emoji: "⚖️" },
+        { id: 5, name: "Artist", emoji: "🎨" },
+        { id: 6, name: "Spy", emoji: "🕶️" }
+      ],
+      [
+        { id: 1, name: "Duke", emoji: "🤴" },
+        { id: 2, name: "Maid", emoji: "🧹" },
+        { id: 3, name: "Pilot", emoji: "🧑‍✈️" },
+        { id: 4, name: "Bard", emoji: "🎸" },
+        { id: 5, name: "Guard", emoji: "🛡️" },
+        { id: 6, name: "Witch", emoji: "🧙‍♀️" }
+      ],
+      [
+        { id: 1, name: "Mayor", emoji: "🎩" },
+        { id: 2, name: "Baker", emoji: "🥐" },
+        { id: 3, name: "Nurse", emoji: "💉" },
+        { id: 4, name: "Cop", emoji: "👮" },
+        { id: 5, name: "Mime", emoji: "🎭" },
+        { id: 6, name: "Hacker", emoji: "💻" }
+      ]
+    ];
+
+    const VENUES = [
+      "The Glass Conservatory", "Midnight Express", "Velvet Lounge",
+      "Clocktower Library", "Foggy Harbor", "Grand Ballroom", "Old Observatory"
+    ];
+
+    const ROW_NAMES = ["North Wing", "Gallery", "Parlor", "Study", "Dining Hall", "Cellar"];
+    const COL_NAMES = ["A", "B", "C", "D", "E", "F"];
+
+    const $ = (id) => document.getElementById(id);
+
+    // Seeded PRNG (Mulberry32) so multiplayer rooms share the exact same randomized case
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0;
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function randomSeed() {
+      return (Math.floor(Math.random() * 0x7fffffff) ^ Date.now()) >>> 0;
+    }
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(t._tid);
+      t._tid = setTimeout(() => t.classList.add("hidden"), 2400);
+    }
+
+    function showError(msg) {
+      $("error-text").textContent = msg;
+      $("error-banner").classList.remove("hidden");
+    }
+    $("btn-close-error").addEventListener("click", () => $("error-banner").classList.add("hidden"));
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    // ==================== 6x6 MURDOKU GENERATOR & SOLVER ====================
+    function boxIndex(r, c) {
+      return Math.floor(r / 2) * 2 + Math.floor(c / 3);
+    }
+
+    function isValidPlacement(grid, r, c, val) {
+      for (let i = 0; i < 6; i++) {
+        if (i !== c && grid[r][i] === val) return false;
+        if (i !== r && grid[i][c] === val) return false;
+      }
+      const br = Math.floor(r / 2) * 2;
+      const bc = Math.floor(c / 3) * 3;
+      for (let rr = br; rr < br + 2; rr++) {
+        for (let cc = bc; cc < bc + 3; cc++) {
+          if ((rr !== r || cc !== c) && grid[rr][cc] === val) return false;
+        }
+      }
+      return true;
+    }
+
+    function generateSolvedGrid(rng) {
+      const grid = Array.from({ length: 6 }, () => Array(6).fill(0));
+      function backtrack(pos) {
+        if (pos === 36) return true;
+        const r = Math.floor(pos / 6);
+        const c = pos % 6;
+        const nums = [1, 2, 3, 4, 5, 6];
+        for (let i = nums.length - 1; i > 0; i--) {
+          const j = Math.floor(rng() * (i + 1));
+          [nums[i], nums[j]] = [nums[j], nums[i]];
+        }
+        for (const val of nums) {
+          if (isValidPlacement(grid, r, c, val)) {
+            grid[r][c] = val;
+            if (backtrack(pos + 1)) return true;
+            grid[r][c] = 0;
+          }
+        }
+        return false;
+      }
+      backtrack(0);
+      return grid;
+    }
+
+    function countSolutions(grid, limit = 2) {
+      let count = 0;
+      function solve() {
+        if (count >= limit) return;
+        let bestR = -1, bestC = -1, bestCands = null;
+        for (let r = 0; r < 6; r++) {
+          for (let c = 0; c < 6; c++) {
+            if (grid[r][c] !== 0) continue;
+            const cands = [];
+            for (let v = 1; v <= 6; v++) {
+              if (isValidPlacement(grid, r, c, v)) cands.push(v);
+            }
+            if (cands.length === 0) return;
+            if (!bestCands || cands.length < bestCands.length) {
+              bestR = r; bestC = c; bestCands = cands;
+            }
+          }
+        }
+        if (bestR === -1) { count++; return; }
+        for (const v of bestCands) {
+          grid[bestR][bestC] = v;
+          solve();
+          grid[bestR][bestC] = 0;
+          if (count >= limit) return;
+        }
+      }
+      solve();
+      return count;
+    }
+
+    function buildClues(solution, suspects, rng) {
+      const clues = [];
+      const byId = Object.fromEntries(suspects.map((s) => [s.id, s]));
+
+      // 1. Alibi / Room placement clues
+      const coords = [];
+      for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) coords.push([r, c]);
+      for (let i = coords.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [coords[i], coords[j]] = [coords[j], coords[i]];
+      }
+
+      for (let k = 0; k < 4; k++) {
+        const [r, c] = coords[k];
+        const s = byId[solution[r][c]];
+        clues.push({
+          type: "Alibi",
+          text: `${s.emoji} ${s.name} was spotted at ${ROW_NAMES[r]}–${COL_NAMES[c]}.`
+        });
+      }
+
+      // 2. Relative pairing clues (same row or column adjacency)
+      for (let k = 0; k < 3; k++) {
+        const r = Math.floor(rng() * 6);
+        const c = Math.floor(rng() * 5);
+        const a = byId[solution[r][c]];
+        const b = byId[solution[r][c + 1]];
+        clues.push({
+          type: "Witness",
+          text: `${a.emoji} ${a.name} stood right beside ${b.emoji} ${b.name} in ${ROW_NAMES[r]}.`
+        });
+      }
+
+      // 3. Suspect rank comparison clues
+      const pairs = [
+        [1, 6, "lowest", "highest"],
+        [2, 5, "second-lowest", "second-highest"]
+      ];
+      const [lowId, highId] = pairs[Math.floor(rng() * pairs.length)];
+      const rLow = Math.floor(rng() * 6);
+      const cLow = solution[rLow].indexOf(lowId);
+      if (cLow !== -1) {
+        clues.push({
+          type: "Forensics",
+          text: `${byId[lowId].emoji} ${byId[lowId].name} (Suspect #1) left a print in ${ROW_NAMES[rLow]}.`
+        });
+      }
+      const cHigh = Math.floor(rng() * 6);
+      const rHigh = solution.findIndex((row) => row[cHigh] === highId);
+      if (rHigh !== -1) {
+        clues.push({
+          type: "Forensics",
+          text: `${byId[highId].emoji} ${byId[highId].name} (Suspect #6) was seen on Column ${COL_NAMES[cHigh]}.`
+        });
+      }
+
+      return clues;
+    }
+
+    function createRandomCase(seed, difficulty = "medium") {
+      const rng = mulberry32(seed);
+      const suspects = SUSPECT_POOLS[Math.floor(rng() * SUSPECT_POOLS.length)];
+      const venue = VENUES[Math.floor(rng() * VENUES.length)];
+      const culprit = suspects[Math.floor(rng() * suspects.length)];
+      const solution = generateSolvedGrid(rng);
+
+      const targetGivens = difficulty === "easy" ? 16 : (difficulty === "hard" ? 10 : 13);
+      const puzzle = solution.map((row) => [...row]);
+      const allCells = [];
+      for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) allCells.push([r, c]);
+      for (let i = allCells.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [allCells[i], allCells[j]] = [allCells[j], allCells[i]];
+      }
+
+      let removed = 0;
+      const maxRemove = 36 - targetGivens;
+      for (const [r, c] of allCells) {
+        if (removed >= maxRemove) break;
+        const backup = puzzle[r][c];
+        puzzle[r][c] = 0;
+        const copy = puzzle.map((row) => [...row]);
+        if (countSolutions(copy, 2) === 1) {
+          removed++;
+        } else {
+          puzzle[r][c] = backup;
+        }
+      }
+
+      const clues = buildClues(solution, suspects, rng);
+      return { seed, difficulty, venue, culprit, suspects, solution, puzzle, clues };
+    }
+
+    // ==================== STATE & UI ====================
+    let activeCase = null;
+    let userGrid = null;
+    let notesGrid = null;
+    let givensMask = null;
+    let selectedCell = [0, 0];
+    let notesMode = false;
+    let isMultiplayer = false;
+    let mpCode = null;
+    let mpPlayers = [];
+    let unsubRoom = null;
+    let unsubPlayers = null;
+    let startedAt = Date.now();
+    let timerId = null;
+
+    function initCaseSession(seed, difficulty, mpMeta = null) {
+      activeCase = createRandomCase(seed, difficulty);
+      userGrid = activeCase.puzzle.map((r) => [...r]);
+      givensMask = activeCase.puzzle.map((r) => r.map((v) => v !== 0));
+      notesGrid = Array.from({ length: 6 }, () => Array.from({ length: 6 }, () => []));
+      selectedCell = [0, 0];
+      startedAt = Date.now();
+      isMultiplayer = Boolean(mpMeta);
+      mpCode = mpMeta?.code || null;
+
+      $("header-room").classList.toggle("hidden", !isMultiplayer);
+      if (isMultiplayer) $("header-code").textContent = mpCode;
+      $("mp-scoreboard-wrap").classList.toggle("hidden", !isMultiplayer);
+      $("btn-home-nav").classList.remove("hidden");
+
+      $("view-home").classList.add("hidden");
+      $("view-play").classList.remove("hidden");
+
+      $("case-headline").textContent = `Case #${String(seed).slice(-5)} — ${activeCase.venue}`;
+      $("case-briefing").textContent =
+        `Culprit profile: ${activeCase.culprit.emoji} ${activeCase.culprit.name} (${difficulty.toUpperCase()}). Place all 6 suspects once per row, column, and 2×3 room.`;
+
+      renderKeypad();
+      renderLegend();
+      renderClues();
+      renderBoard();
+      startClock();
+      syncMpProgress();
+    }
+
+    function startClock() {
+      clearInterval(timerId);
+      timerId = setInterval(() => {
+        const sec = Math.floor((Date.now() - startedAt) / 1000);
+        const mm = String(Math.floor(sec / 60)).padStart(2, "0");
+        const ss = String(sec % 60).padStart(2, "0");
+        $("timer-readout").textContent = `⏱️ ${mm}:${ss}`;
+      }, 500);
+    }
+
+    function renderKeypad() {
+      $("keypad").innerHTML = activeCase.suspects.map((s) => `
+        <button type="button" class="key-btn" data-key-id="${s.id}">
+          <span class="k-emo">${s.emoji}</span>
+          <span>${s.id}. ${escapeHtml(s.name)}</span>
+        </button>
+      `).join("");
+    }
+
+    function renderLegend() {
+      $("suspect-legend").innerHTML = activeCase.suspects
+        .map((s) => `<span>${s.emoji} <strong>${s.id}</strong>=${escapeHtml(s.name)}</span>`)
+        .join(" • ");
+    }
+
+    function renderClues() {
+      $("clues-list").innerHTML = activeCase.clues
+        .map((cl) => `<div class="clue-item"><span class="clue-tag">${escapeHtml(cl.type)}</span>${escapeHtml(cl.text)}</div>`)
+        .join("");
+    }
+
+    function renderBoard() {
+      const byId = Object.fromEntries(activeCase.suspects.map((s) => [s.id, s]));
+      const [sr, sc] = selectedCell;
+      const sBox = boxIndex(sr, sc);
+      let solvedCount = 0;
+
+      const html = [];
+      for (let r = 0; r < 6; r++) {
+        for (let c = 0; c < 6; c++) {
+          const val = userGrid[r][c];
+          const isGiven = givensMask[r][c];
+          const isSel = r === sr && c === sc;
+          const isPeer = !isSel && (r === sr || c === sc || boxIndex(r, c) === sBox);
+          const conflict = val !== 0 && !isValidPlacement(userGrid, r, c, val);
+          const lockedCorrect = val !== 0 && val === activeCase.solution[r][c];
+          if (lockedCorrect) solvedCount++;
+
+          const cls = [
+            "m-cell",
+            c === 2 ? "b-right" : "",
+            r === 1 || r === 3 ? "b-bottom" : "",
+            isSel ? "selected" : "",
+            isPeer ? "highlight-peer" : "",
+            isGiven ? "clue-cell" : "",
+            conflict ? "conflict" : "",
+            lockedCorrect && !isGiven ? "correct-lock" : ""
+          ].filter(Boolean).join(" ");
+
+          let inner = "";
+          if (val !== 0) {
+            const s = byId[val];
+            inner = `<span class="m-emoji">${s.emoji}</span><span class="m-sub">${s.id}</span>`;
+          } else if (notesGrid[r][c].length > 0) {
+            const set = new Set(notesGrid[r][c]);
+            inner = `<div class="m-notes">${[1,2,3,4,5,6].map((n) => `<span>${set.has(n) ? n : ""}</span>`).join("")}</div>`;
+          }
+
+          html.push(`<div class="${cls}" data-r="${r}" data-c="${c}">${inner}</div>`);
+        }
+      }
+      $("murdoku-grid").innerHTML = html.join("");
+      $("progress-pill").textContent = `Solved: ${solvedCount} / 36`;
+    }
+
+    function placeSuspect(val) {
+      const [r, c] = selectedCell;
+      if (givensMask[r][c]) { showToast("Case clue cells cannot be changed."); return; }
+
+      if (notesMode) {
+        userGrid[r][c] = 0;
+        const arr = notesGrid[r][c];
+        const idx = arr.indexOf(val);
+        if (idx >= 0) arr.splice(idx, 1);
+        else arr.push(val);
+      } else {
+        notesGrid[r][c] = [];
+        userGrid[r][c] = userGrid[r][c] === val ? 0 : val;
+      }
+
+      renderBoard();
+      syncMpProgress();
+      checkWin();
+    }
+
+    function checkWin() {
+      for (let r = 0; r < 6; r++) {
+        for (let c = 0; c < 6; c++) {
+          if (userGrid[r][c] !== activeCase.solution[r][c]) return;
+        }
+      }
+      clearInterval(timerId);
+      showToast(`🏆 Case #${String(activeCase.seed).slice(-5)} solved! Hit "New Random Case" for the next mystery.`);
+    }
+
+    // ==================== EVENTS ====================
+    $("murdoku-grid").addEventListener("click", (e) => {
+      const cell = e.target.closest(".m-cell");
+      if (!cell) return;
+      selectedCell = [Number(cell.dataset.r), Number(cell.dataset.c)];
+      renderBoard();
+    });
+
+    $("keypad").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-key-id]");
+      if (!btn) return;
+      placeSuspect(Number(btn.dataset.keyId));
+    });
+
+    $("btn-notes-mode").addEventListener("click", () => {
+      notesMode = !notesMode;
+      $("btn-notes-mode").textContent = notesMode ? "✏️ Notes: ON" : "✏️ Notes: OFF";
+      $("btn-notes-mode").classList.toggle("btn-primary", notesMode);
+      $("btn-notes-mode").classList.toggle("btn-ghost", !notesMode);
+    });
+
+    $("btn-erase-cell").addEventListener("click", () => {
+      const [r, c] = selectedCell;
+      if (givensMask[r][c]) return;
+      userGrid[r][c] = 0;
+      notesGrid[r][c] = [];
+      renderBoard();
+      syncMpProgress();
+    });
+
+    $("btn-hint").addEventListener("click", () => {
+      const [r, c] = selectedCell;
+      if (givensMask[r][c] || userGrid[r][c] === activeCase.solution[r][c]) {
+        for (let rr = 0; rr < 6; rr++) {
+          for (let cc = 0; cc < 6; cc++) {
+            if (userGrid[rr][cc] !== activeCase.solution[rr][cc]) {
+              selectedCell = [rr, cc];
+              userGrid[rr][cc] = activeCase.solution[rr][cc];
+              notesGrid[rr][cc] = [];
+              renderBoard();
+              syncMpProgress();
+              checkWin();
+              showToast("💡 Revealed one suspect clue on the board.");
+              return;
+            }
+          }
+        }
+        return;
+      }
+      userGrid[r][c] = activeCase.solution[r][c];
+      notesGrid[r][c] = [];
+      renderBoard();
+      syncMpProgress();
+      checkWin();
+      showToast("💡 Revealed selected cell.");
+    });
+
+    $("btn-check-case").addEventListener("click", () => {
+      let wrong = 0, empty = 0;
+      for (let r = 0; r < 6; r++) {
+        for (let c = 0; c < 6; c++) {
+          if (userGrid[r][c] === 0) empty++;
+          else if (userGrid[r][c] !== activeCase.solution[r][c]) wrong++;
+        }
+      }
+      if (empty === 0 && wrong === 0) showToast("🎉 Case cracked! Every room is solved.");
+      else showToast(`Status: ${36 - empty - wrong}/36 exact • ${wrong} conflicts • ${empty} empty`);
+    });
+
+    $("btn-new-random-case").addEventListener("click", async () => {
+      const nextSeed = randomSeed();
+      if (isMultiplayer && db && mpCode) {
+        await updateDoc(doc(db, "murdoku_rooms", mpCode), {
+          seed: nextSeed,
+          updatedAt: serverTimestamp()
+        });
+      } else {
+        initCaseSession(nextSeed, activeCase.difficulty);
+      }
+    });
+
+    $("btn-home-nav").addEventListener("click", () => {
+      clearInterval(timerId);
+      if (unsubRoom) { unsubRoom(); unsubRoom = null; }
+      if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
+      isMultiplayer = false;
+      mpCode = null;
+      $("header-room").classList.add("hidden");
+      $("btn-home-nav").classList.add("hidden");
+      $("view-play").classList.add("hidden");
+      $("view-home").classList.remove("hidden");
+    });
+
+    $("btn-start-solo").addEventListener("click", () => {
+      const diff = $("solo-difficulty").value;
+      initCaseSession(randomSeed(), diff);
+    });
+
+    async function ensureAnon() {
+      if (!auth) throw new Error("Firebase not initialized");
+      if (auth.currentUser) return auth.currentUser;
+      const cred = await signInAnonymously(auth);
+      currentUser = cred.user;
+      return currentUser;
+    }
+
+    function attachMpListeners(code) {
+      if (unsubRoom) unsubRoom();
+      if (unsubPlayers) unsubPlayers();
+
+      unsubRoom = onSnapshot(doc(db, "murdoku_rooms", code), (snap) => {
+        if (!snap.exists()) return;
+        const data = snap.data();
+        if (!activeCase || data.seed !== activeCase.seed) {
+          initCaseSession(data.seed, data.difficulty || "medium", { code });
+          showToast("🎲 New multiplayer case loaded!");
+        }
+      });
+
+      const pq = query(collection(db, "murdoku_players"), where("roomCode", "==", code));
+      unsubPlayers = onSnapshot(pq, (snap) => {
+        mpPlayers = snap.docs.map((d) => d.data()).sort((a, b) => (b.solvedCount || 0) - (a.solvedCount || 0));
+        $("mp-scoreboard").innerHTML = mpPlayers.map((p) => `
+          <div class="player-row">
+            <span>🕵️ ${escapeHtml(p.name || "Detective")}</span>
+            <span>${p.solvedCount || 0} / 36</span>
+          </div>
+        `).join("");
+      });
+    }
+
+    async function syncMpProgress() {
+      if (!isMultiplayer || !db || !mpCode || !activeCase) return;
+      try {
+        const user = await ensureAnon();
+        let solved = 0;
+        for (let r = 0; r < 6; r++) {
+          for (let c = 0; c < 6; c++) {
+            if (userGrid[r][c] === activeCase.solution[r][c]) solved++;
+          }
+        }
+        const name = ($("mp-name").value.trim() || $("solo-name").value.trim() || "Detective");
+        await setDoc(doc(db, "murdoku_players", `${mpCode}_${user.uid}`), {
+          roomCode: mpCode,
+          uid: user.uid,
+          name,
+          solvedCount: solved,
+          updatedAt: Date.now()
+        }, { merge: true });
+      } catch {}
+    }
+
+    $("btn-host-mp").addEventListener("click", async () => {
+      const name = $("mp-name").value.trim() || "Host";
+      const diff = $("mp-difficulty").value;
+      try {
+        const user = await ensureAnon();
+        const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        let code = "";
+        for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+        const seed = randomSeed();
+        await setDoc(doc(db, "murdoku_rooms", code), {
+          code,
+          hostId: user.uid,
+          difficulty: diff,
+          seed,
+          createdAt: serverTimestamp()
+        });
+        initCaseSession(seed, diff, { code });
+        attachMpListeners(code);
+      } catch (err) {
+        showError(`Multiplayer host failed: ${err.message}`);
+      }
+    });
+
+    $("btn-join-mp").addEventListener("click", async () => {
+      const code = $("mp-join-code").value.trim().toUpperCase();
+      if (code.length < 4) { showToast("Enter a 6-letter case code."); return; }
+      try {
+        await ensureAnon();
+        const snap = await getDoc(doc(db, "murdoku_rooms", code));
+        if (!snap.exists()) { showToast("Case room not found."); return; }
+        const data = snap.data();
+        initCaseSession(data.seed, data.difficulty || "medium", { code });
+        attachMpListeners(code);
+      } catch (err) {
+        showError(`Join failed: ${err.message}`);
+      }
+    });
+  </script>
+
+  <script src="games-menu.js?v=7"></script>
+</body>
+</html>
