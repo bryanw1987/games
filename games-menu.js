@@ -1,3 +1,4 @@
+window.GM_MENU_VERSION = "v9";
 // games-menu.js — Shared game list + floating Home/Active/Games bar + Host Join Approval + Live Heartbeat + Auto-Join + Leave Cleanup
 window.PARTY_GAMES = [
   {
@@ -173,12 +174,12 @@ window.PARTY_GAMES = [
     desc: "Classic Battleship! Deploy your fleet, hunt enemy ships 1v1 or solo vs. Admiral Bot."
   },
   {
-  name: "FlipMatch",
-  file: "flipmatch.html",
-  icon: "🧠",
-  players: "1–6 Players",
-  desc: "Live multiplayer memory matching! Flip tiles to find pairs and earn bonus turns."
-}
+    name: "FlipMatch",
+    file: "flipmatch.html",
+    icon: "🧠",
+    players: "1–6 Players",
+    desc: "Live multiplayer memory matching! Flip tiles to find pairs and earn bonus turns."
+  }
 ];
 
 (function initGamesMenu() {
