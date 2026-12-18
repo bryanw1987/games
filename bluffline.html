@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BluffLine — Fibbage-Style Party Game</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1c2842;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --pink: #ec4899;
+      --accent: #f59e0b;
+      --gold: #facc15;
+      --green: #22c55e;
+      --red: #ef4444;
+      --cyan: #38bdf8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #311042 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      padding-bottom: 90px;
+    }
+
+    .hidden { display: none !important; }
+    .container { width: 100%; max-width: 800px; margin: 0 auto; }
+
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 16px; margin-bottom: 18px;
+      background: rgba(19, 28, 49, 0.88);
+      border: 1px solid var(--border); border-radius: 16px;
+      backdrop-filter: blur(10px);
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 1.2rem; }
+    .brand .badge {
+      font-size: 0.7rem; font-weight: 800;
+      background: linear-gradient(135deg, var(--accent), var(--pink));
+      color: #fff; padding: 3px 9px; border-radius: 999px; text-transform: uppercase;
+    }
+
+    .room-pill {
+      font-size: 0.85rem; font-weight: 700;
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 999px; color: var(--gold);
+      display: flex; align-items: center; gap: 8px;
+    }
+
+    .card {
+      background: rgba(19, 28, 49, 0.92);
+      border: 1px solid var(--border); border-radius: 20px;
+      padding: 22px; box-shadow: 0 20px 45px rgba(0, 0, 0, 0.42);
+      margin-bottom: 16px;
+    }
+
+    h1 { font-size: 2rem; font-weight: 900; margin-bottom: 8px; }
+    h2 { font-size: 1.3rem; font-weight: 800; margin-bottom: 10px; }
+    h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 8px; }
+    p.sub { color: var(--muted); font-size: 0.94rem; line-height: 1.45; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 13px 20px; border-radius: 14px; border: none;
+      font-size: 0.98rem; font-weight: 800; cursor: pointer; color: #fff;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, var(--primary), #8b5cf6); }
+    .btn-pink { background: linear-gradient(135deg, var(--pink), #f43f5e); }
+    .btn-green { background: linear-gradient(135deg, #16a34a, var(--green)); }
+    .btn-amber { background: linear-gradient(135deg, var(--accent), #ea580c); }
+    .btn-ghost { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 8px 13px; font-size: 0.84rem; border-radius: 10px; }
+    .btn-block { width: 100%; }
+
+    input, select {
+      width: 100%; padding: 12px 14px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text); font-size: 1rem; font-weight: 600; outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    label {
+      display: block; font-size: 0.78rem; font-weight: 700; color: var(--muted);
+      margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.04em;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .mt-12 { margin-top: 12px; }
+    .mt-16 { margin-top: 16px; }
+    .mt-20 { margin-top: 20px; }
+
+    #error-banner {
+      background: rgba(239, 68, 68, 0.18); border: 1px solid var(--red); color: #fecaca;
+      padding: 12px 16px; border-radius: 12px; margin-bottom: 14px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 0.9rem;
+    }
+
+    #toast {
+      position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+      background: #1e293b; border: 1px solid var(--accent); color: #fff;
+      padding: 10px 18px; border-radius: 999px; font-weight: 700; font-size: 0.9rem;
+      z-index: 10000; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .join-code-big {
+      font-size: 2.6rem; font-weight: 900; letter-spacing: 0.14em;
+      color: var(--gold); text-align: center; margin: 6px 0;
+    }
+
+    .qr-wrap {
+      display: flex; background: #fff; padding: 12px; border-radius: 16px;
+      width: fit-content; margin: 12px auto;
+    }
+    .qr-wrap img { width: 165px; height: 165px; display: block; }
+
+    .player-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .chip {
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 7px 13px; border-radius: 999px; font-weight: 700; font-size: 0.88rem;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .chip.host { border-color: var(--gold); color: #fde68a; }
+    .chip.done { border-color: var(--green); color: #86efac; }
+
+    .timer-wrap { margin-bottom: 14px; }
+    .timer-meta { display: flex; justify-content: space-between; font-size: 0.88rem; font-weight: 700; margin-bottom: 6px; }
+    .timer-track { width: 100%; height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+    .timer-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--green), var(--accent)); transition: width 0.2s linear; }
+    .timer-fill.danger { background: linear-gradient(90deg, #f97316, var(--red)); }
+
+    .prompt-box {
+      text-align: center;
+      padding: 20px 16px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(236, 72, 153, 0.16));
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      margin-bottom: 16px;
+    }
+    .prompt-cat {
+      display: inline-block; font-size: 0.72rem; font-weight: 900;
+      text-transform: uppercase; letter-spacing: 0.08em;
+      padding: 3px 10px; border-radius: 999px;
+      background: rgba(245, 158, 11, 0.25); color: #fde68a; margin-bottom: 8px;
+    }
+    .prompt-q { font-size: clamp(1.18rem, 3vw, 1.5rem); font-weight: 900; line-height: 1.38; }
+
+    .options-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+
+    .vote-btn {
+      width: 100%; text-align: left; padding: 15px 18px; border-radius: 14px;
+      background: var(--surface-2); border: 2px solid var(--border);
+      color: var(--text); font-size: 1.05rem; font-weight: 700; cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .vote-btn:hover:not(:disabled) { border-color: var(--accent); background: rgba(245, 158, 11, 0.12); }
+    .vote-btn.selected { border-color: var(--green); background: rgba(34, 197, 94, 0.18); }
+    .vote-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .reveal-card {
+      padding: 14px 16px; border-radius: 14px;
+      background: var(--surface-2); border: 2px solid var(--border);
+    }
+    .reveal-card.real { border-color: var(--green); background: rgba(34, 197, 94, 0.14); }
+    .reveal-card.decoy { border-color: var(--cyan); background: rgba(56, 189, 248, 0.12); }
+
+    .reveal-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .reveal-text { font-size: 1.1rem; font-weight: 800; }
+    .voters-line { font-size: 0.86rem; color: var(--muted); margin-top: 6px; }
+    .voters-line strong { color: var(--text); }
+
+    .tag {
+      font-size: 0.7rem; font-weight: 800; text-transform: uppercase;
+      padding: 3px 9px; border-radius: 999px;
+    }
+    .tag-real { background: var(--green); color: #052e16; }
+    .tag-bluff { background: var(--pink); color: #fff; }
+    .tag-decoy { background: var(--cyan); color: #082f49; }
+
+    .standing-row {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--surface-2); padding: 12px 16px; border-radius: 12px;
+      border: 1px solid var(--border); font-weight: 700; margin-top: 8px;
+    }
+    .standing-row.champ { border-color: var(--gold); background: rgba(250, 204, 21, 0.18); }
+  </style>
+</head>
+<body>
+  <div id="toast" class="hidden"></div>
+
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <span>🤥 BluffLine</span>
+        <span class="badge">Fact or Fake</span>
+      </div>
+      <div id="header-room" class="room-pill hidden">
+        <span>ROOM: <strong id="header-code">------</strong></span>
+        <button id="btn-leave-top" class="btn btn-ghost btn-sm" style="padding:4px 10px;">Leave</button>
+      </div>
+    </header>
+
+    <div id="error-banner" class="hidden">
+      <span id="error-text"></span>
+      <button id="btn-close-error" class="btn btn-ghost btn-sm">Dismiss</button>
+    </div>
+
+    <!-- HOME -->
+    <section id="view-home">
+      <div class="card" style="text-align:center; padding: 28px 22px;">
+        <div style="font-size: 3rem; margin-bottom: 6px;">🤥❓🏆</div>
+        <h1>BluffLine</h1>
+        <p class="sub" style="max-width: 560px; margin: 0 auto;">
+          Read a weird fill-in-the-blank fact, write a believable <strong>lie</strong> to fool your friends, and try to spot the <strong>real truth</strong>! Powered by <strong id="prompt-bank-count">120+</strong> unique built-in prompts with zero repeat tracking.
+        </p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>🎤 Host a Room</h2>
+          <p class="sub">Start a room, share the QR code, and customize round count and timers.</p>
+          <div class="mt-16">
+            <label for="host-name-input">Your Screen Name</label>
+            <input id="host-name-input" type="text" maxlength="18" placeholder="e.g. Bryan" />
+          </div>
+          <button id="btn-host-game" class="btn btn-amber btn-block mt-16">Create BluffLine Room</button>
+        </div>
+
+        <div class="card">
+          <h2>🎟️ Join a Room</h2>
+          <p class="sub">Enter the 6-letter room code or scan the host's QR code.</p>
+          <div class="mt-16">
+            <label for="join-code-input">Room Code</label>
+            <input id="join-code-input" type="text" maxlength="6" placeholder="ABCDEF" style="text-transform:uppercase; letter-spacing:0.15em;" />
+          </div>
+          <div class="mt-12">
+            <label for="join-name-input">Your Screen Name</label>
+            <input id="join-name-input" type="text" maxlength="18" placeholder="Your name" />
+          </div>
+          <button id="btn-join-game" class="btn btn-primary btn-block mt-16">Join Room</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- LOBBY -->
+    <section id="view-lobby" class="hidden">
+      <div class="card" style="text-align:center;">
+        <p class="sub" style="text-transform:uppercase; font-weight:800; letter-spacing:0.08em;">Join Code</p>
+        <div id="lobby-code" class="join-code-big">------</div>
+        <div class="qr-wrap"><img id="lobby-qr" alt="Scan to join BluffLine" /></div>
+        <div class="row" style="justify-content:center; margin-top:8px;">
+          <button id="btn-copy-link" class="btn btn-ghost btn-sm">📋 Copy Join Link</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Players (<span id="lobby-player-count">0</span>)</h2>
+        <div id="lobby-players" class="player-chips"></div>
+      </div>
+
+      <div id="host-lobby-controls" class="card hidden">
+        <h2>⚙️ Game Settings</h2>
+        <div class="grid-3 mt-12">
+          <div>
+            <label for="setting-rounds">Questions</label>
+            <select id="setting-rounds">
+              <option value="5">5 Questions (Quick)</option>
+              <option value="7" selected>7 Questions (Classic)</option>
+              <option value="10">10 Questions (Long)</option>
+            </select>
+          </div>
+          <div>
+            <label for="setting-lie-sec">Lie Time</label>
+            <select id="setting-lie-sec">
+              <option value="30">30 Seconds</option>
+              <option value="45" selected>45 Seconds</option>
+              <option value="60">60 Seconds</option>
+            </select>
+          </div>
+          <div>
+            <label for="setting-vote-sec">Vote Time</label>
+            <select id="setting-vote-sec">
+              <option value="20">20 Seconds</option>
+              <option value="30" selected>30 Seconds</option>
+              <option value="45">45 Seconds</option>
+            </select>
+          </div>
+        </div>
+        <button id="btn-start-game" class="btn btn-green btn-block mt-20">🚀 Start BluffLine</button>
+      </div>
+
+      <div id="guest-lobby-wait" class="card hidden" style="text-align:center;">
+        <h3>Waiting for the host to start...</h3>
+        <p class="sub" id="guest-lobby-summary">7 Questions • 45s lie • 30s vote</p>
+      </div>
+    </section>
+
+    <!-- LYING PHASE -->
+    <section id="view-lying" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+          <span class="chip" id="lie-q-badge">Question 1 of 7</span>
+          <span class="sub" id="lie-progress-text" style="font-weight:700;">0 / 0 lies in</span>
+        </div>
+
+        <div class="timer-wrap">
+          <div class="timer-meta">
+            <span>🤥 Write a Convincing Lie</span>
+            <span id="lie-timer-text">45s</span>
+          </div>
+          <div class="timer-track"><div id="lie-timer-fill" class="timer-fill"></div></div>
+        </div>
+
+        <div class="prompt-box">
+          <div class="prompt-cat" id="lie-cat">History</div>
+          <div class="prompt-q" id="lie-question">Loading...</div>
+        </div>
+
+        <div id="lie-input-box">
+          <label for="lie-text-input">Fill in the blank with a believable lie:</label>
+          <div class="row">
+            <input id="lie-text-input" type="text" maxlength="45" placeholder="Type your lie..." style="flex:1;" />
+            <button id="btn-submit-lie" class="btn btn-pink">Submit Lie</button>
+          </div>
+        </div>
+
+        <div id="lie-submitted-msg" class="hidden" style="text-align:center; padding:12px;">
+          <h3>✅ Lie Locked In!</h3>
+          <p class="sub">Waiting for the rest of the bluffers...</p>
+          <div id="lie-status-chips" class="player-chips" style="justify-content:center; margin-top:12px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VOTING PHASE -->
+    <section id="view-voting" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+          <span class="chip" id="vote-q-badge">Pick the Truth</span>
+          <span class="sub" id="vote-progress-text" style="font-weight:700;">0 / 0 voted</span>
+        </div>
+
+        <div class="timer-wrap">
+          <div class="timer-meta">
+            <span>🗳️ Find the Real Truth</span>
+            <span id="vote-timer-text">30s</span>
+          </div>
+          <div class="timer-track"><div id="vote-timer-fill" class="timer-fill"></div></div>
+        </div>
+
+        <div class="prompt-box">
+          <div class="prompt-cat" id="vote-cat">History</div>
+          <div class="prompt-q" id="vote-question">Loading...</div>
+        </div>
+
+        <div id="vote-options-list" class="options-list"></div>
+
+        <div id="host-force-reveal-wrap" class="mt-16 hidden">
+          <button id="btn-force-reveal" class="btn btn-ghost btn-sm btn-block">⏭️ Reveal Now</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- REVEAL PHASE -->
+    <section id="view-reveal" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+          <span class="chip" id="reveal-q-badge">Results</span>
+          <span class="sub" style="font-weight:700;">+1,000 Truth • +500 Per Fooled</span>
+        </div>
+
+        <div class="prompt-box" style="padding:14px;">
+          <div class="prompt-q" id="reveal-question" style="font-size:1.15rem;"></div>
+        </div>
+
+        <div id="reveal-results-list" class="options-list"></div>
+
+        <div class="timer-wrap mt-20">
+          <div class="timer-meta">
+            <span id="reveal-timer-label">Next question in...</span>
+            <span id="reveal-timer-secs">12s</span>
+          </div>
+          <div class="timer-track"><div id="reveal-timer-fill" class="timer-fill"></div></div>
+        </div>
+
+        <div id="host-reveal-next" class="row mt-12 hidden">
+          <button id="btn-next-step" class="btn btn-primary btn-block">➡️ Next Now</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- FINISHED -->
+    <section id="view-finished" class="hidden">
+      <div class="card" style="text-align:center;">
+        <div style="font-size:3.5rem;">🏆🤥</div>
+        <h1 id="champ-headline">Champion!</h1>
+        <p id="champ-sub" class="sub"></p>
+
+        <div id="final-standings" class="mt-16"></div>
+
+        <div class="row mt-20" style="justify-content:center;">
+          <button id="btn-play-again" class="btn btn-green hidden">🔄 Play Again (Same Room)</button>
+          <button id="btn-back-home" class="btn btn-ghost">🏠 Back to BluffLine Home</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="bluffline-prompts.js"></script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot,
+      collection, query, where, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAdZ5auDDA3El1UReu52GcMv88L7MVjyM4",
+      authDomain: "bwtrivia.firebaseapp.com",
+      projectId: "bwtrivia",
+      storageBucket: "bwtrivia.firebasestorage.app",
+      messagingSenderId: "905208729759",
+      appId: "1:905208729759:web:07633ff00736c3a387d2aa",
+      measurementId: "G-QKW9L9WHMZ"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const REVEAL_AUTO_MS = 12000;
+
+    const $ = (id) => document.getElementById(id);
+    if (window.BLUFFLINE_PROMPTS?.totalCount) {
+      $("prompt-bank-count").textContent = `${window.BLUFFLINE_PROMPTS.totalCount}+`;
+    }
+
+    let currentUser = null, currentGameCode = null, currentGame = null;
+    let playersList = [], unsubGame = null, unsubPlayers = null;
+    let timerInterval = null, phaseKey = "", autoAdvanceLock = "";
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(t._tid);
+      t._tid = setTimeout(() => t.classList.add("hidden"), 2500);
+    }
+
+    function showError(msg) {
+      $("error-text").textContent = msg;
+      $("error-banner").classList.remove("hidden");
+    }
+    $("btn-close-error").addEventListener("click", () => $("error-banner").classList.add("hidden"));
+
+    function showView(id) {
+      ["view-home", "view-lobby", "view-lying", "view-voting", "view-reveal", "view-finished"].forEach((v) => {
+        $(v).classList.toggle("hidden", v !== id);
+      });
+      $("header-room").classList.toggle("hidden", id === "view-home");
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function genCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let c = "";
+      for (let i = 0; i < 6; i++) c += chars[Math.floor(Math.random() * chars.length)];
+      return c;
+    }
+
+    async function ensureAuth() {
+      if (auth.currentUser) { currentUser = auth.currentUser; return currentUser; }
+      const cred = await signInAnonymously(auth);
+      currentUser = cred.user;
+      return currentUser;
+    }
+    onAuthStateChanged(auth, (u) => { if (u) currentUser = u; });
+
+    const urlCode = new URLSearchParams(window.location.search).get("code");
+    if (urlCode) {
+      $("join-code-input").value = urlCode.toUpperCase().slice(0, 6);
+      setTimeout(() => $("join-name-input").focus(), 100);
+    }
+
+    // ==================== CREATE / JOIN ====================
+    $("btn-host-game").addEventListener("click", async () => {
+      const name = $("host-name-input").value.trim();
+      if (!name) { showToast("Enter your screen name first."); return; }
+      $("btn-host-game").disabled = true;
+      try {
+        const user = await ensureAuth();
+        const code = genCode();
+        await setDoc(doc(db, "games", code), {
+          gameType: "bluffline",
+          code,
+          hostId: user.uid,
+          status: "lobby",
+          totalRounds: 7,
+          lieSeconds: 45,
+          voteSeconds: 30,
+          roundIdx: 0,
+          deck: [],
+          usedIds: [],
+          lies: {},
+          voteOptions: [],
+          votes: {},
+          phaseEndsAt: 0,
+          createdAt: serverTimestamp()
+        });
+        await setDoc(doc(db, "players", `${code}_${user.uid}`), {
+          gameCode: code,
+          uid: user.uid,
+          name,
+          score: 0,
+          joinedAt: Date.now()
+        });
+        enterRoom(code);
+      } catch (err) { showError(`Could not create room: ${err.message}`); }
+      finally { $("btn-host-game").disabled = false; }
+    });
+
+    $("btn-join-game").addEventListener("click", async () => {
+      const code = $("join-code-input").value.trim().toUpperCase();
+      const name = $("join-name-input").value.trim();
+      if (code.length < 4) { showToast("Enter a valid room code."); return; }
+      if (!name) { showToast("Enter your screen name."); return; }
+      $("btn-join-game").disabled = true;
+      try {
+        const user = await ensureAuth();
+        const snap = await getDoc(doc(db, "games", code));
+        if (!snap.exists() || snap.data().gameType !== "bluffline") {
+          showToast("BluffLine room not found.");
+          return;
+        }
+        const pRef = doc(db, "players", `${code}_${user.uid}`);
+        const existing = await getDoc(pRef);
+        if (!existing.exists()) {
+          await setDoc(pRef, { gameCode: code, uid: user.uid, name, score: 0, joinedAt: Date.now() });
+        } else {
+          await updateDoc(pRef, { name });
+        }
+        enterRoom(code);
+      } catch (err) { showError(`Join failed: ${err.message}`); }
+      finally { $("btn-join-game").disabled = false; }
+    });
+
+    function enterRoom(code) {
+      cleanup();
+      currentGameCode = code;
+      $("header-code").textContent = code;
+      unsubGame = onSnapshot(doc(db, "games", code), (snap) => {
+        if (!snap.exists()) { leaveRoom(); return; }
+        currentGame = snap.data();
+        renderState();
+      });
+      const pq = query(collection(db, "players"), where("gameCode", "==", code));
+      unsubPlayers = onSnapshot(pq, (snap) => {
+        playersList = snap.docs.map((d) => d.data()).sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
+        renderState();
+      });
+    }
+
+    function cleanup() {
+      if (unsubGame) { unsubGame(); unsubGame = null; }
+      if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
+      clearInterval(timerInterval);
+    }
+
+    function leaveRoom() {
+      cleanup();
+      currentGameCode = null; currentGame = null; playersList = [];
+      phaseKey = ""; autoAdvanceLock = "";
+      showView("view-home");
+    }
+
+    $("btn-leave-top").addEventListener("click", leaveRoom);
+    $("btn-back-home").addEventListener("click", leaveRoom);
+
+    $("btn-copy-link").addEventListener("click", async () => {
+      const url = `${window.location.origin}${window.location.pathname}?code=${currentGameCode}`;
+      try { await navigator.clipboard.writeText(url); showToast("Join link copied!"); }
+      catch { showToast(`Room code: ${currentGameCode}`); }
+    });
+
+    // ==================== GAME FLOW ====================
+    $("btn-start-game").addEventListener("click", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      if (playersList.length < 2) { showToast("Need at least 2 players to start!"); return; }
+      const totalRounds = Number($("setting-rounds").value) || 7;
+      const lieSeconds = Number($("setting-lie-sec").value) || 45;
+      const voteSeconds = Number($("setting-vote-sec").value) || 30;
+      const usedIds = currentGame.usedIds || [];
+      const deck = window.BLUFFLINE_PROMPTS.getUniquePrompts(totalRounds, usedIds);
+      const nextUsed = [...usedIds, ...deck.map((p) => p.id)];
+
+      for (const p of playersList) {
+        await updateDoc(doc(db, "players", `${currentGameCode}_${p.uid}`), { score: 0 });
+      }
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "lying",
+        totalRounds,
+        lieSeconds,
+        voteSeconds,
+        roundIdx: 0,
+        deck,
+        usedIds: nextUsed,
+        lies: {},
+        voteOptions: [],
+        votes: {},
+        phaseEndsAt: Date.now() + lieSeconds * 1000
+      });
+    });
+
+    $("btn-submit-lie").addEventListener("click", async () => {
+      const val = $("lie-text-input").value.trim();
+      if (!val) { showToast("Type a lie first!"); return; }
+      const curPrompt = (currentGame.deck || [])[currentGame.roundIdx || 0];
+      if (curPrompt) {
+        const banned = [curPrompt.a, ...(curPrompt.alts || [])].map((x) => String(x).trim().toLowerCase());
+        if (banned.includes(val.toLowerCase())) {
+          showToast("Whoa! That's the actual truth — write a fake answer instead!");
+          return;
+        }
+      }
+      $("btn-submit-lie").disabled = true;
+      try {
+        await updateDoc(doc(db, "games", currentGameCode), { [`lies.${currentUser.uid}`]: val });
+        $("lie-text-input").value = "";
+      } finally {
+        $("btn-submit-lie").disabled = false;
+      }
+    });
+    $("lie-text-input").addEventListener("keydown", (e) => { if (e.key === "Enter") $("btn-submit-lie").click(); });
+
+    async function moveToVoting() {
+      const cur = (currentGame.deck || [])[currentGame.roundIdx || 0];
+      if (!cur) return;
+      const options = [{ id: "opt_real", text: cur.a, type: "real", authorUid: "TRUTH" }];
+      const seen = new Set([cur.a.trim().toLowerCase()]);
+
+      Object.entries(currentGame.lies || {}).forEach(([uid, txt]) => {
+        const clean = String(txt || "").trim();
+        if (!clean || seen.has(clean.toLowerCase())) return;
+        seen.add(clean.toLowerCase());
+        options.push({ id: `opt_lie_${uid}`, text: clean, type: "lie", authorUid: uid });
+      });
+
+      const decoyNeed = playersList.length <= 3 ? 2 : 1;
+      let added = 0;
+      for (const d of (cur.decoys || [])) {
+        if (added >= decoyNeed) break;
+        if (seen.has(d.trim().toLowerCase())) continue;
+        seen.add(d.trim().toLowerCase());
+        options.push({ id: `opt_decoy_${added}`, text: d, type: "decoy", authorUid: "HOUSE" });
+        added++;
+      }
+
+      const voteSec = currentGame.voteSeconds || 30;
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "voting",
+        voteOptions: shuffle(options),
+        votes: {},
+        phaseEndsAt: Date.now() + voteSec * 1000
+      });
+    }
+
+    $("vote-options-list").addEventListener("click", async (e) => {
+      const btn = e.target.closest(".vote-btn");
+      if (!btn || btn.disabled) return;
+      await updateDoc(doc(db, "games", currentGameCode), { [`votes.${currentUser.uid}`]: btn.dataset.optId });
+    });
+
+    async function moveToReveal() {
+      const optMap = Object.fromEntries((currentGame.voteOptions || []).map((o) => [o.id, o]));
+      const deltas = {};
+      Object.entries(currentGame.votes || {}).forEach(([voterUid, optId]) => {
+        const chosen = optMap[optId];
+        if (!chosen) return;
+        if (chosen.type === "real") deltas[voterUid] = (deltas[voterUid] || 0) + 1000;
+        else if (chosen.type === "lie" && chosen.authorUid) deltas[chosen.authorUid] = (deltas[chosen.authorUid] || 0) + 500;
+      });
+      for (const [uid, pts] of Object.entries(deltas)) {
+        const p = playersList.find((x) => x.uid === uid);
+        if (p) await updateDoc(doc(db, "players", `${currentGameCode}_${uid}`), { score: (p.score || 0) + pts });
+      }
+      await updateDoc(doc(db, "games", currentGameCode), {
+        status: "reveal",
+        phaseEndsAt: Date.now() + REVEAL_AUTO_MS
+      });
+    }
+
+    $("btn-force-reveal").addEventListener("click", () => {
+      if (currentGame?.hostId === currentUser?.uid && currentGame.status === "voting") moveToReveal();
+    });
+
+    async function advanceFromReveal() {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "reveal") return;
+      const nextIdx = (currentGame.roundIdx || 0) + 1;
+      if (nextIdx < (currentGame.deck || []).length) {
+        await updateDoc(doc(db, "games", currentGameCode), {
+          status: "lying",
+          roundIdx: nextIdx,
+          lies: {},
+          voteOptions: [],
+          votes: {},
+          phaseEndsAt: Date.now() + (currentGame.lieSeconds || 45) * 1000
+        });
+      } else {
+        await updateDoc(doc(db, "games", currentGameCode), { status: "finished" });
+      }
+    }
+    $("btn-next-step").addEventListener("click", advanceFromReveal);
+
+    $("btn-play-again").addEventListener("click", async () => {
+      if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
+      for (const p of playersList) {
+        await updateDoc(doc(db, "players", `${currentGameCode}_${p.uid}`), { score: 0 });
+      }
+      await updateDoc(doc(db, "games", currentGameCode), { status: "lobby", roundIdx: 0, lies: {}, votes: {}, voteOptions: [] });
+    });
+
+    // ==================== RENDER ====================
+    function startCountdown(endsAt, totalMs, textId, fillId, onDone) {
+      clearInterval(timerInterval);
+      const target = endsAt || (Date.now() + totalMs);
+      function tick() {
+        const left = Math.max(0, target - Date.now());
+        $(textId).textContent = `${Math.ceil(left / 1000)}s`;
+        $(fillId).style.width = `${Math.max(0, Math.min(100, (left / totalMs) * 100))}%`;
+        $(fillId).classList.toggle("danger", left <= 10000);
+        if (left <= 0) {
+          clearInterval(timerInterval);
+          if (onDone) onDone();
+        }
+      }
+      tick();
+      timerInterval = setInterval(tick, 200);
+    }
+
+    function renderState() {
+      if (!currentGame) return;
+      const isHost = currentGame.hostId === currentUser?.uid;
+      const playerMap = Object.fromEntries(playersList.map((p) => [p.uid, p]));
+      const cur = (currentGame.deck || [])[currentGame.roundIdx || 0] || { cat: "Trivia", q: "Loading...", a: "" };
+
+      if (currentGame.status === "lobby") {
+        clearInterval(timerInterval);
+        showView("view-lobby");
+        $("lobby-code").textContent = currentGame.code;
+        const joinUrl = `${window.location.origin}${window.location.pathname}?code=${currentGame.code}`;
+        const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(joinUrl)}`;
+        if ($("lobby-qr").src !== qrSrc) $("lobby-qr").src = qrSrc;
+        $("lobby-player-count").textContent = playersList.length;
+        $("lobby-players").innerHTML = playersList.map((p) => `
+          <span class="chip ${p.uid === currentGame.hostId ? "host" : ""}">${p.uid === currentGame.hostId ? "👑" : "🤥"} ${escapeHtml(p.name)}</span>
+        `).join("");
+        $("host-lobby-controls").classList.toggle("hidden", !isHost);
+        $("guest-lobby-wait").classList.toggle("hidden", isHost);
+        return;
+      }
+
+      if (currentGame.status === "lying") {
+        showView("view-lying");
+        $("lie-q-badge").textContent = `Question ${(currentGame.roundIdx || 0) + 1} of ${(currentGame.deck || []).length}`;
+        const lies = currentGame.lies || {};
+        const count = playersList.filter((p) => Boolean(lies[p.uid])).length;
+        $("lie-progress-text").textContent = `${count} / ${playersList.length} lies in`;
+        $("lie-cat").textContent = cur.cat || "Trivia";
+        $("lie-question").textContent = cur.q;
+
+        const submitted = Boolean(lies[currentUser?.uid]);
+        $("lie-input-box").classList.toggle("hidden", submitted);
+        $("lie-submitted-msg").classList.toggle("hidden", !submitted);
+        if (submitted) {
+          $("lie-status-chips").innerHTML = playersList.map((p) => `
+            <span class="chip ${lies[p.uid] ? "done" : ""}">${lies[p.uid] ? "✅" : "✏️"} ${escapeHtml(p.name)}</span>
+          `).join("");
+        }
+
+        const key = `lie_${currentGame.roundIdx}`;
+        if (phaseKey !== key) {
+          phaseKey = key;
+          startCountdown(currentGame.phaseEndsAt, (currentGame.lieSeconds || 45) * 1000, "lie-timer-text", "lie-timer-fill", () => {
+            if (isHost && autoAdvanceLock !== key) { autoAdvanceLock = key; moveToVoting(); }
+          });
+        }
+        if (isHost && playersList.length > 0 && count >= playersList.length && autoAdvanceLock !== key) {
+          autoAdvanceLock = key;
+          moveToVoting();
+        }
+        return;
+      }
+
+      if (currentGame.status === "voting") {
+        showView("view-voting");
+        $("vote-q-badge").textContent = `Question ${(currentGame.roundIdx || 0) + 1} of ${(currentGame.deck || []).length}`;
+        const votes = currentGame.votes || {};
+        const myVote = votes[currentUser?.uid];
+        const count = playersList.filter((p) => Boolean(votes[p.uid])).length;
+        $("vote-progress-text").textContent = `${count} / ${playersList.length} voted`;
+        $("vote-cat").textContent = cur.cat || "Trivia";
+        $("vote-question").textContent = cur.q;
+        $("host-force-reveal-wrap").classList.toggle("hidden", !isHost);
+
+        $("vote-options-list").innerHTML = (currentGame.voteOptions || []).map((opt) => {
+          const isMine = opt.type === "lie" && opt.authorUid === currentUser?.uid;
+          const isSel = myVote === opt.id;
+          const disabled = isMine || Boolean(myVote);
+          return `
+            <button type="button" class="vote-btn ${isSel ? "selected" : ""}" data-opt-id="${opt.id}" ${disabled ? "disabled" : ""}>
+              <span>${escapeHtml(opt.text)}</span>
+              ${isMine ? '<span class="tag tag-bluff">Your Lie</span>' : ""}
+              ${isSel ? '<span class="tag tag-real">Voted</span>' : ""}
+            </button>
+          `;
+        }).join("");
+
+        const key = `vote_${currentGame.roundIdx}`;
+        if (phaseKey !== key) {
+          phaseKey = key;
+          startCountdown(currentGame.phaseEndsAt, (currentGame.voteSeconds || 30) * 1000, "vote-timer-text", "vote-timer-fill", () => {
+            if (isHost && autoAdvanceLock !== key) { autoAdvanceLock = key; moveToReveal(); }
+          });
+        }
+        if (isHost && playersList.length > 0 && count >= playersList.length && autoAdvanceLock !== key) {
+          autoAdvanceLock = key;
+          moveToReveal();
+        }
+        return;
+      }
+
+      if (currentGame.status === "reveal") {
+        showView("view-reveal");
+        $("reveal-q-badge").textContent = `Question ${(currentGame.roundIdx || 0) + 1} Results`;
+        $("reveal-question").textContent = cur.q;
+        const votes = currentGame.votes || {};
+
+        $("reveal-results-list").innerHTML = (currentGame.voteOptions || []).map((opt) => {
+          const voters = Object.entries(votes).filter(([, oid]) => oid === opt.id).map(([uid]) => playerMap[uid]?.name || "Player");
+          let cls = "", badge = "";
+          if (opt.type === "real") { cls = "real"; badge = `<span class="tag tag-real">✅ The Truth (+1,000)</span>`; }
+          else if (opt.type === "decoy") { cls = "decoy"; badge = `<span class="tag tag-decoy">🤖 House Decoy (0 pts)</span>`; }
+          else { badge = `<span class="tag tag-bluff">🤥 ${escapeHtml(playerMap[opt.authorUid]?.name || "Player")}'s Lie (+500/fooled)</span>`; }
+
+          return `
+            <div class="reveal-card ${cls}">
+              <div class="reveal-top">
+                <span class="reveal-text">${escapeHtml(opt.text)}</span>
+                ${badge}
+              </div>
+              <div class="voters-line">${voters.length ? `Picked by: <strong>${voters.map(escapeHtml).join(", ")}</strong>` : "No one picked this"}</div>
+            </div>
+          `;
+        }).join("");
+
+        $("host-reveal-next").classList.toggle("hidden", !isHost);
+        const key = `rev_${currentGame.roundIdx}`;
+        if (phaseKey !== key) {
+          phaseKey = key;
+          startCountdown(currentGame.phaseEndsAt, REVEAL_AUTO_MS, "reveal-timer-secs", "reveal-timer-fill", () => {
+            if (isHost && autoAdvanceLock !== key) { autoAdvanceLock = key; advanceFromReveal(); }
+          });
+        }
+        return;
+      }
+
+      if (currentGame.status === "finished") {
+        clearInterval(timerInterval);
+        showView("view-finished");
+        const sorted = [...playersList].sort((a, b) => (b.score || 0) - (a.score || 0));
+        const champ = sorted[0];
+        $("champ-headline").textContent = `${champ?.name || "Champion"} Wins!`;
+        $("champ-sub").textContent = `Master Bluffer with ${(champ?.score || 0).toLocaleString()} points.`;
+        const medals = ["🥇", "🥈", "🥉"];
+        $("final-standings").innerHTML = sorted.map((p, i) => `
+          <div class="standing-row ${i === 0 ? "champ" : ""}">
+            <span>${medals[i] || `#${i + 1}`} ${escapeHtml(p.name)}</span>
+            <span>${(p.score || 0).toLocaleString()} pts</span>
+          </div>
+        `).join("");
+        $("btn-play-again").classList.toggle("hidden", !isHost);
+      }
+    }
+
+    ensureAuth().catch(() => {});
+  </script>
+
+  <script src="games-menu.js?v=8"></script>
+</body>
+</html>
