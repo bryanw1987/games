@@ -1826,6 +1826,16 @@
 
         $("btn-instant-rematch").classList.toggle("hidden", !isHost);
         $("btn-play-again").classList.toggle("hidden", !isHost);
+        const myRow = sorted.find((p) => p.uid === currentUser?.uid);
+        const saveKey = `spinword_${currentGameCode}_${currentGame.matchNumber || currentGame.matchNum || currentGame.tournamentNum || 0}`;
+        if (window._aaSavedKey !== saveKey) {
+          window._aaSavedKey = saveKey;
+          window.ARCADE_AUTH?.recordGameResult({
+            gameId: "spinword",
+            won: champ?.uid === currentUser?.uid,
+            score: myRow?.totalBank || 0
+          });
+        }
         startConfetti();
       }
     }
@@ -1885,5 +1895,6 @@
   </script>
 
   <script src="games-menu.js"></script>
+  <script type="module" src="arcade-auth.js?v=1"></script>
 </body>
 </html>
