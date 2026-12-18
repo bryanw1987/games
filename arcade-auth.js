@@ -1,15 +1,6 @@
 // arcade-auth.js
 // Drop-in Firebase Auth (Google, Apple, Email/Password + seamless Guest/Anonymous)
-// and lightweight Firestore stats & leaderboard tracker for Bryan's Family Games.
-//
-// Usage on any game page:
-//   <script type="module" src="arcade-auth.js?v=1"></script>
-//   When a game finishes:
-//     window.ARCADE_AUTH?.recordGameResult({
-//       gameId: "bluffline",      // e.g. "triviapulse", "sketchbluff", "quipclash", "bluffline", "crimegrid", "critterdoku"
-//       won: true,
-//       score: 3500
-//     });
+// with editable display name once signed in, plus Firestore stats & leaderboard tracker.
 
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import {
@@ -61,6 +52,7 @@ function isSignedInMember(user = currentUser) {
 
 function getDisplayName(user = currentUser) {
   if (!user || user.isAnonymous) return "Guest";
+  if (currentStats?.displayName) return currentStats.displayName;
   return user.displayName || (user.email ? user.email.split("@")[0] : "Player");
 }
 
@@ -85,12 +77,16 @@ async function loadUserStats(user) {
   }
   const ref = doc(db, "arcade_users", user.uid);
   const snap = await getDoc(ref);
+  const fallbackName = user.displayName || (user.email ? user.email.split("@")[0] : "Player");
   if (snap.exists()) {
     currentStats = snap.data();
+    if (!currentStats.displayName && fallbackName) {
+      currentStats.displayName = fallbackName;
+    }
   } else {
     currentStats = {
       uid: user.uid,
-      displayName: getDisplayName(user),
+      displayName: fallbackName,
       provider: getProviderLabel(user),
       gamesPlayed: 0,
       wins: 0,
@@ -104,9 +100,29 @@ async function loadUserStats(user) {
   return currentStats;
 }
 
+async function saveDisplayName(newName) {
+  const user = auth.currentUser;
+  if (!isSignedInMember(user)) return { ok: false, reason: "guest" };
+  const cleaned = String(newName || "").trim().replace(/[<>]/g, "").slice(0, 20);
+  if (!cleaned) return { ok: false, reason: "empty" };
+
+  try { await updateProfile(user, { displayName: cleaned }); } catch {}
+
+  const ref = doc(db, "arcade_users", user.uid);
+  await setDoc(ref, {
+    uid: user.uid,
+    displayName: cleaned,
+    provider: getProviderLabel(user),
+    updatedAt: serverTimestamp()
+  }, { merge: true });
+
+  await loadUserStats(user);
+  renderUI();
+  return { ok: true, displayName: cleaned };
+}
+
 async function recordGameResult({ gameId = "general", won = false, score = 0 } = {}) {
   const user = auth.currentUser;
-  // Guests can play normally—only signed-in accounts persist lifetime stats & leaderboards
   if (!isSignedInMember(user)) return { saved: false, reason: "guest" };
 
   const safeGame = String(gameId).toLowerCase().replace(/[^a-z0-9_]/g, "") || "general";
@@ -184,7 +200,7 @@ function injectStyles() {
     #aa-modal-bg.hidden { display: none !important; }
     .aa-card {
       width: 100%;
-      max-width: 400px;
+      max-width: 410px;
       max-height: 90vh;
       overflow-y: auto;
       background: #131c31;
@@ -220,6 +236,7 @@ function injectStyles() {
     .aa-btn-google { background: #ffffff; color: #0f172a; }
     .aa-btn-apple { background: #000000; color: #ffffff; border-color: rgba(255,255,255,0.28); }
     .aa-btn-primary { background: linear-gradient(135deg, #6366f1, #8b5cf6); border: none; }
+    .aa-btn-save { background: linear-gradient(135deg, #16a34a, #22c55e); border: none; color: #052e16; width: auto; margin-top: 0; padding: 10px 14px; }
     .aa-btn-danger { background: rgba(239,68,68,0.18); border-color: #ef4444; color: #fecaca; }
     .aa-input {
       width: 100%;
@@ -231,6 +248,8 @@ function injectStyles() {
       font-size: 0.92rem;
       margin-top: 8px;
     }
+    .aa-name-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+    .aa-name-row .aa-input { margin-top: 0; flex: 1; }
     .aa-stats-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -247,6 +266,7 @@ function injectStyles() {
     .aa-stat-val { font-size: 1.25rem; font-weight: 900; color: #facc15; }
     .aa-stat-lbl { font-size: 0.68rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; margin-top: 2px; }
     .aa-msg { font-size: 0.82rem; color: #fca5a5; margin-top: 8px; min-height: 16px; }
+    .aa-msg.ok { color: #86efac; }
     .aa-lb-row {
       display: flex; justify-content: space-between; align-items: center;
       padding: 7px 10px; border-radius: 10px; background: #1c2842;
@@ -300,13 +320,21 @@ async function openModal() {
 
   if (isSignedInMember()) {
     const s = currentStats || { gamesPlayed: 0, wins: 0, totalPoints: 0 };
+    const curName = getDisplayName();
     modalBg.innerHTML = `
       <div class="aa-card">
         <div class="aa-head">
-          <div class="aa-title">👤 ${getDisplayName()}</div>
+          <div class="aa-title">👤 ${curName.replace(/[<>]/g, "")}</div>
           <button type="button" class="aa-close" id="aa-close-btn">✕</button>
         </div>
         <div style="font-size:0.8rem; color:#94a3b8;">Signed in with ${getProviderLabel()}</div>
+
+        <div class="aa-name-row">
+          <input type="text" class="aa-input" id="aa-edit-name" value="${curName.replace(/"/g, "&quot;")}" maxlength="20" placeholder="Choose display name" />
+          <button type="button" class="aa-btn aa-btn-save" id="aa-save-name-btn">Save</button>
+        </div>
+        <div class="aa-msg" id="aa-name-msg"></div>
+
         <div class="aa-stats-grid">
           <div class="aa-stat"><div class="aa-stat-val">${s.gamesPlayed || 0}</div><div class="aa-stat-lbl">Played</div></div>
           <div class="aa-stat"><div class="aa-stat-val">${s.wins || 0}</div><div class="aa-stat-lbl">Wins</div></div>
@@ -320,6 +348,20 @@ async function openModal() {
       </div>
     `;
     modalBg.querySelector("#aa-close-btn").onclick = () => modalBg.classList.add("hidden");
+    modalBg.querySelector("#aa-save-name-btn").onclick = async () => {
+      const msgEl = modalBg.querySelector("#aa-name-msg");
+      const val = modalBg.querySelector("#aa-edit-name").value;
+      const res = await saveDisplayName(val);
+      if (res.ok) {
+        msgEl.className = "aa-msg ok";
+        msgEl.textContent = `Display name updated to "${res.displayName}"!`;
+        const titleEl = modalBg.querySelector(".aa-title");
+        if (titleEl) titleEl.textContent = `👤 ${res.displayName}`;
+      } else {
+        msgEl.className = "aa-msg";
+        msgEl.textContent = "Enter a valid display name.";
+      }
+    };
     modalBg.querySelector("#aa-signout-btn").onclick = async () => {
       await signOut(auth);
       await ensureGuestSession();
@@ -348,12 +390,12 @@ async function openModal() {
         <button type="button" class="aa-close" id="aa-close-btn">✕</button>
       </div>
       <p style="font-size:0.85rem; color:#94a3b8; line-height:1.4;">
-        Optional! Sign in to track wins, points, and climb the arcade leaderboard—or keep playing as a Guest.
+        Optional! Sign in to pick a display name, track wins &amp; points, and climb the leaderboard—or play as a Guest.
       </p>
       <button type="button" class="aa-btn aa-btn-google" id="aa-google-btn">Continue with Google</button>
       <button type="button" class="aa-btn aa-btn-apple" id="aa-apple-btn">Continue with Apple</button>
       <div class="aa-divider">or use email</div>
-      <input type="text" class="aa-input" id="aa-name" placeholder="Display name (for new accounts)" maxlength="18" />
+      <input type="text" class="aa-input" id="aa-name" placeholder="Display name (for new accounts)" maxlength="20" />
       <input type="email" class="aa-input" id="aa-email" placeholder="Email address" />
       <input type="password" class="aa-input" id="aa-pass" placeholder="Password (6+ characters)" />
       <div style="display:flex; gap:8px; margin-top:8px;">
@@ -405,6 +447,7 @@ async function openModal() {
       const cred = await createUserWithEmailAndPassword(auth, email, pass);
       if (name) await updateProfile(cred.user, { displayName: name });
       await loadUserStats(cred.user);
+      if (name) await saveDisplayName(name);
       modalBg.classList.add("hidden");
     } catch (err) { setMsg(err.message); }
   };
@@ -418,11 +461,11 @@ onAuthStateChanged(auth, async (user) => {
   renderUI();
 });
 
-// Expose simple helper for all arcade games
 window.ARCADE_AUTH = {
   auth,
   db,
   ensureGuestSession,
+  saveDisplayName,
   recordGameResult,
   fetchLeaderboard,
   openModal,
