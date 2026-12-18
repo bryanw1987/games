@@ -949,6 +949,16 @@
 
         $("win-headline").textContent = `🏆 ${champ?.name || "Winner"} Wins FlipMatch!`;
         $("win-sub").textContent = `Found ${scores[champ?.uid] || 0} of ${spec.pairs} matching pairs!`;
+        const saveKey = `flipmatch_${currentGameCode}_${currentGame.matchNum || 0}`;
+        if (window._aaSavedKey !== saveKey) {
+          window._aaSavedKey = saveKey;
+          const iWon = champ?.uid === currentUser?.uid;
+          window.ARCADE_AUTH?.recordGameResult({
+            gameId: "flipmatch",
+            won: iWon,
+            score: (scores[currentUser?.uid] || 0) * 150 + (iWon ? 250 : 0)
+          });
+        }
 
         const medals = ["🥇", "🥈", "🥉"];
         $("final-standings").innerHTML = sorted.map((p, i) => `
@@ -1016,5 +1026,6 @@
   </script>
 
   <script src="games-menu.js?v=7"></script>
+  <script type="module" src="arcade-auth.js?v=1"></script>
 </body>
 </html>
