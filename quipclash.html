@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -514,11 +514,19 @@
     }
 
     async function ensureAuth() {
-      if (auth.currentUser) { currentUser = auth.currentUser; return currentUser; }
-      const cred = await signInAnonymously(auth);
-      currentUser = cred.user;
-      return currentUser;
-    }
+if (window.ARCADE_AUTH?.ready) {
+try { await window.ARCADE_AUTH.ready; } catch {}
+}
+if (auth.currentUser) { currentUser = auth.currentUser; return currentUser; }
+try {
+const cred = await signInAnonymously(auth);
+currentUser = cred.user;
+return currentUser;
+} catch (err) {
+showError(`Firebase Auth error (${err.code || err.message}). Enable Anonymous Sign-In in Firebase Console.`);
+throw err;
+}
+}
     onAuthStateChanged(auth, (u) => { if (u) currentUser = u; });
 
     const urlCode = new URLSearchParams(window.location.search).get("code");

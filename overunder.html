@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -671,13 +671,19 @@
     }
 
     async function ensureAuth() {
-      try { await setPersistence(auth, browserLocalPersistence); } catch {}
-      if (auth.currentUser) { currentUser = auth.currentUser; return currentUser; }
-      try {
-        const cred = await signInAnonymously(auth);
-        currentUser = cred.user;
-        return currentUser;
-      } catch (err) {
+if (window.ARCADE_AUTH?.ready) {
+try { await window.ARCADE_AUTH.ready; } catch {}
+}
+if (auth.currentUser) { currentUser = auth.currentUser; return currentUser; }
+try {
+const cred = await signInAnonymously(auth);
+currentUser = cred.user;
+return currentUser;
+} catch (err) {
+showError(`Firebase Auth error (${err.code || err.message}). Enable Anonymous Sign-In in Firebase Console.`);
+throw err;
+}
+} catch (err) {
         showError(`Firebase Auth error (${err.code || err.message}). Ensure Anonymous Sign-In is enabled.`);
         throw err;
       }
