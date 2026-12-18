@@ -1474,6 +1474,16 @@
         clearInterval(timerInterval);
         showView("view-finished");
         $("finished-quiz-name").textContent = currentGame.quizTitle || "Trivia Results";
+        const myRow = playersList.find((p) => p.uid === currentUser?.uid);
+        const saveKey = `triviapulse_${currentGameCode}_${currentGame.matchNumber || currentGame.matchNum || currentGame.tournamentNum || 0}`;
+        if (window._aaSavedKey !== saveKey) {
+          window._aaSavedKey = saveKey;
+          window.ARCADE_AUTH?.recordGameResult({
+            gameId: "triviapulse",
+            won: playersList[0]?.uid === currentUser?.uid,
+            score: myRow?.score || 0
+          });
+        }
         $("finished-heading").textContent = isReadOnlyResults ? "🏆 Game Results" : "🏆 Final Podium";
 
         const top3 = playersList.slice(0, 3);
@@ -1601,5 +1611,6 @@
   </script>
 
   <script src="games-menu.js?v=7"></script>
+  <script type="module" src="arcade-auth.js?v=1"></script>
 </body>
 </html>
