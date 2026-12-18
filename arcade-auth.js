@@ -1,4 +1,4 @@
-// arcade-auth.js
+﻿// arcade-auth.js
 // Drop-in Firebase Auth (Google, Apple, Email/Password + seamless Guest/Anonymous)
 // with editable display name once signed in, plus Firestore stats & leaderboard tracker.
 
@@ -55,6 +55,7 @@ const authReady = (async () => {
   try {
     await setPersistence(auth, browserLocalPersistence);
   } catch {}
+  if (typeof auth.authStateReady === 'function') { try { await auth.authStateReady(); } catch {} }
   return auth;
 })();
 
