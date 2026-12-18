@@ -624,6 +624,6 @@ window.PARTY_GAMES = [
     }, 600);
   })();
 })();
-```[cite: 2, 6]
 
-Once you save that and hard-refresh `index.html`, confirm the Console no longer shows the `arcade` syntax error and the counter returns to all 25 games[cite: 2, 6, 10].
+
+
