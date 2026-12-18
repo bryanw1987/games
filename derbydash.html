@@ -1622,6 +1622,16 @@
 
         $("champ-headline").textContent = `${champ?.name || "Champion"} Wins the Derby Cup!`;
         $("champ-sub").textContent = `Finished on top with ${(champ?.score || 0).toLocaleString()} points across ${currentGame.totalRaces} races!`;
+        const myRow = sorted.find((p) => p.uid === currentUser?.uid);
+        const saveKey = `derbydash_${currentGameCode}_${currentGame.cupNumber || 0}`;
+        if (myRow && window._aaSavedKey !== saveKey) {
+          window._aaSavedKey = saveKey;
+          window.ARCADE_AUTH?.recordGameResult({
+            gameId: "derbydash",
+            won: champ?.uid === currentUser?.uid,
+            score: myRow.score || 0
+          });
+        }
 
         const medals = ["🥇", "🥈", "🥉"];
         $("final-standings").innerHTML = sorted.map((p, i) => `
@@ -1692,5 +1702,6 @@
   </script>
 
   <script src="games-menu.js"></script>
+  <script type="module" src="arcade-auth.js?v=1"></script>
 </body>
 </html>
