@@ -13,7 +13,9 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   updateProfile,
-  signOut
+  signOut,
+  setPersistence,
+  browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 import {
   getFirestore,
@@ -45,6 +47,14 @@ const db = getFirestore(app);
 
 let currentUser = null;
 let currentStats = null;
+let authStateSeq = 0;
+
+const authReady = (async () => {
+  try {
+    await setPersistence(auth, browserLocalPersistence);
+  } catch {}
+  return auth;
+})();
 
 function isSignedInMember(user = currentUser) {
   return Boolean(user && !user.isAnonymous);
@@ -65,26 +75,30 @@ function getProviderLabel(user = currentUser) {
 }
 
 async function ensureGuestSession() {
+  await authReady;
   if (auth.currentUser) return auth.currentUser;
   const cred = await signInAnonymously(auth);
   return cred.user;
 }
 
-async function loadUserStats(user) {
+async function loadUserStats(user, seq = authStateSeq) {
   if (!isSignedInMember(user)) {
     currentStats = null;
     return null;
   }
   const ref = doc(db, "arcade_users", user.uid);
   const snap = await getDoc(ref);
+  if (seq !== authStateSeq) return currentStats;
+
   const fallbackName = user.displayName || (user.email ? user.email.split("@")[0] : "Player");
+  let loaded;
   if (snap.exists()) {
-    currentStats = snap.data();
-    if (!currentStats.displayName && fallbackName) {
-      currentStats.displayName = fallbackName;
+    loaded = snap.data();
+    if (!loaded.displayName && fallbackName) {
+      loaded.displayName = fallbackName;
     }
   } else {
-    currentStats = {
+    loaded = {
       uid: user.uid,
       displayName: fallbackName,
       provider: getProviderLabel(user),
@@ -95,12 +109,15 @@ async function loadUserStats(user) {
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp()
     };
-    await setDoc(ref, currentStats, { merge: true });
+    await setDoc(ref, loaded, { merge: true });
+    if (seq !== authStateSeq) return currentStats;
   }
+  currentStats = loaded;
   return currentStats;
 }
 
 async function saveDisplayName(newName) {
+  await authReady;
   const user = auth.currentUser;
   if (!isSignedInMember(user)) return { ok: false, reason: "guest" };
   const cleaned = String(newName || "").trim().replace(/[<>]/g, "").slice(0, 20);
@@ -116,12 +133,13 @@ async function saveDisplayName(newName) {
     updatedAt: serverTimestamp()
   }, { merge: true });
 
-  await loadUserStats(user);
+  await loadUserStats(user, authStateSeq);
   renderUI();
   return { ok: true, displayName: cleaned };
 }
 
 async function recordGameResult({ gameId = "general", won = false, score = 0 } = {}) {
+  await authReady;
   const user = auth.currentUser;
   if (!isSignedInMember(user)) return { saved: false, reason: "guest" };
 
@@ -142,7 +160,7 @@ async function recordGameResult({ gameId = "general", won = false, score = 0 } =
     updatedAt: serverTimestamp()
   }, { merge: true });
 
-  await loadUserStats(user);
+  await loadUserStats(user, authStateSeq);
   renderUI();
   return { saved: true, stats: currentStats };
 }
@@ -363,6 +381,7 @@ async function openModal() {
       }
     };
     modalBg.querySelector("#aa-signout-btn").onclick = async () => {
+      await authReady;
       await signOut(auth);
       await ensureGuestSession();
       modalBg.classList.add("hidden");
@@ -413,6 +432,7 @@ async function openModal() {
 
   modalBg.querySelector("#aa-google-btn").onclick = async () => {
     try {
+      await authReady;
       await signInWithPopup(auth, new GoogleAuthProvider());
       modalBg.classList.add("hidden");
     } catch (err) { setMsg(err.message); }
@@ -420,6 +440,7 @@ async function openModal() {
 
   modalBg.querySelector("#aa-apple-btn").onclick = async () => {
     try {
+      await authReady;
       const provider = new OAuthProvider("apple.com");
       provider.addScope("email");
       provider.addScope("name");
@@ -433,6 +454,7 @@ async function openModal() {
     const pass = modalBg.querySelector("#aa-pass").value;
     if (!email || !pass) return setMsg("Enter email and password.");
     try {
+      await authReady;
       await signInWithEmailAndPassword(auth, email, pass);
       modalBg.classList.add("hidden");
     } catch (err) { setMsg(err.message); }
@@ -444,9 +466,10 @@ async function openModal() {
     const pass = modalBg.querySelector("#aa-pass").value;
     if (!email || pass.length < 6) return setMsg("Enter email and a 6+ character password.");
     try {
+      await authReady;
       const cred = await createUserWithEmailAndPassword(auth, email, pass);
       if (name) await updateProfile(cred.user, { displayName: name });
-      await loadUserStats(cred.user);
+      await loadUserStats(cred.user, authStateSeq);
       if (name) await saveDisplayName(name);
       modalBg.classList.add("hidden");
     } catch (err) { setMsg(err.message); }
@@ -454,16 +477,24 @@ async function openModal() {
 }
 
 onAuthStateChanged(auth, async (user) => {
+  const seq = ++authStateSeq;
   currentUser = user;
-  if (user) {
-    await loadUserStats(user);
+  if (!isSignedInMember(user)) {
+    currentStats = null;
+    renderUI();
+    return;
   }
   renderUI();
+  await loadUserStats(user, seq);
+  if (seq === authStateSeq) {
+    renderUI();
+  }
 });
 
 window.ARCADE_AUTH = {
   auth,
   db,
+  ready: authReady,
   ensureGuestSession,
   saveDisplayName,
   recordGameResult,
