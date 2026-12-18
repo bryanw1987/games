@@ -56,6 +56,14 @@ const authReady = (async () => {
   return auth;
 })();
 
+function escapeHtml(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 function isSignedInMember(user = currentUser) {
   return Boolean(user && !user.isAnonymous);
 }
@@ -77,8 +85,12 @@ function getProviderLabel(user = currentUser) {
 async function ensureGuestSession() {
   await authReady;
   if (auth.currentUser) return auth.currentUser;
-  const cred = await signInAnonymously(auth);
-  return cred.user;
+  try {
+    const cred = await signInAnonymously(auth);
+    return cred.user;
+  } catch {
+    return null;
+  }
 }
 
 async function loadUserStats(user, seq = authStateSeq) {
@@ -86,34 +98,49 @@ async function loadUserStats(user, seq = authStateSeq) {
     currentStats = null;
     return null;
   }
-  const ref = doc(db, "arcade_users", user.uid);
-  const snap = await getDoc(ref);
-  if (seq !== authStateSeq) return currentStats;
-
   const fallbackName = user.displayName || (user.email ? user.email.split("@")[0] : "Player");
-  let loaded;
-  if (snap.exists()) {
-    loaded = snap.data();
-    if (!loaded.displayName && fallbackName) {
-      loaded.displayName = fallbackName;
-    }
-  } else {
-    loaded = {
-      uid: user.uid,
-      displayName: fallbackName,
-      provider: getProviderLabel(user),
-      gamesPlayed: 0,
-      wins: 0,
-      totalPoints: 0,
-      perGame: {},
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp()
-    };
-    await setDoc(ref, loaded, { merge: true });
+  try {
+    const ref = doc(db, "arcade_users", user.uid);
+    const snap = await getDoc(ref);
     if (seq !== authStateSeq) return currentStats;
+
+    let loaded;
+    if (snap.exists()) {
+      loaded = snap.data();
+      if (!loaded.displayName && fallbackName) {
+        loaded.displayName = fallbackName;
+      }
+    } else {
+      loaded = {
+        uid: user.uid,
+        displayName: fallbackName,
+        provider: getProviderLabel(user),
+        gamesPlayed: 0,
+        wins: 0,
+        totalPoints: 0,
+        perGame: {},
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      };
+      await setDoc(ref, loaded, { merge: true });
+      if (seq !== authStateSeq) return currentStats;
+    }
+    currentStats = loaded;
+    return currentStats;
+  } catch {
+    if (!currentStats) {
+      currentStats = {
+        uid: user.uid,
+        displayName: fallbackName,
+        provider: getProviderLabel(user),
+        gamesPlayed: 0,
+        wins: 0,
+        totalPoints: 0,
+        perGame: {}
+      };
+    }
+    return currentStats;
   }
-  currentStats = loaded;
-  return currentStats;
 }
 
 async function saveDisplayName(newName) {
@@ -125,13 +152,17 @@ async function saveDisplayName(newName) {
 
   try { await updateProfile(user, { displayName: cleaned }); } catch {}
 
-  const ref = doc(db, "arcade_users", user.uid);
-  await setDoc(ref, {
-    uid: user.uid,
-    displayName: cleaned,
-    provider: getProviderLabel(user),
-    updatedAt: serverTimestamp()
-  }, { merge: true });
+  try {
+    const ref = doc(db, "arcade_users", user.uid);
+    await setDoc(ref, {
+      uid: user.uid,
+      displayName: cleaned,
+      provider: getProviderLabel(user),
+      updatedAt: serverTimestamp()
+    }, { merge: true });
+  } catch {
+    return { ok: false, reason: "permission" };
+  }
 
   await loadUserStats(user, authStateSeq);
   renderUI();
@@ -147,18 +178,22 @@ async function recordGameResult({ gameId = "general", won = false, score = 0 } =
   const pts = Math.max(0, Math.floor(Number(score) || 0));
   const ref = doc(db, "arcade_users", user.uid);
 
-  await setDoc(ref, {
-    uid: user.uid,
-    displayName: getDisplayName(user),
-    provider: getProviderLabel(user),
-    gamesPlayed: increment(1),
-    wins: increment(won ? 1 : 0),
-    totalPoints: increment(pts),
-    [`perGame.${safeGame}.played`]: increment(1),
-    [`perGame.${safeGame}.wins`]: increment(won ? 1 : 0),
-    [`perGame.${safeGame}.points`]: increment(pts),
-    updatedAt: serverTimestamp()
-  }, { merge: true });
+  try {
+    await setDoc(ref, {
+      uid: user.uid,
+      displayName: getDisplayName(user),
+      provider: getProviderLabel(user),
+      gamesPlayed: increment(1),
+      wins: increment(won ? 1 : 0),
+      totalPoints: increment(pts),
+      [`perGame.${safeGame}.played`]: increment(1),
+      [`perGame.${safeGame}.wins`]: increment(won ? 1 : 0),
+      [`perGame.${safeGame}.points`]: increment(pts),
+      updatedAt: serverTimestamp()
+    }, { merge: true });
+  } catch {
+    return { saved: false, reason: "permission" };
+  }
 
   await loadUserStats(user, authStateSeq);
   renderUI();
@@ -166,13 +201,17 @@ async function recordGameResult({ gameId = "general", won = false, score = 0 } =
 }
 
 async function fetchLeaderboard(topN = 10) {
-  const q = query(
-    collection(db, "arcade_users"),
-    orderBy("wins", "desc"),
-    limit(topN)
-  );
-  const snap = await getDocs(q);
-  return snap.docs.map((d) => d.data());
+  try {
+    const q = query(
+      collection(db, "arcade_users"),
+      orderBy("wins", "desc"),
+      limit(topN)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => d.data());
+  } catch {
+    return [];
+  }
 }
 
 // ==================== UI INJECTION ====================
@@ -342,13 +381,13 @@ async function openModal() {
     modalBg.innerHTML = `
       <div class="aa-card">
         <div class="aa-head">
-          <div class="aa-title">👤 ${curName.replace(/[<>]/g, "")}</div>
+          <div class="aa-title">👤 ${escapeHtml(curName)}</div>
           <button type="button" class="aa-close" id="aa-close-btn">✕</button>
         </div>
-        <div style="font-size:0.8rem; color:#94a3b8;">Signed in with ${getProviderLabel()}</div>
+        <div style="font-size:0.8rem; color:#94a3b8;">Signed in with ${escapeHtml(getProviderLabel())}</div>
 
         <div class="aa-name-row">
-          <input type="text" class="aa-input" id="aa-edit-name" value="${curName.replace(/"/g, "&quot;")}" maxlength="20" placeholder="Choose display name" />
+          <input type="text" class="aa-input" id="aa-edit-name" value="${escapeHtml(curName)}" maxlength="20" placeholder="Choose display name" />
           <button type="button" class="aa-btn aa-btn-save" id="aa-save-name-btn">Save</button>
         </div>
         <div class="aa-msg" id="aa-name-msg"></div>
@@ -362,7 +401,7 @@ async function openModal() {
           <div style="font-size:0.82rem; font-weight:800; margin-top:6px;">🏆 Top Winners</div>
           <div style="font-size:0.8rem; color:#94a3b8; margin-top:4px;">Loading leaderboard...</div>
         </div>
-        <button type="button" class="aa-btn aa-btn-danger" id="aa-signout-btn" style="margin-top:14px;">Sign Out (Back to Guest)</button>
+        <button type="button" class="aa-btn aa-btn-danger" id="aa-signout-btn" style="margin-top:14px;">Sign Out</button>
       </div>
     `;
     modalBg.querySelector("#aa-close-btn").onclick = () => modalBg.classList.add("hidden");
@@ -377,28 +416,30 @@ async function openModal() {
         if (titleEl) titleEl.textContent = `👤 ${res.displayName}`;
       } else {
         msgEl.className = "aa-msg";
-        msgEl.textContent = "Enter a valid display name.";
+        msgEl.textContent = res.reason === "permission"
+          ? "Could not save name due to Firestore permissions."
+          : "Enter a valid display name.";
       }
     };
     modalBg.querySelector("#aa-signout-btn").onclick = async () => {
       await authReady;
-      await signOut(auth);
-      await ensureGuestSession();
+      try { await signOut(auth); } catch {}
+      currentUser = null;
+      currentStats = null;
+      renderUI();
       modalBg.classList.add("hidden");
     };
-    try {
-      const lb = await fetchLeaderboard(5);
-      const wrap = modalBg.querySelector("#aa-lb-wrap");
-      if (wrap) {
-        wrap.innerHTML = `<div style="font-size:0.82rem; font-weight:800; margin-top:6px;">🏆 Top Winners</div>` +
-          (lb.length ? lb.map((u, i) => `
-            <div class="aa-lb-row">
-              <span>${i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `#${i + 1}`} ${String(u.displayName || "Player").replace(/[<>]/g, "")}</span>
-              <span>${u.wins || 0}W • ${(u.totalPoints || 0).toLocaleString()} pts</span>
-            </div>
-          `).join("") : `<div style="font-size:0.8rem; color:#94a3b8; margin-top:4px;">No games recorded yet.</div>`);
-      }
-    } catch {}
+    const lb = await fetchLeaderboard(5);
+    const wrap = modalBg.querySelector("#aa-lb-wrap");
+    if (wrap) {
+      wrap.innerHTML = `<div style="font-size:0.82rem; font-weight:800; margin-top:6px;">🏆 Top Winners</div>` +
+        (lb.length ? lb.map((u, i) => `
+          <div class="aa-lb-row">
+            <span>${i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `#${i + 1}`} ${escapeHtml(u.displayName || "Player")}</span>
+            <span>${u.wins || 0}W • ${(u.totalPoints || 0).toLocaleString()} pts</span>
+          </div>
+        `).join("") : `<div style="font-size:0.8rem; color:#94a3b8; margin-top:4px;">Leaderboard unavailable or no games recorded yet.</div>`);
+    }
     return;
   }
 
@@ -435,7 +476,7 @@ async function openModal() {
       await authReady;
       await signInWithPopup(auth, new GoogleAuthProvider());
       modalBg.classList.add("hidden");
-    } catch (err) { setMsg(err.message); }
+    } catch (err) { setMsg(escapeHtml(err.message)); }
   };
 
   modalBg.querySelector("#aa-apple-btn").onclick = async () => {
@@ -446,7 +487,7 @@ async function openModal() {
       provider.addScope("name");
       await signInWithPopup(auth, provider);
       modalBg.classList.add("hidden");
-    } catch (err) { setMsg(err.message); }
+    } catch (err) { setMsg(escapeHtml(err.message)); }
   };
 
   modalBg.querySelector("#aa-email-signin").onclick = async () => {
@@ -457,7 +498,7 @@ async function openModal() {
       await authReady;
       await signInWithEmailAndPassword(auth, email, pass);
       modalBg.classList.add("hidden");
-    } catch (err) { setMsg(err.message); }
+    } catch (err) { setMsg(escapeHtml(err.message)); }
   };
 
   modalBg.querySelector("#aa-email-signup").onclick = async () => {
@@ -472,12 +513,14 @@ async function openModal() {
       await loadUserStats(cred.user, authStateSeq);
       if (name) await saveDisplayName(name);
       modalBg.classList.add("hidden");
-    } catch (err) { setMsg(err.message); }
+    } catch (err) { setMsg(escapeHtml(err.message)); }
   };
 }
 
 onAuthStateChanged(auth, async (user) => {
   const seq = ++authStateSeq;
+  await authReady;
+  if (seq !== authStateSeq) return;
   currentUser = user;
   if (!isSignedInMember(user)) {
     currentStats = null;
