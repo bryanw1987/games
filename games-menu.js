@@ -36,6 +36,15 @@ window.PARTY_GAMES = [
     desc: "Cat-free color-zone logic puzzles with no-touching rules, 6 critter packs, and multiplayer races."
   },
   {
+    name: "BluffLine",
+    file: "bluffline.html",
+    icon: "🤥",
+    players: "2+ Players",
+    desc: "Fibbage-style bluffing game: write believable lies for weird facts and spot the truth.",
+    badge: "Party",
+    accent: "#f59e0b"
+  },
+  {
     name: "PsychOut",
     file: "psychout.html",
     icon: "😜",
