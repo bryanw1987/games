@@ -906,6 +906,15 @@
         $("case-verdict").textContent = `🏆 CASE SOLVED! All 6 exact & ${killerObj.name} was alone with the Victim!`;
         showToast("🏆 Case solved!");
         await syncMp(true);
+        const saveKey = `crimegrid_${mpCode || "solo"}_${seed}`;
+        if (window._aaSavedKey !== saveKey) {
+          window._aaSavedKey = saveKey;
+          window.ARCADE_AUTH?.recordGameResult({
+            gameId: "crimegrid",
+            won: true,
+            score: 500
+          });
+        }
       } else {
         $("case-verdict").textContent = `Exact spots: ${exact}/6 • Killer match: ${killerOk ? "YES" : "NO"} (Hint: check who shares the Victim's room).`;
       }
@@ -1002,5 +1011,6 @@
   </script>
 
   <script src="games-menu.js?v=8"></script>
+  <script type="module" src="arcade-auth.js?v=1"></script>
 </body>
 </html>
