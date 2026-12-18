@@ -1286,7 +1286,8 @@
         `).join("");
 
         $("btn-play-again").classList.toggle("hidden", !isHost);
-        if (const myRow = sorted.find((p) => p.uid === currentUser?.uid); myRow) {
+        const myRow = sorted.find((p) => p.uid === currentUser?.uid);
+        if (myRow) {
           const saveKey = `psychout_${currentGameCode || currentTableId}_${currentGame?.roundNum || currentGame?.roundNumber || currentGame?.handNum || 0}`;
         if (window._aaSavedKey !== saveKey) {
           window._aaSavedKey = saveKey;
