@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -1528,8 +1528,7 @@
         `⚡ TriviaPulse Results — ${currentGame?.quizTitle || "Trivia"}`,
         ...playersList.map((p, i) => `${medals[i] || `#${i + 1}`} ${p.name}: ${(p.score || 0).toLocaleString()} pts`)
       ];
-      const text = lines.join("
-");
+      const text = lines.join("\n");
       if (navigator.share) {
         try { await navigator.share({ title: "TriviaPulse Results", text }); return; } catch {}
       }
@@ -1541,8 +1540,7 @@
       const totalQ = (currentGame?.questions || []).length;
       const rows = [["Rank", "Screen Name", "Score", "Correct", "Total Questions"]];
       playersList.forEach((p, i) => rows.push([i + 1, `"${(p.name || "").replace(/"/g, '""')}"`, p.score || 0, p.correctCount || 0, totalQ]));
-      const csv = rows.map((r) => r.join(",")).join("
-");
+      const csv = rows.map((r) => r.join(",")).join("\n");
       const blob = new Blob([csv], { type: "text/csv" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
