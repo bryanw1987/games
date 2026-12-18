@@ -37,7 +37,6 @@
     .hidden { display: none !important; }
     .container { width: 100%; max-width: 780px; margin: 0 auto; }
 
-    /* Topbar */
     .topbar {
       display: flex;
       justify-content: space-between;
@@ -82,7 +81,6 @@
       gap: 8px;
     }
 
-    /* Cards & Controls */
     .card {
       background: rgba(19, 28, 49, 0.9);
       border: 1px solid var(--border);
@@ -117,7 +115,6 @@
     .btn-primary { background: linear-gradient(135deg, var(--primary), #8b5cf6); }
     .btn-teal { background: linear-gradient(135deg, var(--teal), #0284c7); }
     .btn-green { background: linear-gradient(135deg, #16a34a, var(--green)); }
-    .btn-red { background: linear-gradient(135deg, #dc2626, var(--red)); }
     .btn-ghost { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
     .btn-sm { padding: 8px 13px; font-size: 0.86rem; border-radius: 10px; }
     .btn-block { width: 100%; }
@@ -151,7 +148,6 @@
     .mt-16 { margin-top: 16px; }
     .mt-20 { margin-top: 20px; }
 
-    /* Error & Toast */
     #error-banner {
       background: rgba(239, 68, 68, 0.18);
       border: 1px solid var(--red);
@@ -182,7 +178,6 @@
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
     }
 
-    /* Lobby */
     .join-code-big {
       font-size: 2.6rem;
       font-weight: 900;
@@ -215,16 +210,13 @@
       gap: 6px;
     }
     .chip.host { border-color: var(--accent); color: #fde68a; }
-    .chip.done { border-color: var(--green); color: #86efac; }
 
-    /* Timer */
     .timer-wrap { margin-bottom: 14px; }
     .timer-meta { display: flex; justify-content: space-between; font-size: 0.9rem; font-weight: 700; margin-bottom: 6px; }
     .timer-track { width: 100%; height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
     .timer-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--teal), var(--accent)); transition: width 0.2s linear; }
     .timer-fill.danger { background: linear-gradient(90deg, #f97316, var(--red)); }
 
-    /* Fact Hero */
     .fact-hero {
       text-align: center;
       padding: 24px 18px;
@@ -245,13 +237,8 @@
       border-radius: 999px;
       margin-bottom: 10px;
     }
-    .fact-text {
-      font-size: 1.5rem;
-      font-weight: 900;
-      line-height: 1.3;
-    }
+    .fact-text { font-size: 1.5rem; font-weight: 900; line-height: 1.3; }
 
-    /* Slider & Big Percent */
     .big-pct-readout {
       font-size: 4rem;
       font-weight: 900;
@@ -283,13 +270,7 @@
       box-shadow: 0 4px 12px rgba(0,0,0,0.4);
     }
 
-    /* Higher / Lower Bet Buttons */
-    .bet-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 14px;
-      margin-top: 14px;
-    }
+    .bet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
     .bet-btn {
       padding: 26px 14px;
       border-radius: 18px;
@@ -310,11 +291,7 @@
     .bet-lower { background: linear-gradient(135deg, #dc2626, #ef4444); }
     .bet-btn.selected { border-color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,0.35); opacity: 1 !important; }
 
-    /* Visual Scale Bar on Reveal */
-    .scale-wrap {
-      margin: 22px 0 18px;
-      padding: 0 10px;
-    }
+    .scale-wrap { margin: 22px 0 18px; padding: 0 10px; }
     .scale-bar {
       position: relative;
       height: 16px;
@@ -357,8 +334,8 @@
     }
     .reveal-big-num { font-size: 3.2rem; font-weight: 900; color: #fff; line-height: 1.1; }
 
-    .bet-result-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
-    .bet-result-row {
+    .bet-result-list, .standings-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .bet-result-row, .standing-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -370,19 +347,6 @@
       font-size: 0.94rem;
     }
     .bet-result-row.won { border-color: var(--green); background: rgba(34, 197, 94, 0.12); }
-
-    /* Standings */
-    .standings-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
-    .standing-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: var(--surface-2);
-      padding: 12px 16px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      font-weight: 700;
-    }
     .standing-row.champ { border-color: var(--accent); background: rgba(245, 158, 11, 0.16); }
   </style>
 </head>
@@ -406,7 +370,6 @@
       <button id="btn-close-error" class="btn btn-ghost btn-sm">Dismiss</button>
     </div>
 
-    <!-- ==================== VIEW: HOME ==================== -->
     <section id="view-home">
       <div class="card" style="text-align:center; padding: 30px 24px;">
         <div style="font-size: 3rem; margin-bottom: 6px;">📊⬆️⬇️</div>
@@ -443,7 +406,6 @@
       </div>
     </section>
 
-    <!-- ==================== VIEW: LOBBY ==================== -->
     <section id="view-lobby" class="hidden">
       <div class="card" style="text-align:center;">
         <p class="sub" style="text-transform:uppercase; font-weight:800; letter-spacing:0.08em;">Join Code</p>
@@ -478,11 +440,10 @@
 
       <div id="guest-lobby-wait" class="card hidden" style="text-align:center;">
         <h3>Waiting for the host to start...</h3>
-        <p class="sub">110 percentage facts loaded and ready!</p>
+        <p class="sub" id="lobby-fact-count">Percentage facts loaded and ready!</p>
       </div>
     </section>
 
-    <!-- ==================== VIEW: GUESSING ==================== -->
     <section id="view-guessing" class="hidden">
       <div class="card">
         <div class="row" style="justify-content:space-between; margin-bottom:10px;">
@@ -503,7 +464,6 @@
           <div class="fact-text" id="guess-fact-text">Loading fact...</div>
         </div>
 
-        <!-- Active Guesser Controls -->
         <div id="my-guess-controls" class="hidden">
           <div id="slider-readout" class="big-pct-readout">50%</div>
           <input id="pct-slider" type="range" min="0" max="100" step="1" value="50" />
@@ -513,7 +473,6 @@
           <button id="btn-lock-guess" class="btn btn-green btn-block mt-16">🔒 Lock In My Guess</button>
         </div>
 
-        <!-- Waiting for Guesser -->
         <div id="wait-guess-panel" class="hidden" style="text-align:center; padding:18px 8px;">
           <div style="font-size:2.4rem; margin-bottom:6px;">🤔</div>
           <h3 id="wait-guess-msg">Waiting for Guesser to pick a %...</h3>
@@ -522,7 +481,6 @@
       </div>
     </section>
 
-    <!-- ==================== VIEW: BETTING ==================== -->
     <section id="view-betting" class="hidden">
       <div class="card">
         <div class="row" style="justify-content:space-between; margin-bottom:10px;">
@@ -567,7 +525,6 @@
       </div>
     </section>
 
-    <!-- ==================== VIEW: REVEAL ==================== -->
     <section id="view-reveal" class="hidden">
       <div class="card">
         <div class="row" style="justify-content:space-between; margin-bottom:10px;">
@@ -581,7 +538,6 @@
           <div id="reveal-fact-text" class="sub" style="color:#e2e8f0; font-weight:700; margin-top:4px;"></div>
         </div>
 
-        <!-- Visual 0-100% Scale -->
         <div class="scale-wrap">
           <div class="scale-bar">
             <div id="pin-guess" class="scale-pin pin-guess" style="left:50%;">
@@ -596,7 +552,6 @@
         <div id="reveal-guesser-summary" style="text-align:center; font-size:1.1rem; font-weight:900; margin-bottom:10px;"></div>
         <div id="reveal-bets-list" class="bet-result-list"></div>
 
-        <!-- Auto-advance Countdown Bar -->
         <div class="timer-wrap mt-20">
           <div class="timer-meta">
             <span id="reveal-timer-label">Next round in...</span>
@@ -612,7 +567,6 @@
       </div>
     </section>
 
-    <!-- ==================== VIEW: FINISHED ==================== -->
     <section id="view-finished" class="hidden">
       <div class="card" style="text-align:center;">
         <div style="font-size:4rem;">🏆</div>
@@ -631,7 +585,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged, browserLocalPersistence, setPersistence } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
       getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot,
       collection, query, where, serverTimestamp
@@ -655,134 +609,10 @@
     const BET_MS = 20000;
     const REVEAL_AUTO_MS = 15000;
 
-    // 110 Surprising Real-World Percentage Facts [Category, Prompt, Actual %]
-    const PERCENT_FACTS = [
-      // Everyday Habits & Quirks
-      ["Habits", "What % of U.S. adults admit to using their phone on the toilet?", 75],
-      ["Habits", "What % of people say they sing in the shower?", 64],
-      ["Habits", "What % of people hang their toilet paper 'over' instead of 'under'?", 70],
-      ["Habits", "What % of adults admit they still sleep with a stuffed animal?", 34],
-      ["Habits", "What % of people say they talk to themselves out loud?", 77],
-      ["Habits", "What % of people hit the snooze button at least once every morning?", 57],
-      ["Habits", "What % of people admit to peeing in the shower?", 61],
-      ["Habits", "What % of adults say they make their bed every single morning?", 59],
-      ["Habits", "What % of people admit to pretending to be on their phone to avoid talking to someone?", 67],
-      ["Habits", "What % of people say they leave their shopping cart in the parking lot instead of the corral?", 18],
-      ["Habits", "What % of adults admit to eating food off the floor using the '5-second rule'?", 78],
-      ["Habits", "What % of people say they prefer showering in the morning over at night?", 54],
-      ["Habits", "What % of people admit to re-gifting a present they received?", 45],
-      ["Habits", "What % of adults say they have lied about their age at least once?", 29],
-      ["Habits", "What % of people say they read the terms and conditions before clicking 'Agree'?", 9],
-      ["Habits", "What % of people admit to secretly checking their partner's phone?", 34],
-      ["Habits", "What % of adults say they still remember their childhood home phone number?", 81],
-      ["Habits", "What % of people say they have laughed at a joke they didn't actually understand?", 91],
-      ["Habits", "What % of people admit to waving back at someone who wasn't actually waving at them?", 86],
-      ["Habits", "What % of adults say they floss their teeth every single day?", 32],
-
-      // Food & Drink
-      ["Food", "What % of Americans drink coffee every single day?", 66],
-      ["Food", "What % of Americans say pineapple belongs on pizza?", 42],
-      ["Food", "What % of people say they eat the pizza crust instead of leaving it?", 82],
-      ["Food", "What % of Americans say they like cilantro (while others think it tastes like soap)?", 76],
-      ["Food", "What % of U.S. adults say they eat fast food at least once a week?", 65],
-      ["Food", "What % of people say they prefer crunchy peanut butter over creamy?", 36],
-      ["Food", "What % of people eat their Oreos by twisting them apart first?", 50],
-      ["Food", "What % of Americans say chocolate is their favorite ice cream flavor over vanilla?", 39],
-      ["Food", "What % of people say they dip their french fries in a milkshake or Frosty?", 47],
-      ["Food", "What % of people say they prefer boneless wings over bone-in wings?", 46],
-      ["Food", "What % of people say they eat breakfast every single day?", 58],
-      ["Food", "What % of Americans say they cook dinner at home at least 5 nights a week?", 51],
-      ["Food", "What % of people say they put ketchup on their scrambled eggs?", 24],
-      ["Food", "What % of people say they have eaten an entire pint of ice cream in one sitting?", 62],
-      ["Food", "What % of Americans say they prefer Pepsi over Coca-Cola in blind taste tests?", 51],
-      ["Food", "What % of people say a hot dog is NOT a sandwich?", 61],
-      ["Food", "What % of people say they keep their ketchup in the fridge instead of the pantry?", 79],
-      ["Food", "What % of people say they prefer spicy food over mild food?", 53],
-      ["Food", "What % of Americans say they have tried sushi at least once?", 64],
-      ["Food", "What % of people say they eat cold leftover pizza straight from the fridge?", 68],
-
-      // Sleep & Dreams
-      ["Sleep", "What % of adults sleep primarily on their side?", 60],
-      ["Sleep", "What % of people say they dream in full color (instead of black and white)?", 88],
-      ["Sleep", "What % of adults say they sleep with a fan on year-round?", 44],
-      ["Sleep", "What % of people say they have experienced sleepwalking at least once in their life?", 29],
-      ["Sleep", "What % of adults say they regularly get at least 7 hours of sleep a night?", 65],
-      ["Sleep", "What % of people say they have had a lucid dream (knowing they were dreaming)?", 55],
-      ["Sleep", "What % of people say they sleep with their bedroom door closed?", 63],
-      ["Sleep", "What % of adults admit to snoring at least occasionally?", 45],
-      ["Sleep", "What % of people say they check their phone within 10 minutes of waking up?", 80],
-      ["Sleep", "What % of people say they sleep with socks ON?", 31],
-
-      // Tech & Internet
-      ["Tech", "What % of the world's population currently uses the internet?", 67],
-      ["Tech", "What % of U.S. adults own a smartphone?", 90],
-      ["Tech", "What % of people use the same password across multiple websites?", 62],
-      ["Tech", "What % of global web traffic comes from mobile phones (vs. desktop)?", 59],
-      ["Tech", "What % of people say they watch TV with subtitles or closed captions turned on?", 50],
-      ["Tech", "What % of people admit to Googling their own name?", 68],
-      ["Tech", "What % of U.S. households have at least one streaming video subscription?", 83],
-      ["Tech", "What % of people say they keep their phone on silent or vibrate all the time?", 56],
-      ["Tech", "What % of Americans say they have sent a text to the wrong person?", 74],
-      ["Tech", "What % of people say they have over 100 unread emails in their inbox right now?", 48],
-
-      // Driving & Travel
-      ["Travel", "What % of U.S. drivers believe they are 'above average' behind the wheel?", 73],
-      ["Travel", "What % of Americans own a valid U.S. passport?", 48],
-      ["Travel", "What % of people say they prefer the window seat over the aisle seat on a plane?", 55],
-      ["Travel", "What % of U.S. drivers admit to singing loudly in the car when alone?", 79],
-      ["Travel", "What % of Americans have never left the United States?", 27],
-      ["Travel", "What % of drivers admit to letting their gas tank hit 'Empty' before filling up?", 41],
-      ["Travel", "What % of people say they arrive at the airport at least 2 hours before a flight?", 64],
-      ["Travel", "What % of people say they clap when an airplane lands?", 16],
-      ["Travel", "What % of U.S. drivers know how to drive a manual (stick shift) transmission?", 18],
-      ["Travel", "What % of travelers admit to taking the mini shampoos or soaps from hotel rooms?", 63],
-
-      // Pets & Animals
-      ["Pets", "What % of U.S. households own at least one pet?", 66],
-      ["Pets", "What % of pet owners say they buy holiday or birthday gifts for their pet?", 72],
-      ["Pets", "What % of dog owners let their dog sleep in their bed?", 56],
-      ["Pets", "What % of pet owners admit they talk to their pet in a 'baby voice'?", 79],
-      ["Pets", "What % of people say they are 'dog people' (rather than cat people)?", 62],
-      ["Pets", "What % of pet owners have more photos of their pet on their phone than their partner?", 52],
-      ["Pets", "What % of all animal species on Earth are insects?", 80],
-      ["Pets", "What % of cats are lactose intolerant as adults?", 85],
-
-      // Human Body & Science
-      ["Science", "What % of the human population is left-handed?", 10],
-      ["Science", "What % of the world's population has brown eyes?", 79],
-      ["Science", "What % of the world's population has natural red hair?", 2],
-      ["Science", "What % of the Earth's surface is covered by water?", 71],
-      ["Science", "What % of the Earth's water is fresh (non-salt) water?", 3],
-      ["Science", "What % of the Earth's oceans have been explored and mapped in detail by humans?", 26],
-      ["Science", "What % of the adult human body is made of water?", 60],
-      ["Science", "What % of human DNA is shared with a banana?", 60],
-      ["Science", "What % of human DNA is shared with a chimpanzee?", 98],
-      ["Science", "What % of the air we breathe is Nitrogen?", 78],
-      ["Science", "What % of the air we breathe is Oxygen?", 21],
-      ["Science", "What % of people can roll their tongue into a U-shape?", 70],
-      ["Science", "What % of people sneeze when they look directly at bright sunlight?", 25],
-      ["Science", "What % of the world's population lives in the Northern Hemisphere?", 90],
-
-      // Money, Work & Pop Culture
-      ["Life", "What % of Americans say they play the lottery at least once a year?", 50],
-      ["Life", "What % of U.S. adults say they believe aliens or UFOs exist?", 65],
-      ["Life", "What % of Americans say they believe ghosts are real?", 41],
-      ["Life", "What % of people say they are afraid of public speaking?", 73],
-      ["Life", "What % of people say they have called in 'sick' to work when they weren't actually sick?", 62],
-      ["Life", "What % of New Year's resolutions are abandoned by the end of January?", 43],
-      ["Life", "What % of Americans say they prefer summer over winter?", 64],
-      ["Life", "What % of people say they still prefer physical paper books over e-books?", 65],
-      ["Life", "What % of adults say they have broken at least one bone in their lifetime?", 52],
-      ["Life", "What % of people say they can whistle a tune?", 74],
-      ["Life", "What % of people say they tip at least 20% at a sit-down restaurant?", 57],
-      ["Life", "What % of U.S. adults say they know how to swim?", 83],
-      ["Life", "What % of people say they have cried during a movie?", 84],
-      ["Life", "What % of Americans say they decorate for Christmas before Thanksgiving?", 24],
-      ["Life", "What % of people say they have returned an online purchase in the past year?", 68],
-      ["Life", "What % of U.S. adults say they believe in luck or superstitions?", 38],
-      ["Life", "What % of people say they are more of a 'night owl' than an 'early bird'?", 47],
-      ["Life", "What % of people say they have regrown or kept a houseplant alive for over a year?", 58]
-    ].map(([cat, text, pct]) => ({ cat, text, pct }));
+    const FALLBACK_FACTS = [{"cat": "Habits", "text": "What % of U.S. adults admit to using their phone on the toilet?", "pct": 75}, {"cat": "Habits", "text": "What % of people say they sing in the shower?", "pct": 64}, {"cat": "Habits", "text": "What % of people hang their toilet paper 'over' instead of 'under'?", "pct": 70}, {"cat": "Habits", "text": "What % of adults admit they still sleep with a stuffed animal?", "pct": 34}, {"cat": "Habits", "text": "What % of people say they talk to themselves out loud?", "pct": 77}, {"cat": "Habits", "text": "What % of people hit the snooze button at least once every morning?", "pct": 57}, {"cat": "Habits", "text": "What % of people admit to peeing in the shower?", "pct": 61}, {"cat": "Habits", "text": "What % of adults say they make their bed every single morning?", "pct": 59}, {"cat": "Habits", "text": "What % of people admit to pretending to be on their phone to avoid talking to someone?", "pct": 67}, {"cat": "Habits", "text": "What % of people say they leave their shopping cart in the parking lot instead of the corral?", "pct": 18}, {"cat": "Habits", "text": "What % of adults admit to eating food off the floor using the '5-second rule'?", "pct": 78}, {"cat": "Habits", "text": "What % of people say they prefer showering in the morning over at night?", "pct": 54}, {"cat": "Habits", "text": "What % of people admit to re-gifting a present they received?", "pct": 45}, {"cat": "Habits", "text": "What % of adults say they have lied about their age at least once?", "pct": 29}, {"cat": "Habits", "text": "What % of people say they read the terms and conditions before clicking 'Agree'?", "pct": 9}, {"cat": "Habits", "text": "What % of people admit to secretly checking their partner's phone?", "pct": 34}, {"cat": "Habits", "text": "What % of adults say they still remember their childhood home phone number?", "pct": 81}, {"cat": "Habits", "text": "What % of people say they have laughed at a joke they didn't actually understand?", "pct": 91}, {"cat": "Habits", "text": "What % of people admit to waving back at someone who wasn't actually waving at them?", "pct": 86}, {"cat": "Habits", "text": "What % of adults say they floss their teeth every single day?", "pct": 32}, {"cat": "Habits", "text": "What % of people admit to wearing the same jeans multiple times before washing them?", "pct": 84}, {"cat": "Habits", "text": "What % of people say they double-check that the front door is locked after walking away?", "pct": 72}, {"cat": "Habits", "text": "What % of adults admit to Googling symptoms instead of calling a doctor first?", "pct": 69}, {"cat": "Habits", "text": "What % of people say they use a bath towel more than three times before washing it?", "pct": 63}, {"cat": "Habits", "text": "What % of people admit to pretending to be asleep to skip chores or conversation?", "pct": 55}, {"cat": "Food", "text": "What % of Americans drink coffee every single day?", "pct": 66}, {"cat": "Food", "text": "What % of Americans say pineapple belongs on pizza?", "pct": 42}, {"cat": "Food", "text": "What % of people say they eat the pizza crust instead of leaving it?", "pct": 82}, {"cat": "Food", "text": "What % of Americans say they like cilantro (while others think it tastes like soap)?", "pct": 76}, {"cat": "Food", "text": "What % of U.S. adults say they eat fast food at least once a week?", "pct": 65}, {"cat": "Food", "text": "What % of people say they prefer crunchy peanut butter over creamy?", "pct": 36}, {"cat": "Food", "text": "What % of people eat their Oreos by twisting them apart first?", "pct": 50}, {"cat": "Food", "text": "What % of Americans say chocolate is their favorite ice cream flavor over vanilla?", "pct": 39}, {"cat": "Food", "text": "What % of people say they dip their french fries in a milkshake or Frosty?", "pct": 47}, {"cat": "Food", "text": "What % of people say they prefer boneless wings over bone-in wings?", "pct": 46}, {"cat": "Food", "text": "What % of people say they eat breakfast every single day?", "pct": 58}, {"cat": "Food", "text": "What % of Americans say they cook dinner at home at least 5 nights a week?", "pct": 51}, {"cat": "Food", "text": "What % of people say they put ketchup on their scrambled eggs?", "pct": 24}, {"cat": "Food", "text": "What % of people say they have eaten an entire pint of ice cream in one sitting?", "pct": 62}, {"cat": "Food", "text": "What % of Americans say they prefer Pepsi over Coca-Cola in blind taste tests?", "pct": 51}, {"cat": "Food", "text": "What % of people say a hot dog is NOT a sandwich?", "pct": 61}, {"cat": "Food", "text": "What % of people say they keep their ketchup in the fridge instead of the pantry?", "pct": 79}, {"cat": "Food", "text": "What % of people say they prefer spicy food over mild food?", "pct": 53}, {"cat": "Food", "text": "What % of Americans say they have tried sushi at least once?", "pct": 64}, {"cat": "Food", "text": "What % of people say they eat cold leftover pizza straight from the fridge?", "pct": 68}, {"cat": "Food", "text": "What % of people say they add salt to food before tasting it?", "pct": 31}, {"cat": "Food", "text": "What % of Americans say they drink iced coffee year-round, even in winter?", "pct": 44}, {"cat": "Food", "text": "What % of people say they eat the frosting off a cupcake before the cake?", "pct": 27}, {"cat": "Food", "text": "What % of households say they always keep eggs in the fridge?", "pct": 96}, {"cat": "Food", "text": "What % of people say they prefer dark chocolate over milk chocolate?", "pct": 37}, {"cat": "Sleep", "text": "What % of adults sleep primarily on their side?", "pct": 60}, {"cat": "Sleep", "text": "What % of people say they dream in full color (instead of black and white)?", "pct": 88}, {"cat": "Sleep", "text": "What % of adults say they sleep with a fan on year-round?", "pct": 44}, {"cat": "Sleep", "text": "What % of people say they have experienced sleepwalking at least once in their life?", "pct": 29}, {"cat": "Sleep", "text": "What % of adults say they regularly get at least 7 hours of sleep a night?", "pct": 65}, {"cat": "Sleep", "text": "What % of people say they have had a lucid dream (knowing they were dreaming)?", "pct": 55}, {"cat": "Sleep", "text": "What % of people say they sleep with their bedroom door closed?", "pct": 63}, {"cat": "Sleep", "text": "What % of adults admit to snoring at least occasionally?", "pct": 45}, {"cat": "Sleep", "text": "What % of people say they check their phone within 10 minutes of waking up?", "pct": 80}, {"cat": "Sleep", "text": "What % of people say they sleep with socks ON?", "pct": 31}, {"cat": "Sleep", "text": "What % of adults say they take naps at least once a week?", "pct": 38}, {"cat": "Sleep", "text": "What % of people say they set multiple alarms spaced 5-10 minutes apart?", "pct": 66}, {"cat": "Sleep", "text": "What % of adults use a pillow between their knees while sleeping?", "pct": 26}, {"cat": "Sleep", "text": "What % of people say they remember their dreams most mornings?", "pct": 33}, {"cat": "Sleep", "text": "What % of adults say they listen to a podcast, TV, or white noise to fall asleep?", "pct": 52}, {"cat": "Sleep", "text": "What % of people admit to falling asleep with their glasses or contacts on?", "pct": 22}, {"cat": "Sleep", "text": "What % of people say they wake up right before their alarm goes off?", "pct": 49}, {"cat": "Sleep", "text": "What % of adults say their bed is noticeably more comfortable than hotel beds?", "pct": 74}, {"cat": "Tech", "text": "What % of the world's population currently uses the internet?", "pct": 67}, {"cat": "Tech", "text": "What % of U.S. adults own a smartphone?", "pct": 90}, {"cat": "Tech", "text": "What % of people use the same password across multiple websites?", "pct": 62}, {"cat": "Tech", "text": "What % of global web traffic comes from mobile phones (vs. desktop)?", "pct": 59}, {"cat": "Tech", "text": "What % of people say they watch TV with subtitles or closed captions turned on?", "pct": 50}, {"cat": "Tech", "text": "What % of people admit to Googling their own name?", "pct": 68}, {"cat": "Tech", "text": "What % of U.S. households have at least one streaming video subscription?", "pct": 83}, {"cat": "Tech", "text": "What % of people say they keep their phone on silent or vibrate all the time?", "pct": 56}, {"cat": "Tech", "text": "What % of Americans say they have sent a text to the wrong person?", "pct": 74}, {"cat": "Tech", "text": "What % of people say they have over 100 unread emails in their inbox right now?", "pct": 48}, {"cat": "Tech", "text": "What % of smartphone users say they have cracked a phone screen at least once?", "pct": 54}, {"cat": "Tech", "text": "What % of people use dark mode on their phone or apps when available?", "pct": 71}, {"cat": "Tech", "text": "What % of adults say they restart their Wi-Fi router before calling support?", "pct": 61}, {"cat": "Tech", "text": "What % of people have more than 5,000 photos stored in their camera roll?", "pct": 46}, {"cat": "Tech", "text": "What % of shoppers abandon an online cart at least occasionally?", "pct": 70}, {"cat": "Tech", "text": "What % of people say they read reviews before buying an item under $25?", "pct": 65}, {"cat": "Tech", "text": "What % of people say they have forgotten where they put their phone while holding it?", "pct": 41}, {"cat": "Tech", "text": "What % of people use two-factor authentication on their primary email?", "pct": 58}, {"cat": "Tech", "text": "What % of people say they watch YouTube tutorials to fix household items?", "pct": 79}, {"cat": "Tech", "text": "What % of people have a smart TV connected to the internet?", "pct": 76}, {"cat": "Tech", "text": "What % of people say they hate receiving unscheduled phone calls?", "pct": 63}, {"cat": "Tech", "text": "What % of computer users say they back up their files to the cloud regularly?", "pct": 43}, {"cat": "Travel", "text": "What % of U.S. drivers believe they are 'above average' behind the wheel?", "pct": 73}, {"cat": "Travel", "text": "What % of Americans own a valid U.S. passport?", "pct": 48}, {"cat": "Travel", "text": "What % of people say they prefer the window seat over the aisle seat on a plane?", "pct": 55}, {"cat": "Travel", "text": "What % of U.S. drivers admit to singing loudly in the car when alone?", "pct": 79}, {"cat": "Travel", "text": "What % of Americans have never left the United States?", "pct": 27}, {"cat": "Travel", "text": "What % of drivers admit to letting their gas tank hit 'Empty' before filling up?", "pct": 41}, {"cat": "Travel", "text": "What % of people say they arrive at the airport at least 2 hours before a flight?", "pct": 64}, {"cat": "Travel", "text": "What % of people say they clap when an airplane lands?", "pct": 16}, {"cat": "Travel", "text": "What % of U.S. drivers know how to drive a manual (stick shift) transmission?", "pct": 18}, {"cat": "Travel", "text": "What % of travelers admit to taking the mini shampoos or soaps from hotel rooms?", "pct": 63}, {"cat": "Travel", "text": "What % of road-trip drivers say they have missed their highway exit?", "pct": 78}, {"cat": "Travel", "text": "What % of people pack their suitcase the night before or morning of a trip?", "pct": 52}, {"cat": "Travel", "text": "What % of drivers use GPS navigation even on routes they already know?", "pct": 47}, {"cat": "Travel", "text": "What % of travelers download offline maps or shows before flying?", "pct": 57}, {"cat": "Travel", "text": "What % of U.S. adults have visited at least 10 different states?", "pct": 66}, {"cat": "Travel", "text": "What % of people say they always wipe down airplane tray tables?", "pct": 43}, {"cat": "Travel", "text": "What % of drivers say they eat meals inside their parked or moving car?", "pct": 81}, {"cat": "Travel", "text": "What % of travelers say they get stuck in a 'hotel pillow tower' choice?", "pct": 35}, {"cat": "Travel", "text": "What % of people prefer camping in a cabin or RV over a tent?", "pct": 62}, {"cat": "Travel", "text": "What % of drivers say they check tire pressure before a long road trip?", "pct": 44}, {"cat": "Travel", "text": "What % of flyers say they check a bag on almost every trip?", "pct": 39}, {"cat": "Travel", "text": "What % of people say they always buy a magnet or souvenir on vacation?", "pct": 49}, {"cat": "Pets", "text": "What % of U.S. households own at least one pet?", "pct": 66}, {"cat": "Pets", "text": "What % of pet owners say they buy holiday or birthday gifts for their pet?", "pct": 72}, {"cat": "Pets", "text": "What % of dog owners let their dog sleep in their bed?", "pct": 56}, {"cat": "Pets", "text": "What % of pet owners admit they talk to their pet in a 'baby voice'?", "pct": 79}, {"cat": "Pets", "text": "What % of people say they are 'dog people' (rather than cat people)?", "pct": 62}, {"cat": "Pets", "text": "What % of pet owners have more photos of their pet on their phone than their partner?", "pct": 52}, {"cat": "Pets", "text": "What % of all animal species on Earth are insects?", "pct": 80}, {"cat": "Pets", "text": "What % of cats are lactose intolerant as adults?", "pct": 85}, {"cat": "Pets", "text": "What % of dog owners say their dog knows at least 10 words or commands?", "pct": 77}, {"cat": "Pets", "text": "What % of cat owners say their cat ignores them when called?", "pct": 82}, {"cat": "Pets", "text": "What % of pet owners celebrate their pet's 'gotcha day' or birthday?", "pct": 59}, {"cat": "Pets", "text": "What % of households with pets have a robot vacuum to handle fur?", "pct": 28}, {"cat": "Pets", "text": "What % of dogs tilt their head when hearing an unfamiliar sound?", "pct": 68}, {"cat": "Pets", "text": "What % of U.S. pet owners buy pet insurance?", "pct": 19}, {"cat": "Pets", "text": "What % of birds can mimic human speech or household sounds to some degree?", "pct": 30}, {"cat": "Pets", "text": "What % of people admit to letting their pet lick their plate or spoon?", "pct": 31}, {"cat": "Pets", "text": "What % of aquarium owners keep freshwater fish rather than saltwater?", "pct": 86}, {"cat": "Pets", "text": "What % of squirrels forget where they buried a significant share of their nuts?", "pct": 74}, {"cat": "Science", "text": "What % of the human population is left-handed?", "pct": 10}, {"cat": "Science", "text": "What % of the world's population has brown eyes?", "pct": 79}, {"cat": "Science", "text": "What % of the world's population has natural red hair?", "pct": 2}, {"cat": "Science", "text": "What % of the Earth's surface is covered by water?", "pct": 71}, {"cat": "Science", "text": "What % of the Earth's water is fresh (non-salt) water?", "pct": 3}, {"cat": "Science", "text": "What % of the Earth's oceans have been explored and mapped in detail by humans?", "pct": 26}, {"cat": "Science", "text": "What % of the adult human body is made of water?", "pct": 60}, {"cat": "Science", "text": "What % of human DNA is shared with a banana?", "pct": 60}, {"cat": "Science", "text": "What % of human DNA is shared with a chimpanzee?", "pct": 98}, {"cat": "Science", "text": "What % of the air we breathe is Nitrogen?", "pct": 78}, {"cat": "Science", "text": "What % of the air we breathe is Oxygen?", "pct": 21}, {"cat": "Science", "text": "What % of people can roll their tongue into a U-shape?", "pct": 70}, {"cat": "Science", "text": "What % of people sneeze when they look directly at bright sunlight?", "pct": 25}, {"cat": "Science", "text": "What % of the world's population lives in the Northern Hemisphere?", "pct": 90}, {"cat": "Science", "text": "What % of a standard lightning bolt's energy goes into heat and light vs. thunder?", "pct": 85}, {"cat": "Science", "text": "What % of the universe's mass-energy is estimated to be dark energy?", "pct": 68}, {"cat": "Science", "text": "What % of Saturn's atmosphere is composed of hydrogen?", "pct": 96}, {"cat": "Science", "text": "What % of plants on Earth rely on animals or insects for pollination?", "pct": 87}, {"cat": "Science", "text": "What % of bones in the human body are located in the hands and feet combined?", "pct": 54}, {"cat": "Science", "text": "What % of solar energy reaching the top of Earth's atmosphere is reflected back to space?", "pct": 30}, {"cat": "Science", "text": "What % of renewable U.S. electricity generation comes from wind and solar combined?", "pct": 72}, {"cat": "Science", "text": "What % of human fingerprints use a loop pattern?", "pct": 65}, {"cat": "Science", "text": "What % of a watermelon's weight is water?", "pct": 92}, {"cat": "Science", "text": "What % of the Moon's surface is ever visible from Earth at any given moment?", "pct": 50}, {"cat": "Life", "text": "What % of Americans say they play the lottery at least once a year?", "pct": 50}, {"cat": "Life", "text": "What % of U.S. adults say they believe aliens or UFOs exist?", "pct": 65}, {"cat": "Life", "text": "What % of Americans say they believe ghosts are real?", "pct": 41}, {"cat": "Life", "text": "What % of people say they are afraid of public speaking?", "pct": 73}, {"cat": "Life", "text": "What % of people say they have called in 'sick' to work when they weren't actually sick?", "pct": 62}, {"cat": "Life", "text": "What % of New Year's resolutions are abandoned by the end of January?", "pct": 43}, {"cat": "Life", "text": "What % of Americans say they prefer summer over winter?", "pct": 64}, {"cat": "Life", "text": "What % of people say they still prefer physical paper books over e-books?", "pct": 65}, {"cat": "Life", "text": "What % of adults say they have broken at least one bone in their lifetime?", "pct": 52}, {"cat": "Life", "text": "What % of people say they can whistle a tune?", "pct": 74}, {"cat": "Life", "text": "What % of people say they tip at least 20% at a sit-down restaurant?", "pct": 57}, {"cat": "Life", "text": "What % of U.S. adults say they know how to swim?", "pct": 83}, {"cat": "Life", "text": "What % of people say they have cried during a movie?", "pct": 84}, {"cat": "Life", "text": "What % of Americans say they decorate for Christmas before Thanksgiving?", "pct": 24}, {"cat": "Life", "text": "What % of people say they have returned an online purchase in the past year?", "pct": 68}, {"cat": "Life", "text": "What % of U.S. adults say they believe in luck or superstitions?", "pct": 38}, {"cat": "Life", "text": "What % of people say they are more of a 'night owl' than an 'early bird'?", "pct": 47}, {"cat": "Life", "text": "What % of people say they have regrown or kept a houseplant alive for over a year?", "pct": 58}, {"cat": "Sports", "text": "What % of NFL field goals from 30–39 yards are typically converted?", "pct": 85}, {"cat": "Sports", "text": "What % of NBA free throws are made league-wide in a typical season?", "pct": 78}, {"cat": "Sports", "text": "What % of NHL shootouts are decided by the shooter scoring?", "pct": 33}, {"cat": "Sports", "text": "What % of soccer penalty kicks inside the box result in a goal?", "pct": 76}, {"cat": "Money", "text": "What % of U.S. households have a monthly budget they actively track?", "pct": 53}, {"cat": "Money", "text": "What % of shoppers say they use coupons, promo codes, or cashback apps?", "pct": 71}, {"cat": "Money", "text": "What % of adults say they check their bank balance at least once a week?", "pct": 82}, {"cat": "Money", "text": "What % of gift cards go completely unspent or lose value over time?", "pct": 12}, {"cat": "Pop Culture", "text": "What % of moviegoers buy concessions at the theater?", "pct": 40}, {"cat": "Pop Culture", "text": "What % of people say they rewatch comfort shows instead of starting new ones?", "pct": 67}, {"cat": "Pop Culture", "text": "What % of music listeners say lyrics matter more than the beat?", "pct": 45}, {"cat": "Pop Culture", "text": "What % of gamers play on mobile phones at least occasionally?", "pct": 69}];
+    const PERCENT_FACTS = (Array.isArray(window.OVERUNDER_FACTS) && window.OVERUNDER_FACTS.length > 0)
+      ? window.OVERUNDER_FACTS
+      : FALLBACK_FACTS;
 
     let currentUser = null;
     let currentGameCode = null;
@@ -795,6 +625,9 @@
     let autoAdvanceLock = "";
 
     const $ = (id) => document.getElementById(id);
+    if ($("lobby-fact-count")) {
+      $("lobby-fact-count").textContent = `${PERCENT_FACTS.length} percentage facts loaded and ready!`;
+    }
 
     function showToast(msg) {
       const t = $("toast");
@@ -838,6 +671,7 @@
     }
 
     async function ensureAuth() {
+      try { await setPersistence(auth, browserLocalPersistence); } catch {}
       if (auth.currentUser) { currentUser = auth.currentUser; return currentUser; }
       try {
         const cred = await signInAnonymously(auth);
@@ -856,12 +690,10 @@
       setTimeout(() => $("join-name-input").focus(), 100);
     }
 
-    // Slider UI
     $("pct-slider").addEventListener("input", () => {
       $("slider-readout").textContent = `${$("pct-slider").value}%`;
     });
 
-    // ==================== CREATE / JOIN ROOM ====================
     $("btn-host-game").addEventListener("click", async () => {
       const name = $("host-name-input").value.trim();
       if (!name) { showToast("Enter your screen name first."); return; }
@@ -990,7 +822,6 @@
       updateDoc(doc(db, "games", currentGameCode), { turnsMode: $("setting-turns-mode").value });
     });
 
-    // ==================== GAME FLOW (HOST) ====================
     function getTurnsPerPlayer(mode, count) {
       if (mode === "auto") return count <= 3 ? 3 : 2;
       return Number(mode) || 2;
@@ -999,7 +830,7 @@
     async function startRound(roundNum, guesserOrder, deckIndices, totalRounds) {
       const guesserUid = guesserOrder[(roundNum - 1) % guesserOrder.length];
       const factIdx = deckIndices[(roundNum - 1) % deckIndices.length];
-      const fact = PERCENT_FACTS[factIdx];
+      const fact = PERCENT_FACTS[factIdx % PERCENT_FACTS.length];
 
       await updateDoc(doc(db, "games", currentGameCode), {
         status: "guessing",
@@ -1041,7 +872,6 @@
       }
     });
 
-    // Lock In Guesser's %
     async function lockInGuess(val) {
       if (!currentGame || currentGame.status !== "guessing") return;
       const pct = Math.max(0, Math.min(100, Math.round(Number(val))));
@@ -1056,16 +886,11 @@
     $("btn-lock-guess").addEventListener("click", async () => {
       if (currentGame?.guesserUid !== currentUser?.uid) return;
       $("btn-lock-guess").disabled = true;
-      try {
-        await lockInGuess($("pct-slider").value);
-      } catch (err) {
-        showError(`Could not lock guess: ${err.message}`);
-      } finally {
-        $("btn-lock-guess").disabled = false;
-      }
+      try { await lockInGuess($("pct-slider").value); }
+      catch (err) { showError(`Could not lock guess: ${err.message}`); }
+      finally { $("btn-lock-guess").disabled = false; }
     });
 
-    // Submit Higher / Lower Bet
     async function submitBet(choice) {
       if (!currentGame || currentGame.status !== "betting") return;
       if (currentGame.guesserUid === currentUser?.uid) return;
@@ -1074,15 +899,12 @@
         await updateDoc(doc(db, "games", currentGameCode), {
           [`bets.${currentUser.uid}`]: choice
         });
-      } catch (err) {
-        showError(`Bet failed: ${err.message}`);
-      }
+      } catch (err) { showError(`Bet failed: ${err.message}`); }
     }
 
     $("btn-bet-higher").addEventListener("click", () => submitBet("HIGHER"));
     $("btn-bet-lower").addEventListener("click", () => submitBet("LOWER"));
 
-    // Evaluate Round & Reveal (Host)
     async function moveToReveal() {
       const actual = currentGame.currentFact?.pct ?? 50;
       const guess = currentGame.guesserPick ?? 50;
@@ -1103,9 +925,7 @@
       if (guesserPts > 0) deltas[guesserUid] = guesserPts;
 
       Object.entries(bets).forEach(([uid, side]) => {
-        if (side === winningSide) {
-          deltas[uid] = (deltas[uid] || 0) + 400;
-        }
+        if (side === winningSide) deltas[uid] = (deltas[uid] || 0) + 400;
       });
 
       for (const [uid, addPts] of Object.entries(deltas)) {
@@ -1123,18 +943,10 @@
         revealEndsAt: Date.now() + REVEAL_AUTO_MS,
         revealPaused: false,
         revealRemainingMs: REVEAL_AUTO_MS,
-        lastRoundSummary: {
-          actual,
-          guess,
-          diff,
-          guesserPts,
-          guesserTier,
-          winningSide
-        }
+        lastRoundSummary: { actual, guess, diff, guesserPts, guesserTier, winningSide }
       });
     }
 
-    // Advance from Reveal -> Next Round or Finish (Host)
     async function advanceFromReveal() {
       if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "reveal") return;
       if (currentGame.roundNumber >= currentGame.totalRounds) {
@@ -1151,32 +963,21 @@
 
     $("btn-next-round").addEventListener("click", advanceFromReveal);
 
-    // Host Pause / Resume Reveal Timer
     $("btn-pause-reveal").addEventListener("click", async () => {
       if (!currentGame || currentGame.hostId !== currentUser?.uid || currentGame.status !== "reveal") return;
       if (currentGame.revealPaused) {
         const rem = Math.max(1000, currentGame.revealRemainingMs || REVEAL_AUTO_MS);
-        await updateDoc(doc(db, "games", currentGameCode), {
-          revealPaused: false,
-          revealEndsAt: Date.now() + rem
-        });
+        await updateDoc(doc(db, "games", currentGameCode), { revealPaused: false, revealEndsAt: Date.now() + rem });
       } else {
         const rem = Math.max(1000, (currentGame.revealEndsAt || Date.now()) - Date.now());
-        await updateDoc(doc(db, "games", currentGameCode), {
-          revealPaused: true,
-          revealRemainingMs: rem
-        });
+        await updateDoc(doc(db, "games", currentGameCode), { revealPaused: true, revealRemainingMs: rem });
       }
     });
 
-    // Play Again (Same Room, Host)
     $("btn-play-again").addEventListener("click", async () => {
       if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
       for (const p of playersList) {
-        await updateDoc(doc(db, "players", `${currentGameCode}_${p.uid}`), {
-          score: 0,
-          exactHits: 0
-        });
+        await updateDoc(doc(db, "players", `${currentGameCode}_${p.uid}`), { score: 0, exactHits: 0 });
       }
       await updateDoc(doc(db, "games", currentGameCode), {
         status: "lobby",
@@ -1186,13 +987,11 @@
       });
     });
 
-    // ==================== RENDER STATE ====================
     function renderState() {
       if (!currentGame) return;
       const isHost = currentGame.hostId === currentUser?.uid;
       const playerMap = Object.fromEntries(playersList.map((p) => [p.uid, p]));
 
-      // ---- LOBBY ----
       if (currentGame.status === "lobby") {
         clearInterval(timerInterval);
         showView("view-lobby");
@@ -1214,9 +1013,7 @@
 
         $("host-lobby-controls").classList.toggle("hidden", !isHost);
         $("guest-lobby-wait").classList.toggle("hidden", isHost);
-        if (isHost) {
-          $("setting-turns-mode").value = currentGame.turnsMode || "auto";
-        }
+        if (isHost) $("setting-turns-mode").value = currentGame.turnsMode || "auto";
         return;
       }
 
@@ -1224,7 +1021,6 @@
       const guesser = playerMap[currentGame.guesserUid] || { name: "Player" };
       const isGuesser = currentGame.guesserUid === currentUser?.uid;
 
-      // ---- GUESSING ----
       if (currentGame.status === "guessing") {
         showView("view-guessing");
         $("guess-round-badge").textContent = `Round ${currentGame.roundNumber} of ${currentGame.totalRounds}`;
@@ -1243,16 +1039,12 @@
           $("pct-slider").value = 50;
           $("slider-readout").textContent = "50%";
           startCountdown(currentGame.phaseEndsAt, GUESS_MS, "guess-timer-secs", "guess-timer-fill", () => {
-            if (isHost && autoAdvanceLock !== key) {
-              autoAdvanceLock = key;
-              lockInGuess(50);
-            }
+            if (isHost && autoAdvanceLock !== key) { autoAdvanceLock = key; lockInGuess(50); }
           });
         }
         return;
       }
 
-      // ---- BETTING ----
       if (currentGame.status === "betting") {
         showView("view-betting");
         const bets = currentGame.bets || {};
@@ -1282,10 +1074,7 @@
         if (phaseKey !== key) {
           phaseKey = key;
           startCountdown(currentGame.phaseEndsAt, BET_MS, "bet-timer-secs", "bet-timer-fill", () => {
-            if (isHost && autoAdvanceLock !== key) {
-              autoAdvanceLock = key;
-              moveToReveal();
-            }
+            if (isHost && autoAdvanceLock !== key) { autoAdvanceLock = key; moveToReveal(); }
           });
         }
 
@@ -1296,7 +1085,6 @@
         return;
       }
 
-      // ---- REVEAL ----
       if (currentGame.status === "reveal") {
         showView("view-reveal");
         const sum = currentGame.lastRoundSummary || { actual: fact.pct, guess: currentGame.guesserPick ?? 50, diff: 0, guesserPts: 0, winningSide: "EXACT" };
@@ -1349,7 +1137,6 @@
         return;
       }
 
-      // ---- FINISHED ----
       if (currentGame.status === "finished") {
         clearInterval(timerInterval);
         showView("view-finished");
@@ -1367,16 +1154,17 @@
         `).join("");
 
         $("btn-play-again").classList.toggle("hidden", !isHost);
-        if (const myRow = sorted.find((p) => p.uid === currentUser?.uid); myRow) {
-          const saveKey = `overunder_${currentGameCode || currentTableId}_${currentGame?.roundNum || currentGame?.roundNumber || currentGame?.handNum || 0}`;
-        if (window._aaSavedKey !== saveKey) {
-          window._aaSavedKey = saveKey;
-          window.ARCADE_AUTH?.recordGameResult({
-            gameId: "overunder",
-            won: champ?.uid === currentUser?.uid,
-            score: myRow?.score || 0
-          });
-        }
+        const myRow = sorted.find((p) => p.uid === currentUser?.uid);
+        if (myRow) {
+          const saveKey = `overunder_${currentGameCode}_${currentGame?.roundNumber || 0}`;
+          if (window._aaSavedKey !== saveKey) {
+            window._aaSavedKey = saveKey;
+            window.ARCADE_AUTH?.recordGameResult({
+              gameId: "overunder",
+              won: champ?.uid === currentUser?.uid,
+              score: myRow?.score || 0
+            });
+          }
         }
       }
     }
@@ -1436,7 +1224,8 @@
     ensureAuth().catch(() => {});
   </script>
 
-  <script src="games-menu.js"></script>
-  <script type="module" src="arcade-auth.js?v=1"></script>
+  <script src="overunder-facts.js?v=1"></script>
+  <script src="games-menu.js?v=9"></script>
+  <script type="module" src="arcade-auth.js?v=2"></script>
 </body>
 </html>
