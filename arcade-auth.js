@@ -2,6 +2,8 @@
 // Drop-in Firebase Auth (Google, Apple, Email/Password + seamless Guest/Anonymous)
 // with editable display name once signed in, plus Firestore stats & leaderboard tracker.
 
+window.ARCADE_AUTH_VERSION = "v2";
+
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import {
   getAuth,
