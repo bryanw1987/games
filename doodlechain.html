@@ -1712,6 +1712,15 @@
         clearInterval(timerInterval);
         showView("view-finished");
         $("btn-play-again").classList.toggle("hidden", !isHost);
+        const saveKey = `doodlechain_${currentGameCode}_${currentGame.roundNonce || 0}`;
+        if (window._aaSavedKey !== saveKey) {
+          window._aaSavedKey = saveKey;
+          window.ARCADE_AUTH?.recordGameResult({
+            gameId: "doodlechain",
+            won: true,
+            score: (currentGame.totalSteps || 4) * 100
+          });
+        }
         renderGallery();
       }
     }
@@ -1772,5 +1781,6 @@
   </script>
 
   <script src="games-menu.js"></script>
+  <script type="module" src="arcade-auth.js?v=1"></script>
 </body>
 </html>
