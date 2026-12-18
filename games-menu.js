@@ -1,4 +1,4 @@
-window.GM_MENU_VERSION = "v9";
+window.GM_MENU_VERSION = "v10";
 // games-menu.js — Shared game list + floating Home/Active/Games bar + Host Join Approval + Live Heartbeat + Auto-Join + Leave Cleanup
 window.PARTY_GAMES = [
   {
