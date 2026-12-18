@@ -1332,6 +1332,16 @@
         const drawnCount = (currentGame.drawnBalls || []).length;
         $("win-headline").textContent = `🎉 ${currentGame.winnerName || "Someone"} Got BINGO!`;
         $("win-sub").textContent = `Won ${patName} in ${drawnCount} balls!`;
+        const saveKey = `bingobash_${currentGameCode}_${currentGame.matchNum || 0}`;
+        if (window._aaSavedKey !== saveKey) {
+          window._aaSavedKey = saveKey;
+          const iWon = currentGame.winnerUid === currentUser?.uid;
+          window.ARCADE_AUTH?.recordGameResult({
+            gameId: "bingobash",
+            won: iWon,
+            score: iWon ? Math.max(200, 1000 - drawnCount * 8) : 50
+          });
+        }
 
         const wCard = currentGame.winnerCard || [];
         const wSet = new Set(currentGame.winnerCells || []);
@@ -1411,5 +1421,6 @@
   </script>
 
   <script src="games-menu.js"></script>
+  <script type="module" src="arcade-auth.js?v=1"></script>
 </body>
 </html>
