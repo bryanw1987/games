@@ -6,7 +6,7 @@
     <title>Bryan's Family Games — Live Multiplayer Party Arcade</title>
     <style>
         /* =====================================================================
-        1. BASE & AMBIENT BACKGROUND
+           1. BASE & AMBIENT BACKGROUND
         ===================================================================== */
         :root {
             --bg-base: #0f172a;
@@ -47,17 +47,17 @@
         }
 
         /* =====================================================================
-        2. LAYOUT CONTAINER & HERO HEADER
+           2. LAYOUT CONTAINER & HERO HEADER
         ===================================================================== */
         .container {
             width: 100%;
             max-width: 1120px;
             margin: 0 auto;
-            padding: 3rem 1.25rem 2rem;
+            padding: 2.5rem 1.25rem 2rem;
             flex: 1;
             display: flex;
             flex-direction: column;
-            gap: 3.5rem;
+            gap: 2.25rem;
         }
 
         .hero {
@@ -79,7 +79,7 @@
             font-weight: 700;
             letter-spacing: 0.08em;
             text-transform: uppercase;
-            margin-bottom: 1.15rem;
+            margin-bottom: 1rem;
         }
 
         .hero-dot {
@@ -91,7 +91,7 @@
         }
 
         .hero h1 {
-            font-size: clamp(2.6rem, 6vw, 4.25rem);
+            font-size: clamp(2.5rem, 6vw, 4.1rem);
             font-weight: 900;
             letter-spacing: -0.03em;
             line-height: 1.08;
@@ -99,11 +99,11 @@
             -webkit-background-clip: text;
             background-clip: text;
             color: transparent;
-            margin-bottom: 0.9rem;
+            margin-bottom: 0.75rem;
         }
 
         .hero p {
-            font-size: clamp(1rem, 2.2vw, 1.2rem);
+            font-size: clamp(1rem, 2.2vw, 1.18rem);
             color: var(--text-muted);
             font-weight: 400;
         }
@@ -112,7 +112,7 @@
             display: inline-flex;
             align-items: center;
             gap: 0.55rem;
-            margin-top: 1.35rem;
+            margin-top: 1.2rem;
             padding: 0.8rem 1.55rem;
             border-radius: 999px;
             background: linear-gradient(135deg, #16a34a, #10b981);
@@ -132,7 +132,219 @@
         }
 
         /* =====================================================================
-        3. RESPONSIVE GAME CARDS GRID
+           3. COMPACT 3-STEP "HOW IT WORKS" STRIP
+        ===================================================================== */
+        .how-it-works {
+            background: rgba(15, 23, 42, 0.55);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 1.35rem 1.5rem;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        .how-title {
+            text-align: center;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: #94a3b8;
+            margin-bottom: 1rem;
+        }
+
+        .steps-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 1rem;
+        }
+
+        .step-item {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+            padding: 0.8rem 1rem;
+            border-radius: var(--radius-md);
+            background: rgba(30, 41, 59, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .step-num {
+            width: 32px;
+            height: 32px;
+            flex-shrink: 0;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 0.92rem;
+            color: #ffffff;
+            background: linear-gradient(135deg, #6366f1, #ec4899);
+        }
+
+        .step-text {
+            font-size: 0.92rem;
+            font-weight: 600;
+            color: #e2e8f0;
+        }
+
+        /* =====================================================================
+           4. FILTER BAR (SEARCH, PLAYER COUNT & CATEGORY)
+        ===================================================================== */
+        .filter-bar {
+            background: rgba(15, 23, 42, 0.65);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 1.15rem 1.35rem;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            display: flex;
+            flex-direction: column;
+            gap: 0.9rem;
+        }
+
+        .filter-top {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .search-wrap {
+            flex: 1 1 240px;
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 0.68rem 1rem 0.68rem 2.35rem;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(30, 41, 59, 0.75);
+            color: #f8fafc;
+            font-size: 0.92rem;
+            font-weight: 600;
+            outline: none;
+            transition: border-color 0.15s ease;
+        }
+
+        .search-input:focus {
+            border-color: #6366f1;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 0.85rem;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 0.95rem;
+            opacity: 0.7;
+            pointer-events: none;
+        }
+
+        .player-filter-wrap {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .filter-label {
+            font-size: 0.76rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        .filter-select {
+            padding: 0.62rem 0.9rem;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(30, 41, 59, 0.85);
+            color: #f8fafc;
+            font-size: 0.9rem;
+            font-weight: 700;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .filter-select:focus {
+            border-color: #6366f1;
+        }
+
+        .category-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .chips-wrap {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.45rem;
+            align-items: center;
+        }
+
+        .filter-chip {
+            padding: 0.38rem 0.85rem;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(30, 41, 59, 0.6);
+            color: #cbd5e1;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+        }
+
+        .filter-chip:hover {
+            border-color: rgba(129, 140, 248, 0.6);
+            color: #ffffff;
+        }
+
+        .filter-chip.active {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            border-color: #a5b4fc;
+            color: #ffffff;
+        }
+
+        .results-meta {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        .empty-state {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 2.5rem 1.25rem;
+            background: rgba(15, 23, 42, 0.55);
+            border: 1px dashed rgba(255, 255, 255, 0.16);
+            border-radius: var(--radius-lg);
+            color: var(--text-muted);
+        }
+
+        .reset-btn {
+            margin-top: 0.9rem;
+            padding: 0.55rem 1.1rem;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            background: rgba(30, 41, 59, 0.85);
+            color: #f8fafc;
+            font-weight: 700;
+            font-size: 0.86rem;
+            cursor: pointer;
+        }
+
+        /* =====================================================================
+           5. RESPONSIVE GAME CARDS GRID
         ===================================================================== */
         .games-grid {
             display: grid;
@@ -281,65 +493,7 @@
         }
 
         /* =====================================================================
-        4. COMPACT 3-STEP "HOW IT WORKS" STRIP
-        ===================================================================== */
-        .how-it-works {
-            background: rgba(15, 23, 42, 0.55);
-            border: 1px solid var(--border-subtle);
-            border-radius: var(--radius-lg);
-            padding: 1.5rem 1.75rem;
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
-        }
-
-        .how-title {
-            text-align: center;
-            font-size: 0.8rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.1em;
-            color: #94a3b8;
-            margin-bottom: 1.25rem;
-        }
-
-        .steps-grid {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 1.25rem;
-        }
-
-        .step-item {
-            display: flex;
-            align-items: center;
-            gap: 0.9rem;
-            padding: 0.85rem 1rem;
-            border-radius: var(--radius-md);
-            background: rgba(30, 41, 59, 0.5);
-            border: 1px solid rgba(255, 255, 255, 0.06);
-        }
-
-        .step-num {
-            width: 34px;
-            height: 34px;
-            flex-shrink: 0;
-            border-radius: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 800;
-            font-size: 0.95rem;
-            color: #ffffff;
-            background: linear-gradient(135deg, #6366f1, #ec4899);
-        }
-
-        .step-text {
-            font-size: 0.92rem;
-            font-weight: 600;
-            color: #e2e8f0;
-        }
-
-        /* =====================================================================
-        5. SUPPORT / DONATE STRIP
+           6. SUPPORT / DONATE STRIP
         ===================================================================== */
         .support-card {
             background: rgba(15, 23, 42, 0.65);
@@ -412,7 +566,7 @@
         }
 
         /* =====================================================================
-        6. MINIMAL FOOTER & RESPONSIVE BREAKPOINTS
+           7. MINIMAL FOOTER & RESPONSIVE BREAKPOINTS
         ===================================================================== */
         footer {
             text-align: center;
@@ -433,8 +587,8 @@
 
         @media (max-width: 640px) {
             .container {
-                padding: 2.25rem 1rem 1.75rem;
-                gap: 2.5rem;
+                padding: 2rem 1rem 1.75rem;
+                gap: 1.75rem;
             }
             .games-grid {
                 grid-template-columns: 1fr;
@@ -463,14 +617,7 @@
             </div>
         </header>
 
-        <!-- Dynamic Game Cards Grid -->
-        <section aria-label="Available Games">
-            <div id="games-grid" class="games-grid">
-                <!-- Cards injected dynamically from window.PARTY_GAMES or fallback list -->
-            </div>
-        </section>
-
-        <!-- Compact 3-Step "How It Works" Strip -->
+        <!-- Compact 3-Step "How It Works" Strip (Moved Above Games) -->
         <section class="how-it-works" aria-label="How It Works">
             <h2 class="how-title">How It Works</h2>
             <div class="steps-grid">
@@ -486,6 +633,41 @@
                     <div class="step-num">3</div>
                     <div class="step-text">Play Live Together</div>
                 </div>
+            </div>
+        </section>
+
+        <!-- Filter Controls -->
+        <section class="filter-bar" aria-label="Filter Games">
+            <div class="filter-top">
+                <div class="search-wrap">
+                    <span class="search-icon" aria-hidden="true">🔍</span>
+                    <input id="filter-search" class="search-input" type="search" placeholder="Search games by name or description..." aria-label="Search games" />
+                </div>
+                <div class="player-filter-wrap">
+                    <span class="filter-label">👥 Group Size:</span>
+                    <select id="filter-players" class="filter-select" aria-label="Filter by number of players">
+                        <option value="any">Any Group Size</option>
+                        <option value="1">1 Player (Solo)</option>
+                        <option value="2">2 Players</option>
+                        <option value="3">3 Players</option>
+                        <option value="4">4 Players</option>
+                        <option value="5">5 Players</option>
+                        <option value="6">6 Players</option>
+                        <option value="8">8 Players</option>
+                        <option value="10">10+ Players</option>
+                    </select>
+                </div>
+            </div>
+            <div class="category-row">
+                <div id="category-chips" class="chips-wrap"></div>
+                <div id="results-meta" class="results-meta">Showing all games</div>
+            </div>
+        </section>
+
+        <!-- Dynamic Game Cards Grid -->
+        <section aria-label="Available Games">
+            <div id="games-grid" class="games-grid">
+                <!-- Cards injected dynamically from window.PARTY_GAMES or fallback list -->
             </div>
         </section>
 
@@ -515,12 +697,11 @@
     <!-- Shared game list & live Host Approval listener -->
     <script src="games-menu.js?v=8"></script>
 
-    <!-- Dynamic Card Renderer -->
+    <!-- Dynamic Card Renderer & Filters -->
     <script>
         (function renderArcadeHub() {
             const DEFAULT_ACCENTS = ["#6366f1", "#ec4899", "#10b981", "#f59e0b", "#06b6d4", "#a855f7"];
 
-            // Fallback list used if games-menu.js isn't loaded or doesn't expose window.PARTY_GAMES
             const FALLBACK_GAMES = [
                 {
                     name: "TriviaPulse",
@@ -556,7 +737,14 @@
                 : FALLBACK_GAMES;
 
             const grid = document.getElementById("games-grid");
+            const searchInput = document.getElementById("filter-search");
+            const playersSelect = document.getElementById("filter-players");
+            const chipsWrap = document.getElementById("category-chips");
+            const resultsMeta = document.getElementById("results-meta");
+
             if (!grid) return;
+
+            let activeCategory = "all";
 
             function escapeHtml(str) {
                 const div = document.createElement("div");
@@ -564,34 +752,136 @@
                 return div.innerHTML;
             }
 
-            grid.innerHTML = games.map((game, index) => {
-                const accent = game.accent || DEFAULT_ACCENTS[index % DEFAULT_ACCENTS.length];
-                const playersHtml = game.players
-                    ? `<span class="card-badge">👥 ${escapeHtml(game.players)}</span>`
-                    : "";
-                const badgeHtml = game.badge
-                    ? `<span class="card-badge">${escapeHtml(game.badge)}</span>`
-                    : "";
+            // Parse strings like "2+ Players", "1-4 Players", "4 Players", "2-8", "1+ Players"
+            function supportsPlayerCount(playersStr, desired) {
+                if (desired === "any") return true;
+                const count = parseInt(desired, 10);
+                if (!playersStr || isNaN(count)) return true;
 
-                return `
-                    <a class="game-card" href="./${encodeURI(game.file)}" style="--accent: ${accent};">
-                        <div class="card-top">
-                            <div class="card-icon" aria-hidden="true">${escapeHtml(game.icon || "🎮")}</div>
-                            <div class="card-badges">
-                                ${playersHtml}
-                                ${badgeHtml}
+                const s = String(playersStr).toLowerCase();
+                // Range e.g. "2-6" or "2–6"
+                const rangeMatch = s.match(/(\d+)\s*[-–to]+\s*(\d+)/);
+                if (rangeMatch) {
+                    const min = parseInt(rangeMatch[1], 10);
+                    const max = parseInt(rangeMatch[2], 10);
+                    return count >= min && count <= max;
+                }
+                // Open-ended e.g. "2+" or "1+"
+                const plusMatch = s.match(/(\d+)\s*\+/);
+                if (plusMatch) {
+                    const min = parseInt(plusMatch[1], 10);
+                    return count >= min;
+                }
+                // Single fixed number e.g. "4 Players"
+                const singleMatch = s.match(/(\d+)/);
+                if (singleMatch) {
+                    return count === parseInt(singleMatch[1], 10);
+                }
+                return true;
+            }
+
+            // Build category chips from game badges
+            const categories = ["all"];
+            games.forEach((g) => {
+                if (g.badge && !categories.includes(g.badge)) {
+                    categories.push(g.badge);
+                }
+            });
+
+            function renderChips() {
+                if (categories.length <= 1) {
+                    chipsWrap.innerHTML = "";
+                    return;
+                }
+                chipsWrap.innerHTML = categories.map((cat) => {
+                    const label = cat === "all" ? "All Games" : cat;
+                    const isActive = activeCategory === cat;
+                    return `<button type="button" class="filter-chip ${isActive ? "active" : ""}" data-cat="${escapeHtml(cat)}">${escapeHtml(label)}</button>`;
+                }).join("");
+            }
+
+            function renderGames() {
+                const term = (searchInput.value || "").trim().toLowerCase();
+                const groupSize = playersSelect.value;
+
+                const filtered = games.filter((game) => {
+                    const matchesCategory = activeCategory === "all" || game.badge === activeCategory;
+                    const matchesPlayers = supportsPlayerCount(game.players, groupSize);
+                    const matchesSearch = !term ||
+                        (game.name || "").toLowerCase().includes(term) ||
+                        (game.desc || "").toLowerCase().includes(term) ||
+                        (game.badge || "").toLowerCase().includes(term);
+                    return matchesCategory && matchesPlayers && matchesSearch;
+                });
+
+                resultsMeta.textContent = filtered.length === games.length
+                    ? `Showing all ${games.length} games`
+                    : `Showing ${filtered.length} of ${games.length} games`;
+
+                if (filtered.length === 0) {
+                    grid.innerHTML = `
+                        <div class="empty-state">
+                            <div style="font-size: 2rem; margin-bottom: 0.4rem;">🎲</div>
+                            <div><strong>No games match those filters.</strong></div>
+                            <button type="button" id="btn-reset-filters" class="reset-btn">Clear Filters</button>
+                        </div>
+                    `;
+                    const resetBtn = document.getElementById("btn-reset-filters");
+                    if (resetBtn) {
+                        resetBtn.addEventListener("click", () => {
+                            searchInput.value = "";
+                            playersSelect.value = "any";
+                            activeCategory = "all";
+                            renderChips();
+                            renderGames();
+                        });
+                    }
+                    return;
+                }
+
+                grid.innerHTML = filtered.map((game, index) => {
+                    const accent = game.accent || DEFAULT_ACCENTS[index % DEFAULT_ACCENTS.length];
+                    const playersHtml = game.players
+                        ? `<span class="card-badge">👥 ${escapeHtml(game.players)}</span>`
+                        : "";
+                    const badgeHtml = game.badge
+                        ? `<span class="card-badge">${escapeHtml(game.badge)}</span>`
+                        : "";
+
+                    return `
+                        <a class="game-card" href="./${encodeURI(game.file)}" style="--accent: ${accent};">
+                            <div class="card-top">
+                                <div class="card-icon" aria-hidden="true">${escapeHtml(game.icon || "🎮")}</div>
+                                <div class="card-badges">
+                                    ${playersHtml}
+                                    ${badgeHtml}
+                                </div>
                             </div>
-                        </div>
-                        <div class="card-body">
-                            <h3 class="card-title">${escapeHtml(game.name)}</h3>
-                            <p class="card-desc">${escapeHtml(game.desc || "")}</p>
-                        </div>
-                        <div class="card-footer">
-                            <span class="play-pill">Play Now &rarr;</span>
-                        </div>
-                    </a>
-                `;
-            }).join("");
+                            <div class="card-body">
+                                <h3 class="card-title">${escapeHtml(game.name)}</h3>
+                                <p class="card-desc">${escapeHtml(game.desc || "")}</p>
+                            </div>
+                            <div class="card-footer">
+                                <span class="play-pill">Play Now &rarr;</span>
+                            </div>
+                        </a>
+                    `;
+                }).join("");
+            }
+
+            chipsWrap.addEventListener("click", (e) => {
+                const chip = e.target.closest("[data-cat]");
+                if (!chip) return;
+                activeCategory = chip.dataset.cat;
+                renderChips();
+                renderGames();
+            });
+
+            searchInput.addEventListener("input", renderGames);
+            playersSelect.addEventListener("change", renderGames);
+
+            renderChips();
+            renderGames();
         })();
     </script>
 </body>
