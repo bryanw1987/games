@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -805,6 +805,7 @@
     }
 
     async function ensureAuth() {
+  if (window.ARCADE_AUTH?.ready) { try { await window.ARCADE_AUTH.ready; } catch {} }
       if (auth.currentUser) { currentUser = auth.currentUser; return currentUser; }
       try {
         const cred = await signInAnonymously(auth);
