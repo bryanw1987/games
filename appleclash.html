@@ -766,6 +766,7 @@
     }
 
     async function ensureAuth() {
+  if (typeof auth.authStateReady === 'function') { try { await auth.authStateReady(); } catch {} }
   if (window.ARCADE_AUTH?.ready) { try { await window.ARCADE_AUTH.ready; } catch {} }
       if (auth.currentUser) { currentUser = auth.currentUser; return currentUser; }
       try {
