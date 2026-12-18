@@ -22,6 +22,20 @@ window.PARTY_GAMES = [
     desc: "Guess the price — closest without going over wins! First to 3."
   },
   {
+    name: "Murdoku",
+    file: "murdoku.html",
+    icon: "🕵️",
+    players: "1+ Players",
+    desc: "Randomized 6×6 Murder Sudoku with unique solutions, dynamic clues, pencil notes, and live rooms."
+  },
+  {
+    name: "CritterDoku",
+    file: "critterdoku.html",
+    icon: "🦊",
+    players: "1+ Players",
+    desc: "Cat-free color-zone logic puzzles with no-touching rules, 6 critter packs, and multiplayer races."
+  },
+  {
     name: "PsychOut",
     file: "psychout.html",
     icon: "😜",
