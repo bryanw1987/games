@@ -45,6 +45,15 @@ window.PARTY_GAMES = [
     accent: "#f59e0b"
   },
   {
+    name: "QuipClash",
+    file: "quipclash.html",
+    icon: "😂",
+    players: "3+ Players",
+    desc: "Head-to-head comedy battle: write your funniest answer and let the room vote.",
+    badge: "Party",
+    accent: "#38bdf8"
+  },
+  {
     name: "PsychOut",
     file: "psychout.html",
     icon: "😜",
