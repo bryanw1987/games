@@ -249,9 +249,22 @@
 
       // Hold'em Chips tab
       try {
+        const users = await loadUsersOnce();
+        const nameMap = {};
+        for (const u of users) {
+          const id = u.uid || u.id;
+          if (id && u.displayName) nameMap[id] = u.displayName;
+        }
         const snap = await getDocs(query(collection(db, "holdem_bankrolls"), limit(100)));
         const sorted = snap.docs
-          .map((d) => ({ id: d.id, ...d.data() }))
+          .map((d) => {
+            const data = d.data();
+            return {
+              id: d.id,
+              ...data,
+              displayName: nameMap[d.id] || data.displayName || data.name
+            };
+          })
           .sort((a, b) => Number(b.chips || 0) - Number(a.chips || 0));
         renderTable(
           ["#", "Player", "Bankroll", "Updated"],
