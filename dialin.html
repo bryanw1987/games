@@ -268,12 +268,12 @@
 
   <script src="dialin-data.js"></script>
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
       getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot,
       collection, query, where, serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyAdZ5auDDA3El1UReu52GcMv88L7MVjyM4",
@@ -318,6 +318,8 @@
     }
 
     async function ensureAuth() {
+      if (typeof auth.authStateReady === 'function') { try { await auth.authStateReady(); } catch {} }
+      if (window.ARCADE_AUTH?.ready) { try { await window.ARCADE_AUTH.ready; } catch {} }
       if (auth.currentUser) return auth.currentUser;
       const cred = await signInAnonymously(auth);
       return cred.user;
