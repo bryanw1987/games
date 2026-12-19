@@ -1,0 +1,676 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DialIn — Spectrum Guessing Party Game</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #0f172a;
+      --surface-2: #1e293b;
+      --border: rgba(148, 163, 184, 0.2);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --gold: #facc15;
+      --green: #22c55e;
+      --orange: #fb923c;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top, #13203d 0%, var(--bg) 55%);
+      color: var(--text);
+      padding: 16px;
+    }
+    .wrap { max-width: 760px; margin: 0 auto; }
+    header {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      margin-bottom: 16px; flex-wrap: wrap;
+    }
+    h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.02em; }
+    .sub { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+    .hidden { display: none !important; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 560px) { .grid-2 { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.05em; }
+    input[type="text"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+    .btn {
+      border: none; border-radius: 11px; padding: 10px 16px;
+      font-weight: 700; font-size: 0.92rem; cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, #38bdf8, #2563eb); color: #fff; }
+    .btn-green { background: linear-gradient(135deg, #22c55e, #16a34a); color: #fff; }
+    .btn-gold { background: linear-gradient(135deg, #facc15, #d97706); color: #1c1917; }
+    .btn-ghost { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 7px 12px; font-size: 0.82rem; border-radius: 9px; }
+    .room-pill {
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 999px; font-size: 0.85rem; letter-spacing: 0.08em;
+    }
+    .spectrum-labels {
+      display: flex; justify-content: space-between; gap: 12px;
+      font-weight: 800; font-size: 1.05rem; margin-bottom: 10px;
+    }
+    .spectrum-labels span:first-child { color: #93c5fd; }
+    .spectrum-labels span:last-child { color: #fca5a5; text-align: right; }
+    .track {
+      position: relative;
+      height: 54px;
+      border-radius: 14px;
+      background: linear-gradient(90deg, #1d4ed8 0%, #334155 50%, #dc2626 100%);
+      border: 1px solid rgba(255,255,255,0.18);
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .band { position: absolute; top: 0; bottom: 0; opacity: 0.92; }
+    .band-2 { background: rgba(251, 146, 60, 0.72); }
+    .band-3 { background: rgba(250, 204, 21, 0.85); }
+    .band-4 { background: rgba(34, 197, 94, 0.95); }
+    .marker {
+      position: absolute; top: 2px; bottom: 2px; width: 4px;
+      transform: translateX(-50%);
+      border-radius: 3px;
+      box-shadow: 0 0 8px rgba(0,0,0,0.8);
+      z-index: 3;
+    }
+    .marker-label {
+      position: absolute; top: 6px; transform: translateX(-50%);
+      background: rgba(7, 11, 20, 0.92); color: #fff;
+      font-size: 0.7rem; font-weight: 700; padding: 2px 6px;
+      border-radius: 6px; white-space: nowrap; z-index: 4;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    input[type="range"] {
+      width: 100%; margin: 8px 0 12px; accent-color: var(--accent); height: 28px; cursor: pointer;
+    }
+    .clue-box {
+      background: var(--surface-2); border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 14px; padding: 14px; text-align: center; margin: 12px 0;
+    }
+    .clue-word { font-size: 1.5rem; font-weight: 900; color: var(--gold); letter-spacing: 0.02em; }
+    .player-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 12px; border-radius: 10px; background: var(--surface-2); font-size: 0.92rem;
+    }
+    .toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      background: #1e293b; color: #f8fafc; border: 1px solid var(--border);
+      padding: 10px 16px; border-radius: 999px; font-size: 0.88rem; z-index: 99;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    }
+    .lobby-code {
+      font-size: 2.1rem; font-weight: 900; letter-spacing: 0.2em; color: var(--accent);
+      background: var(--surface-2); border-radius: 14px; padding: 14px; text-align: center; margin: 12px 0;
+    }
+    .badge { font-size: 0.72rem; padding: 2px 7px; border-radius: 999px; background: rgba(56,189,248,0.18); color: #7dd3fc; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>🎚️ DialIn</h1>
+        <p class="sub">Give a clue on the spectrum. Slide your dial closest to the secret target.</p>
+      </div>
+      <div class="row">
+        <span id="header-room" class="room-pill hidden">ROOM: <strong id="header-code">------</strong></span>
+        <button id="btn-leave" class="btn btn-ghost btn-sm hidden" type="button">Leave</button>
+      </div>
+    </header>
+
+    <!-- SETUP VIEW -->
+    <section id="view-setup" class="card">
+      <div class="grid-2">
+        <div>
+          <label for="player-name">Your Name</label>
+          <input id="player-name" type="text" maxlength="20" placeholder="Enter display name" />
+        </div>
+        <div>
+          <label for="turns-per-player">Psychic Turns Per Player</label>
+          <select id="turns-per-player">
+            <option value="1">1 Turn Each (Quick)</option>
+            <option value="2" selected>2 Turns Each (Standard)</option>
+            <option value="3">3 Turns Each (Long)</option>
+          </select>
+        </div>
+      </div>
+      <div class="row" style="margin-top: 14px;">
+        <button id="btn-host" class="btn btn-primary" style="flex:1;" type="button">🎤 Host Room</button>
+        <input id="join-code" type="text" maxlength="6" placeholder="CODE" style="width:115px; text-transform:uppercase; letter-spacing:0.12em;" />
+        <button id="btn-join" class="btn btn-green" type="button">Join</button>
+      </div>
+    </section>
+
+    <!-- LOBBY VIEW -->
+    <section id="view-lobby" class="card hidden" style="text-align:center;">
+      <h2 style="margin:0 0 4px;">🏠 Waiting Lobby</h2>
+      <p class="sub">Share this code with everyone before starting:</p>
+      <div id="lobby-code" class="lobby-code">------</div>
+      <div style="text-align:left; font-size:0.78rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:6px;">Players Joined</div>
+      <div id="lobby-players" style="display:flex; flex-direction:column; gap:6px; margin-bottom:16px;"></div>
+      <button id="btn-start" class="btn btn-green hidden" style="width:100%;" type="button">▶ Start Game</button>
+      <p id="lobby-wait" class="sub" style="margin-top:10px;">Waiting for host to start the game…</p>
+    </section>
+
+    <!-- GAME VIEW -->
+    <section id="view-game" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+          <span class="badge" id="round-badge">Round 1</span>
+          <span class="sub" id="phase-status" style="margin:0;">Psychic is thinking…</span>
+        </div>
+
+        <div class="spectrum-labels">
+          <span id="left-label">Left</span>
+          <span id="right-label">Right</span>
+        </div>
+
+        <div class="track" id="track">
+          <div id="band-2" class="band band-2 hidden"></div>
+          <div id="band-3" class="band band-3 hidden"></div>
+          <div id="band-4" class="band band-4 hidden"></div>
+          <div id="target-pin" class="marker hidden" style="background:#fff;"></div>
+          <div id="guess-markers"></div>
+        </div>
+
+        <!-- Clue Display -->
+        <div id="clue-display" class="clue-box hidden">
+          <div style="font-size:0.75rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.08em;">Clue from <span id="clue-author">Psychic</span></div>
+          <div id="clue-word" class="clue-word">—</div>
+        </div>
+
+        <!-- Psychic Clue Input -->
+        <div id="psychic-panel" class="hidden">
+          <p class="sub" style="margin-bottom:8px;">You are the <strong>Psychic</strong>! Only you can see the target zone above. Give a clue that hints at where it falls on the spectrum:</p>
+          <div class="row">
+            <input id="clue-input" type="text" maxlength="40" placeholder="Type a clue (e.g. 'Pizza', 'Camping')..." style="flex:1;" />
+            <button id="btn-submit-clue" class="btn btn-gold" type="button">Send Clue</button>
+          </div>
+        </div>
+
+        <!-- Guesser Slider Panel -->
+        <div id="guess-panel" class="hidden">
+          <label for="guess-slider">Your Guess: <strong id="guess-value" style="color:var(--accent);">50</strong></label>
+          <input id="guess-slider" type="range" min="0" max="100" value="50" />
+          <button id="btn-lock-guess" class="btn btn-primary" style="width:100%;" type="button">🔒 Lock In Guess</button>
+        </div>
+
+        <!-- Reveal Next Button (Host) -->
+        <div id="reveal-panel" class="hidden" style="margin-top:12px;">
+          <div id="reveal-summary" style="margin-bottom:10px; display:flex; flex-direction:column; gap:6px;"></div>
+          <button id="btn-next-round" class="btn btn-green hidden" style="width:100%;" type="button">Next Round →</button>
+          <p id="next-wait" class="sub" style="text-align:center; margin:8px 0 0;">Waiting for host to continue…</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:0.78rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:8px;">Scoreboard</div>
+        <div id="scoreboard" style="display:flex; flex-direction:column; gap:6px;"></div>
+      </div>
+    </section>
+
+    <!-- GAME OVER VIEW -->
+    <section id="view-over" class="card hidden" style="text-align:center;">
+      <h2 style="margin:0 0 6px;">🏆 Final Results</h2>
+      <div id="final-standings" style="display:flex; flex-direction:column; gap:6px; margin:14px 0;"></div>
+      <button id="btn-play-again" class="btn btn-primary" type="button">Play Again</button>
+    </section>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="dialin-data.js"></script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot,
+      collection, query, where, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAdZ5auDDA3El1UReu52GcMv88L7MVjyM4",
+      authDomain: "bwtrivia.firebaseapp.com",
+      projectId: "bwtrivia",
+      storageBucket: "bwtrivia.firebasestorage.app",
+      messagingSenderId: "905208729759",
+      appId: "1:905208729759:web:07633ff00736c3a387d2aa",
+      measurementId: "G-QKW9L9WHMZ"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const $ = (id) => document.getElementById(id);
+    const escapeHtml = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+    const SPECTRUMS = Array.isArray(window.DIALIN_SPECTRUMS) && window.DIALIN_SPECTRUMS.length
+      ? window.DIALIN_SPECTRUMS
+      : [["Underrated","Overrated"], ["Harmless","Dangerous"], ["Cheap","Expensive"]];
+
+    let me = null;
+    let roomCode = null;
+    let roomData = null;
+    let players = [];
+    let unsubRoom = null;
+    let unsubPlayers = null;
+
+    const savedName = localStorage.getItem("dialin_name");
+    if (savedName) $("player-name").value = savedName;
+    $("player-name").addEventListener("input", () => {
+      localStorage.setItem("dialin_name", $("player-name").value.trim());
+    });
+
+    function showToast(msg) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add("hidden"), 2600);
+    }
+
+    async function ensureAuth() {
+      if (auth.currentUser) return auth.currentUser;
+      const cred = await signInAnonymously(auth);
+      return cred.user;
+    }
+
+    function myName() {
+      return $("player-name").value.trim() || (me && me.displayName) || "Player";
+    }
+
+    function showView(view) {
+      ["view-setup","view-lobby","view-game","view-over"].forEach((id) => {
+        $(id).classList.toggle("hidden", id !== view);
+      });
+      const inRoom = view !== "view-setup";
+      $("header-room").classList.toggle("hidden", !inRoom);
+      $("btn-leave").classList.toggle("hidden", !inRoom);
+    }
+
+    function scoreForGuess(guess, target) {
+      const d = Math.abs(Number(guess) - Number(target));
+      if (d <= 4) return 4;
+      if (d <= 10) return 3;
+      if (d <= 17) return 2;
+      return 0;
+    }
+
+    function positionTargetBands(target, visible) {
+      const b2 = $("band-2"), b3 = $("band-3"), b4 = $("band-4"), pin = $("target-pin");
+      [b2, b3, b4, pin].forEach((el) => el.classList.toggle("hidden", !visible));
+      if (!visible) return;
+      const setBand = (el, halfWidth) => {
+        const left = Math.max(0, target - halfWidth);
+        const right = Math.min(100, target + halfWidth);
+        el.style.left = left + "%";
+        el.style.width = (right - left) + "%";
+      };
+      setBand(b2, 17);
+      setBand(b3, 10);
+      setBand(b4, 4);
+      pin.style.left = target + "%";
+    }
+
+    function renderMarkers(list, target, isReveal, isPsychic, clueGiverId) {
+      const box = $("guess-markers");
+      box.innerHTML = "";
+      if (!isReveal) {
+        if (!isPsychic && roomData?.phase === "guess") {
+          const val = Number($("guess-slider").value);
+          box.innerHTML = `<div class="marker" style="left:${val}%; background:#38bdf8;"></div>`;
+        }
+        return;
+      }
+      const colors = ["#38bdf8", "#f472b6", "#a78bfa", "#34d399", "#fbbf24", "#fb7185"];
+      list.filter((p) => p.uid !== clueGiverId && typeof p.guess === "number").forEach((p, idx) => {
+        const c = colors[idx % colors.length];
+        box.innerHTML += `
+          <div class="marker" style="left:${p.guess}%; background:${c};"></div>
+          <div class="marker-label" style="left:${Math.min(92, Math.max(8, p.guess))}%; top:${idx % 2 ? 28 : 4}px; border-color:${c};">${escapeHtml(p.name)}: ${p.guess}</div>
+        `;
+      });
+    }
+
+    function randomCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let out = "";
+      for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+
+    function pickSpectrum(usedIndices) {
+      const avail = SPECTRUMS.map((_, i) => i).filter((i) => !usedIndices.includes(i));
+      const pool = avail.length ? avail : SPECTRUMS.map((_, i) => i);
+      const idx = pool[Math.floor(Math.random() * pool.length)];
+      return { idx, pair: SPECTRUMS[idx] };
+    }
+
+    async function leaveRoom() {
+      if (unsubRoom) { unsubRoom(); unsubRoom = null; }
+      if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
+      roomCode = null;
+      roomData = null;
+      players = [];
+      showView("view-setup");
+    }
+
+    $("btn-leave").addEventListener("click", leaveRoom);
+    $("btn-play-again").addEventListener("click", leaveRoom);
+
+    $("guess-slider").addEventListener("input", () => {
+      $("guess-value").textContent = $("guess-slider").value;
+      if (roomData && roomData.phase === "guess") {
+        renderMarkers(players, roomData.target, false, roomData.psychicUid === me?.uid, roomData.psychicUid);
+      }
+    });
+
+    function renderRoom() {
+      if (!roomData || !me) return;
+      $("header-code").textContent = roomCode;
+      const isHost = roomData.hostId === me.uid;
+      const isPsychic = roomData.psychicUid === me.uid;
+
+      if (roomData.status === "lobby") {
+        showView("view-lobby");
+        $("lobby-code").textContent = roomCode;
+        $("btn-start").classList.toggle("hidden", !isHost);
+        $("lobby-wait").classList.toggle("hidden", isHost);
+        $("lobby-players").innerHTML = players.map((p) => `
+          <div class="player-row">
+            <span>${escapeHtml(p.name || "Player")}${p.uid === roomData.hostId ? " 👑" : ""}</span>
+            <span class="badge">${p.uid === roomData.hostId ? "Host" : "Ready"}</span>
+          </div>
+        `).join("");
+        return;
+      }
+
+      if (roomData.status === "finished") {
+        showView("view-over");
+        const sorted = [...players].sort((a, b) => (b.score || 0) - (a.score || 0));
+        $("final-standings").innerHTML = sorted.map((p, i) => `
+          <div class="player-row">
+            <span>#${i + 1} ${escapeHtml(p.name || "Player")}</span>
+            <strong>${p.score || 0} pts</strong>
+          </div>
+        `).join("");
+        return;
+      }
+
+      showView("view-game");
+      const totalRounds = (roomData.turnOrder?.length || 1) * (roomData.turnsPerPlayer || 2);
+      $("round-badge").textContent = `Round ${roomData.round || 1} / ${totalRounds}`;
+      $("left-label").textContent = roomData.leftLabel || "";
+      $("right-label").textContent = roomData.rightLabel || "";
+
+      const psychicName = players.find((p) => p.uid === roomData.psychicUid)?.name || "Psychic";
+      const myPlayer = players.find((p) => p.uid === me.uid);
+      const phase = roomData.phase;
+
+      $("clue-display").classList.toggle("hidden", !roomData.clue);
+      $("clue-author").textContent = psychicName;
+      $("clue-word").textContent = roomData.clue || "—";
+
+      $("psychic-panel").classList.toggle("hidden", !(phase === "clue" && isPsychic));
+      $("guess-panel").classList.toggle("hidden", !(phase === "guess" && !isPsychic && !myPlayer?.locked));
+      $("reveal-panel").classList.toggle("hidden", phase !== "reveal");
+      $("btn-next-round").classList.toggle("hidden", !isHost);
+      $("next-wait").classList.toggle("hidden", isHost);
+
+      if (phase === "clue") {
+        $("phase-status").textContent = isPsychic ? "Your turn! Give a clue." : `Waiting for ${psychicName} to give a clue…`;
+        positionTargetBands(roomData.target, isPsychic);
+        renderMarkers(players, roomData.target, false, isPsychic, roomData.psychicUid);
+      } else if (phase === "guess") {
+        $("phase-status").textContent = isPsychic
+          ? "Players are dialing in their guesses…"
+          : (myPlayer?.locked ? "Guess locked! Waiting for others…" : "Slide the dial and lock in!");
+        positionTargetBands(roomData.target, isPsychic);
+        renderMarkers(players, roomData.target, false, isPsychic, roomData.psychicUid);
+      } else if (phase === "reveal") {
+        $("phase-status").textContent = `Target was ${roomData.target}!`;
+        positionTargetBands(roomData.target, true);
+        renderMarkers(players, roomData.target, true, isPsychic, roomData.psychicUid);
+        const rows = players.filter((p) => p.uid !== roomData.psychicUid).map((p) => {
+          const pts = typeof p.lastPoints === "number" ? p.lastPoints : 0;
+          return `<div class="player-row"><span>${escapeHtml(p.name)} guessed <strong>${p.guess ?? "—"}</strong></span><strong style="color:${pts >= 3 ? "#4ade80" : pts === 2 ? "#facc15" : "#94a3b8"};">+${pts} pts</strong></div>`;
+        });
+        const psy = players.find((p) => p.uid === roomData.psychicUid);
+        if (psy) {
+          rows.push(`<div class="player-row"><span>🧠 ${escapeHtml(psy.name)} (Psychic bonus)</span><strong style="color:#38bdf8;">+${psy.lastPoints || 0} pts</strong></div>`);
+        }
+        $("reveal-summary").innerHTML = rows.join("");
+      }
+
+      const sorted = [...players].sort((a, b) => (b.score || 0) - (a.score || 0));
+      $("scoreboard").innerHTML = sorted.map((p) => `
+        <div class="player-row">
+          <span>${p.uid === roomData.psychicUid ? "🧠 " : ""}${escapeHtml(p.name || "Player")}${phase === "guess" && p.uid !== roomData.psychicUid ? (p.locked ? " ✅" : " ⏳") : ""}</span>
+          <strong>${p.score || 0} pts</strong>
+        </div>
+      `).join("");
+    }
+
+    function attachListeners(code) {
+      if (unsubRoom) unsubRoom();
+      if (unsubPlayers) unsubPlayers();
+
+      unsubRoom = onSnapshot(doc(db, "dialin_rooms", code), (snap) => {
+        if (!snap.exists()) return;
+        roomData = snap.data();
+        renderRoom();
+      });
+
+      const pq = query(collection(db, "dialin_players"), where("roomCode", "==", code));
+      unsubPlayers = onSnapshot(pq, async (snap) => {
+        players = snap.docs.map((d) => d.data());
+        renderRoom();
+
+        // Auto-reveal when host sees all guessers locked
+        if (roomData && roomData.hostId === me?.uid && roomData.phase === "guess") {
+          const guessers = players.filter((p) => p.uid !== roomData.psychicUid);
+          if (guessers.length > 0 && guessers.every((p) => p.locked)) {
+            await revealRound();
+          }
+        }
+      });
+    }
+
+    async function revealRound() {
+      if (!roomData || roomData.phase !== "guess") return;
+      const target = roomData.target;
+      const guessers = players.filter((p) => p.uid !== roomData.psychicUid);
+      let maxPts = 0;
+      for (const p of guessers) {
+        const pts = typeof p.guess === "number" ? scoreForGuess(p.guess, target) : 0;
+        if (pts > maxPts) maxPts = pts;
+        await updateDoc(doc(db, "dialin_players", `${roomCode}_${p.uid}`), {
+          score: (p.score || 0) + pts,
+          lastPoints: pts
+        });
+      }
+      const psy = players.find((p) => p.uid === roomData.psychicUid);
+      if (psy) {
+        const bonus = maxPts >= 3 ? Math.min(4, maxPts) : (maxPts === 2 ? 1 : 0);
+        await updateDoc(doc(db, "dialin_players", `${roomCode}_${psy.uid}`), {
+          score: (psy.score || 0) + bonus,
+          lastPoints: bonus
+        });
+      }
+      await updateDoc(doc(db, "dialin_rooms", roomCode), {
+        phase: "reveal",
+        updatedAt: serverTimestamp()
+      });
+    }
+
+    $("btn-host").addEventListener("click", async () => {
+      try {
+        me = await ensureAuth();
+        const code = randomCode();
+        roomCode = code;
+        const turns = Number($("turns-per-player").value) || 2;
+        await setDoc(doc(db, "dialin_rooms", code), {
+          code,
+          hostId: me.uid,
+          status: "lobby",
+          turnsPerPlayer: turns,
+          usedIndices: [],
+          round: 0,
+          createdAt: serverTimestamp()
+        });
+        await setDoc(doc(db, "dialin_players", `${code}_${me.uid}`), {
+          roomCode: code,
+          uid: me.uid,
+          name: myName(),
+          score: 0,
+          locked: false,
+          guess: null,
+          lastPoints: 0,
+          joinedAt: Date.now()
+        });
+        attachListeners(code);
+      } catch (err) {
+        showToast("Could not host: " + err.message);
+      }
+    });
+
+    $("btn-join").addEventListener("click", async () => {
+      const code = $("join-code").value.trim().toUpperCase();
+      if (code.length < 4) { showToast("Enter a 6-letter room code."); return; }
+      try {
+        me = await ensureAuth();
+        const snap = await getDoc(doc(db, "dialin_rooms", code));
+        if (!snap.exists()) { showToast("Room not found."); return; }
+        roomCode = code;
+        await setDoc(doc(db, "dialin_players", `${code}_${me.uid}`), {
+          roomCode: code,
+          uid: me.uid,
+          name: myName(),
+          score: 0,
+          locked: false,
+          guess: null,
+          lastPoints: 0,
+          joinedAt: Date.now()
+        }, { merge: true });
+        attachListeners(code);
+      } catch (err) {
+        showToast("Join failed: " + err.message);
+      }
+    });
+
+    $("btn-start").addEventListener("click", async () => {
+      if (!roomData || players.length < 2) {
+        showToast("Need at least 2 players to start.");
+        return;
+      }
+      const turnOrder = players.map((p) => p.uid);
+      const { idx, pair } = pickSpectrum([]);
+      const target = 12 + Math.floor(Math.random() * 77);
+      await updateDoc(doc(db, "dialin_rooms", roomCode), {
+        status: "playing",
+        phase: "clue",
+        round: 1,
+        turnOrder,
+        psychicUid: turnOrder[0],
+        leftLabel: pair[0],
+        rightLabel: pair[1],
+        target,
+        clue: "",
+        usedIndices: [idx],
+        updatedAt: serverTimestamp()
+      });
+    });
+
+    $("btn-submit-clue").addEventListener("click", async () => {
+      const clue = $("clue-input").value.trim();
+      if (!clue) { showToast("Type a clue first."); return; }
+      $("clue-input").value = "";
+      for (const p of players) {
+        await updateDoc(doc(db, "dialin_players", `${roomCode}_${p.uid}`), {
+          locked: false,
+          guess: null,
+          lastPoints: 0
+        });
+      }
+      await updateDoc(doc(db, "dialin_rooms", roomCode), {
+        clue,
+        phase: "guess",
+        updatedAt: serverTimestamp()
+      });
+    });
+
+    $("btn-lock-guess").addEventListener("click", async () => {
+      const g = Number($("guess-slider").value);
+      await updateDoc(doc(db, "dialin_players", `${roomCode}_${me.uid}`), {
+        guess: g,
+        locked: true
+      });
+      showToast(`Locked in ${g}!`);
+    });
+
+    $("btn-next-round").addEventListener("click", async () => {
+      if (!roomData) return;
+      const totalRounds = (roomData.turnOrder?.length || 1) * (roomData.turnsPerPlayer || 2);
+      const nextRound = (roomData.round || 1) + 1;
+      if (nextRound > totalRounds) {
+        await updateDoc(doc(db, "dialin_rooms", roomCode), {
+          status: "finished",
+          updatedAt: serverTimestamp()
+        });
+        return;
+      }
+      const used = Array.isArray(roomData.usedIndices) ? roomData.usedIndices : [];
+      const { idx, pair } = pickSpectrum(used);
+      const target = 12 + Math.floor(Math.random() * 77);
+      const nextPsychic = roomData.turnOrder[(nextRound - 1) % roomData.turnOrder.length];
+      for (const p of players) {
+        await updateDoc(doc(db, "dialin_players", `${roomCode}_${p.uid}`), {
+          locked: false,
+          guess: null,
+          lastPoints: 0
+        });
+      }
+      await updateDoc(doc(db, "dialin_rooms", roomCode), {
+        phase: "clue",
+        round: nextRound,
+        psychicUid: nextPsychic,
+        leftLabel: pair[0],
+        rightLabel: pair[1],
+        target,
+        clue: "",
+        usedIndices: [...used, idx],
+        updatedAt: serverTimestamp()
+      });
+    });
+  </script>
+
+  <script src="games-menu.js?v=9"></script>
+  <script type="module" src="arcade-auth.js?v=3"></script>
+</body>
+</html>
