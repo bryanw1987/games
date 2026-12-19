@@ -1120,6 +1120,20 @@
     function attachMp(code) {
       if (unsubRoom) unsubRoom();
       if (unsubPlayers) unsubPlayers();
+      const shareBox = $("mp-share-box");
+      if (shareBox) shareBox.classList.remove("hidden");
+      if ($("lobby-code")) $("lobby-code").textContent = code;
+      const cgJoinUrl = `${location.origin}${location.pathname}?code=${encodeURIComponent(code)}`;
+      const cgQr = $("lobby-qr");
+      const cgQrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(cgJoinUrl)}`;
+      if (cgQr && cgQr.src !== cgQrSrc) cgQr.src = cgQrSrc;
+      const cgCopy = $("btn-cd-copy-link");
+      if (cgCopy && !cgCopy._bound) {
+        cgCopy._bound = true;
+        cgCopy.addEventListener("click", () => {
+          navigator.clipboard?.writeText(cgJoinUrl).then(() => showToast("Join link copied!"));
+        });
+      }
       unsubRoom = onSnapshot(doc(db, "crimegrid_rooms", code), (snap) => {
         if (!snap.exists()) return;
         const d = snap.data();
@@ -1150,6 +1164,9 @@
         }, { merge: true });
       } catch {}
     }
+
+    const urlCode = new URLSearchParams(window.location.search).get("code");
+    if (urlCode && $("mp-join-code")) { $("mp-join-code").value = urlCode.toUpperCase().slice(0, 6); }
 
     $("btn-host-mp").addEventListener("click", async () => {
       try {
