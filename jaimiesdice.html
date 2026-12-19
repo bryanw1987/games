@@ -131,8 +131,8 @@
         <div>
           <label for="target-score">Target Score to Win</label>
           <select id="target-score">
-            <option value="50">50 Points (Quick)</option>
-            <option value="100" selected>100 Points (Classic)</option>
+            <option value="50" selected>50 Points (Quick)</option>
+            <option value="100">100 Points (Classic)</option>
             <option value="150">150 Points (Long)</option>
           </select>
         </div>
@@ -160,7 +160,7 @@
       <div class="card">
         <div class="row" style="justify-content:space-between; margin-bottom:8px;">
           <span class="badge" id="turn-badge">Turn</span>
-          <span class="sub" id="goal-badge" style="margin:0;">First to 100 pts</span>
+          <span class="sub" id="goal-badge" style="margin:0;">First to 50 pts</span>
         </div>
 
         <div class="dice-stage">
@@ -321,7 +321,7 @@
       const isMyTurn = activeUid === me.uid;
 
       $("turn-badge").textContent = isMyTurn ? "YOUR TURN" : `${activePlayer?.name || "Player"}'s Turn`;
-      $("goal-badge").textContent = `First to ${roomData.targetScore || 100} pts`;
+      $("goal-badge").textContent = `First to ${roomData.targetScore || 50} pts`;
 
       const dieEl = $("die-face");
       const lastRoll = roomData.lastRoll || 0;
@@ -369,7 +369,7 @@
         me = await ensureAuth();
         const code = randomCode();
         roomCode = code;
-        const target = Number($("target-score").value) || 100;
+        const target = Number($("target-score").value) || 50;
         await setDoc(doc(db, "jaimiesdice_rooms", code), {
           code,
           hostId: me.uid,
@@ -485,7 +485,7 @@
         await updateDoc(doc(db, "jaimiesdice_players", `${roomCode}_${me.uid}`), {
           score: newScore
         });
-        if (newScore >= (roomData.targetScore || 100)) {
+        if (newScore >= (roomData.targetScore || 50)) {
           await updateDoc(doc(db, "jaimiesdice_rooms", roomCode), {
             status: "finished",
             turnPoints: 0,
