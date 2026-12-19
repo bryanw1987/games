@@ -633,3 +633,40 @@ window.PARTY_GAMES = [
 
 
 
+
+
+/* === Global Rank Badge Helper & Floating Pill === */
+window.__RANK_MAP__ = window.__RANK_MAP__ || { overall: {} };
+
+window.getRankBadgeHtml = function (uid, gameKey) {
+  if (!uid || !window.__RANK_MAP__) return "";
+  const overall = window.__RANK_MAP__.overall ? window.__RANK_MAP__.overall[uid] : null;
+  const gameRank = (gameKey && window.__RANK_MAP__[gameKey]) ? window.__RANK_MAP__[gameKey][uid] : null;
+  const parts = [];
+  if (gameRank === 1) parts.push('<span class="rk-badge rk-gold">👑 #1</span>');
+  else if (gameRank && gameRank <= 3) parts.push('<span class="rk-badge rk-silver">#' + gameRank + '</span>');
+  if (overall === 1 && gameRank !== 1) parts.push('<span class="rk-badge rk-overall">🏆 Site #1</span>');
+  return parts.join(" ");
+};
+
+(function injectGlobalRankUI() {
+  if (!document.getElementById("rk-badge-style")) {
+    const st = document.createElement("style");
+    st.id = "rk-badge-style";
+    st.textContent = [
+      ".rk-badge{display:inline-flex;align-items:center;gap:3px;margin-left:5px;padding:1px 6px;border-radius:999px;font:800 11px/1.3 system-ui,sans-serif;vertical-align:middle;}",
+      ".rk-gold{background:rgba(250,204,21,0.2);color:#facc15;border:1px solid rgba(250,204,21,0.5);}",
+      ".rk-silver{background:rgba(226,232,240,0.16);color:#e2e8f0;border:1px solid rgba(226,232,240,0.4);}",
+      ".rk-overall{background:rgba(56,189,248,0.2);color:#38bdf8;border:1px solid rgba(56,189,248,0.45);}"
+    ].join("");
+    document.head.appendChild(st);
+  }
+  if (!document.getElementById("global-rank-pill") && !location.pathname.endsWith("leaderboard.html")) {
+    const pill = document.createElement("a");
+    pill.id = "global-rank-pill";
+    pill.href = "./leaderboard.html";
+    pill.textContent = "🏆 Leaderboard";
+    pill.style.cssText = "position:fixed;top:12px;right:64px;z-index:9998;padding:6px 12px;border-radius:999px;background:rgba(15,23,42,0.88);border:1px solid rgba(148,163,184,0.3);color:#f8fafc;font:700 12px/1 system-ui,sans-serif;text-decoration:none;backdrop-filter:blur(8px);";
+    document.body.appendChild(pill);
+  }
+})();

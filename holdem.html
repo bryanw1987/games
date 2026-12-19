@@ -2026,7 +2026,7 @@
         return `
           <div class="seat-card ${isMe ? "me" : ""} ${isAct ? "active-turn" : ""} ${isWin ? "winner-seat" : ""} ${s.folded ? "folded" : ""}">
             <div class="sc-head">
-              <span class="sc-name">${iconPrefix}${escapeHtml(s.name)}</span>
+              <span class="sc-name">${iconPrefix}${escapeHtml(s.name)}${window.getRankBadgeHtml ? window.getRankBadgeHtml(s.uid, "holdem") : ""}</span>
               <span>${tags}</span>
             </div>
             <div class="sc-chips">${fmtChips(s.chips)}</div>
