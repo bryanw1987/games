@@ -727,11 +727,28 @@
     function saveBankroll(amount) {
       const clean = Math.max(0, Math.round(Number(amount) || 0));
       localStorage.setItem(BANKROLL_KEY, String(clean));
+      if (currentUser && !currentUser.isAnonymous && db) {
+        setDoc(doc(db, "holdem_bankrolls", currentUser.uid), { chips: clean, updatedAt: serverTimestamp() }, { merge: true }).catch(() => {});
+      }
       updateBankrollUI(clean);
     }
 
+        async function setHoldemRevealChoice(reveal) {
+      if (!currentTableRef || !currentUser) return;
+      const key = `revealedWinners.${currentUser.uid}`;
+      await updateDoc(currentTableRef, {
+        [`revealedWinners.${currentUser.uid}`]: Boolean(reveal),
+        lastAction: reveal ? `🃏 Winner chose to show their cards!` : `🙈 Winner mucked their cards.`
+      }).catch(() => {});
+    }
+    window.setHoldemRevealChoice = setHoldemRevealChoice;
     function updateBankrollUI(amount = getSavedBankroll()) {
-      $("header-bankroll").textContent = `💰 Bankroll: ${fmtChips(amount)}`;
+      const signedInUser = (currentUser && !currentUser.isAnonymous)
+        ? (currentUser.displayName || currentUser.email || "Signed In")
+        : (window.ARCADE_AUTH?.currentUser?.displayName || window.ARCADE_AUTH?.user?.email || null);
+      $("header-bankroll").textContent = signedInUser
+        ? `💰 Bankroll: ${fmtChips(amount)} • ${signedInUser}`
+        : `💰 Bankroll: ${fmtChips(amount)} (Guest)`;
       $("btn-create-table").textContent = `🃏 Open Table & Sit Down (${fmtChips(amount)})`;
       $("home-rebuy-bar").classList.toggle("hidden", amount > 0);
       if (openTables.length) renderOpenTables();
@@ -841,7 +858,21 @@
         throw err;
       }
     }
-    onAuthStateChanged(auth, (u) => { if (u) currentUser = u; });
+    onAuthStateChanged(auth, async (u) => {
+      currentUser = u;
+      if (u && !u.isAnonymous && db) {
+        try {
+          const snap = await getDoc(doc(db, "holdem_bankrolls", u.uid));
+          if (snap.exists() && typeof snap.data()?.chips === "number") {
+            const cloudChips = Math.max(0, Math.floor(snap.data().chips));
+            localStorage.setItem(BANKROLL_KEY, String(cloudChips));
+          } else {
+            await setDoc(doc(db, "holdem_bankrolls", u.uid), { chips: getSavedBankroll(), updatedAt: serverTimestamp() }, { merge: true });
+          }
+        } catch (e) { /* keep local bankroll fallback */ }
+      }
+      updateBankrollUI();
+    });
 
     // ==================== 7-CARD POKER HAND EVALUATOR ====================
     function score5(cards) {
