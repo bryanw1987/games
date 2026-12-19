@@ -1,0 +1,518 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jaimie's Dice — Press Your Luck</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #0f172a;
+      --surface-2: #1e293b;
+      --border: rgba(148, 163, 184, 0.2);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --gold: #facc15;
+      --green: #22c55e;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top, #1f1735 0%, var(--bg) 55%);
+      color: var(--text);
+      padding: 16px;
+    }
+    .wrap { max-width: 720px; margin: 0 auto; }
+    header {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      margin-bottom: 16px; flex-wrap: wrap;
+    }
+    h1 { margin: 0; font-size: 1.55rem; letter-spacing: -0.02em; }
+    .sub { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+    .hidden { display: none !important; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 560px) { .grid-2 { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.05em; }
+    input[type="text"], select {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text); font-size: 0.95rem;
+    }
+    .btn {
+      border: none; border-radius: 11px; padding: 11px 16px;
+      font-weight: 700; font-size: 0.95rem; cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, #38bdf8, #2563eb); color: #fff; }
+    .btn-green { background: linear-gradient(135deg, #22c55e, #16a34a); color: #fff; }
+    .btn-gold { background: linear-gradient(135deg, #facc15, #d97706); color: #1c1917; }
+    .btn-ghost { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 7px 12px; font-size: 0.82rem; border-radius: 9px; }
+    .room-pill {
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 999px; font-size: 0.85rem; letter-spacing: 0.08em;
+    }
+    .lobby-code {
+      font-size: 2.1rem; font-weight: 900; letter-spacing: 0.2em; color: var(--accent);
+      background: var(--surface-2); border-radius: 14px; padding: 14px; text-align: center; margin: 12px 0;
+    }
+    .dice-stage {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 18px 10px; gap: 10px;
+    }
+    .die {
+      width: 108px; height: 108px; border-radius: 22px;
+      background: linear-gradient(145deg, #f8fafc, #cbd5e1);
+      color: #0f172a; font-size: 4.8rem; line-height: 108px; text-align: center;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.45), inset 0 -4px 10px rgba(0,0,0,0.18);
+      user-select: none;
+      transition: transform 0.15s ease;
+    }
+    .die.scratch {
+      background: linear-gradient(145deg, #fca5a5, #ef4444);
+      color: #fff;
+    }
+    .die.rolling { transform: rotate(18deg) scale(1.06); }
+    .turn-bank {
+      font-size: 2rem; font-weight: 900; color: var(--gold);
+    }
+    .player-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 12px; border-radius: 10px; background: var(--surface-2); font-size: 0.94rem;
+    }
+    .player-row.active {
+      border: 1px solid rgba(56, 189, 248, 0.7);
+      background: rgba(56, 189, 248, 0.12);
+    }
+    .badge { font-size: 0.72rem; padding: 2px 7px; border-radius: 999px; background: rgba(56,189,248,0.18); color: #7dd3fc; font-weight: 700; }
+    .toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      background: #1e293b; color: #f8fafc; border: 1px solid var(--border);
+      padding: 10px 16px; border-radius: 999px; font-size: 0.88rem; z-index: 99;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>🎲 Jaimie's Dice</h1>
+        <p class="sub">Roll to build your turn points. Bank to keep them—roll a 1 and you scratch!</p>
+      </div>
+      <div class="row">
+        <span id="header-room" class="room-pill hidden">ROOM: <strong id="header-code">------</strong></span>
+        <button id="btn-leave" class="btn btn-ghost btn-sm hidden" type="button">Leave</button>
+      </div>
+    </header>
+
+    <!-- SETUP VIEW -->
+    <section id="view-setup" class="card">
+      <div class="grid-2">
+        <div>
+          <label for="player-name">Your Name</label>
+          <input id="player-name" type="text" maxlength="20" placeholder="Enter display name" />
+        </div>
+        <div>
+          <label for="target-score">Target Score to Win</label>
+          <select id="target-score">
+            <option value="50">50 Points (Quick)</option>
+            <option value="100" selected>100 Points (Classic)</option>
+            <option value="150">150 Points (Long)</option>
+          </select>
+        </div>
+      </div>
+      <div class="row" style="margin-top: 14px;">
+        <button id="btn-host" class="btn btn-primary" style="flex:1;" type="button">🎤 Host Room</button>
+        <input id="join-code" type="text" maxlength="6" placeholder="CODE" style="width:115px; text-transform:uppercase; letter-spacing:0.12em;" />
+        <button id="btn-join" class="btn btn-green" type="button">Join</button>
+      </div>
+    </section>
+
+    <!-- LOBBY VIEW -->
+    <section id="view-lobby" class="card hidden" style="text-align:center;">
+      <h2 style="margin:0 0 4px;">🏠 Waiting Lobby</h2>
+      <p class="sub">Share this code with everyone before starting (2+ players):</p>
+      <div id="lobby-code" class="lobby-code">------</div>
+      <div style="text-align:left; font-size:0.78rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:6px;">Players Joined</div>
+      <div id="lobby-players" style="display:flex; flex-direction:column; gap:6px; margin-bottom:16px;"></div>
+      <button id="btn-start" class="btn btn-green hidden" style="width:100%;" type="button">▶ Start Game</button>
+      <p id="lobby-wait" class="sub" style="margin-top:10px;">Waiting for host to start the game…</p>
+    </section>
+
+    <!-- GAME VIEW -->
+    <section id="view-game" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+          <span class="badge" id="turn-badge">Turn</span>
+          <span class="sub" id="goal-badge" style="margin:0;">First to 100 pts</span>
+        </div>
+
+        <div class="dice-stage">
+          <div id="die-face" class="die">⚀</div>
+          <div id="last-event" class="sub" style="font-size:0.98rem; text-align:center;">Ready to roll!</div>
+          <div style="text-align:center;">
+            <div style="font-size:0.75rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.08em;">Unbanked Turn Points</div>
+            <div id="turn-bank" class="turn-bank">0</div>
+          </div>
+        </div>
+
+        <div id="my-controls" class="grid-2 hidden" style="margin-top:8px;">
+          <button id="btn-roll" class="btn btn-primary" type="button">🎲 Roll Dice</button>
+          <button id="btn-bank" class="btn btn-gold" type="button">💰 Bank Points</button>
+        </div>
+        <p id="wait-turn-msg" class="sub" style="text-align:center; margin-top:8px;"></p>
+      </div>
+
+      <div class="card">
+        <div style="font-size:0.78rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:8px;">Scoreboard</div>
+        <div id="scoreboard" style="display:flex; flex-direction:column; gap:6px;"></div>
+      </div>
+    </section>
+
+    <!-- GAME OVER VIEW -->
+    <section id="view-over" class="card hidden" style="text-align:center;">
+      <h2 style="margin:0 0 6px;">🏆 Game Over!</h2>
+      <p id="winner-banner" class="sub" style="font-size:1.05rem; color:var(--gold); margin-bottom:14px;"></p>
+      <div id="final-standings" style="display:flex; flex-direction:column; gap:6px; margin-bottom:14px;"></div>
+      <button id="btn-play-again" class="btn btn-primary" type="button">Play Again</button>
+    </section>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot,
+      collection, query, where, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAdZ5auDDA3El1UReu52GcMv88L7MVjyM4",
+      authDomain: "bwtrivia.firebaseapp.com",
+      projectId: "bwtrivia",
+      storageBucket: "bwtrivia.firebasestorage.app",
+      messagingSenderId: "905208729759",
+      appId: "1:905208729759:web:07633ff00736c3a387d2aa",
+      measurementId: "G-QKW9L9WHMZ"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const $ = (id) => document.getElementById(id);
+    const escapeHtml = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    const DIE_FACES = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
+
+    let me = null;
+    let roomCode = null;
+    let roomData = null;
+    let players = [];
+    let unsubRoom = null;
+    let unsubPlayers = null;
+    let busy = false;
+
+    const savedName = localStorage.getItem("jaimiesdice_name");
+    if (savedName) $("player-name").value = savedName;
+    $("player-name").addEventListener("input", () => {
+      localStorage.setItem("jaimiesdice_name", $("player-name").value.trim());
+    });
+
+    function showToast(msg) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add("hidden"), 2500);
+    }
+
+    async function ensureAuth() {
+      if (auth.currentUser) return auth.currentUser;
+      const cred = await signInAnonymously(auth);
+      return cred.user;
+    }
+
+    function myName() {
+      return $("player-name").value.trim() || (me && me.displayName) || "Player";
+    }
+
+    function showView(view) {
+      ["view-setup","view-lobby","view-game","view-over"].forEach((id) => {
+        $(id).classList.toggle("hidden", id !== view);
+      });
+      const inRoom = view !== "view-setup";
+      $("header-room").classList.toggle("hidden", !inRoom);
+      $("btn-leave").classList.toggle("hidden", !inRoom);
+    }
+
+    function randomCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let out = "";
+      for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+
+    function leaveRoom() {
+      if (unsubRoom) { unsubRoom(); unsubRoom = null; }
+      if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
+      roomCode = null;
+      roomData = null;
+      players = [];
+      showView("view-setup");
+    }
+
+    $("btn-leave").addEventListener("click", leaveRoom);
+    $("btn-play-again").addEventListener("click", leaveRoom);
+
+    function render() {
+      if (!roomData || !me) return;
+      $("header-code").textContent = roomCode;
+      const isHost = roomData.hostId === me.uid;
+
+      if (roomData.status === "lobby") {
+        showView("view-lobby");
+        $("lobby-code").textContent = roomCode;
+        $("btn-start").classList.toggle("hidden", !isHost);
+        $("lobby-wait").classList.toggle("hidden", isHost);
+        $("lobby-players").innerHTML = players.map((p) => `
+          <div class="player-row">
+            <span>${escapeHtml(p.name || "Player")}${p.uid === roomData.hostId ? " 👑" : ""}</span>
+            <span class="badge">${p.uid === roomData.hostId ? "Host" : "Ready"}</span>
+          </div>
+        `).join("");
+        return;
+      }
+
+      if (roomData.status === "finished") {
+        showView("view-over");
+        const sorted = [...players].sort((a, b) => (b.score || 0) - (a.score || 0));
+        const winner = sorted[0];
+        $("winner-banner").textContent = winner ? `🎉 ${winner.name} wins with ${winner.score} points!` : "";
+        $("final-standings").innerHTML = sorted.map((p, i) => `
+          <div class="player-row">
+            <span>#${i + 1} ${escapeHtml(p.name || "Player")}</span>
+            <strong>${p.score || 0} pts</strong>
+          </div>
+        `).join("");
+        return;
+      }
+
+      showView("view-game");
+      const activeUid = roomData.turnOrder?.[roomData.turnIndex || 0];
+      const activePlayer = players.find((p) => p.uid === activeUid);
+      const isMyTurn = activeUid === me.uid;
+
+      $("turn-badge").textContent = isMyTurn ? "YOUR TURN" : `${activePlayer?.name || "Player"}'s Turn`;
+      $("goal-badge").textContent = `First to ${roomData.targetScore || 100} pts`;
+
+      const dieEl = $("die-face");
+      const lastRoll = roomData.lastRoll || 0;
+      dieEl.textContent = lastRoll >= 1 && lastRoll <= 6 ? DIE_FACES[lastRoll] : "🎲";
+      dieEl.classList.toggle("scratch", lastRoll === 1);
+
+      $("turn-bank").textContent = roomData.turnPoints || 0;
+      $("last-event").textContent = roomData.lastMessage || "Ready to roll!";
+
+      $("my-controls").classList.toggle("hidden", !isMyTurn);
+      $("btn-bank").disabled = (roomData.turnPoints || 0) <= 0 || busy;
+      $("btn-roll").disabled = busy;
+      $("wait-turn-msg").textContent = isMyTurn
+        ? "Roll again for more points, or bank what you have!"
+        : `Waiting for ${activePlayer?.name || "Player"}…`;
+
+      const sorted = [...players].sort((a, b) => (b.score || 0) - (a.score || 0));
+      $("scoreboard").innerHTML = sorted.map((p) => `
+        <div class="player-row ${p.uid === activeUid ? "active" : ""}">
+          <span>${p.uid === activeUid ? "🎲 " : ""}${escapeHtml(p.name || "Player")}</span>
+          <strong>${p.score || 0} pts</strong>
+        </div>
+      `).join("");
+    }
+
+    function attachListeners(code) {
+      if (unsubRoom) unsubRoom();
+      if (unsubPlayers) unsubPlayers();
+
+      unsubRoom = onSnapshot(doc(db, "jaimiesdice_rooms", code), (snap) => {
+        if (!snap.exists()) return;
+        roomData = snap.data();
+        render();
+      });
+
+      const pq = query(collection(db, "jaimiesdice_players"), where("roomCode", "==", code));
+      unsubPlayers = onSnapshot(pq, (snap) => {
+        players = snap.docs.map((d) => d.data());
+        render();
+      });
+    }
+
+    $("btn-host").addEventListener("click", async () => {
+      try {
+        me = await ensureAuth();
+        const code = randomCode();
+        roomCode = code;
+        const target = Number($("target-score").value) || 100;
+        await setDoc(doc(db, "jaimiesdice_rooms", code), {
+          code,
+          hostId: me.uid,
+          status: "lobby",
+          targetScore: target,
+          turnPoints: 0,
+          lastRoll: 0,
+          lastMessage: "Waiting for players…",
+          createdAt: serverTimestamp()
+        });
+        await setDoc(doc(db, "jaimiesdice_players", `${code}_${me.uid}`), {
+          roomCode: code,
+          uid: me.uid,
+          name: myName(),
+          score: 0,
+          joinedAt: Date.now()
+        });
+        attachListeners(code);
+      } catch (err) {
+        showToast("Could not host: " + err.message);
+      }
+    });
+
+    $("btn-join").addEventListener("click", async () => {
+      const code = $("join-code").value.trim().toUpperCase();
+      if (code.length < 4) { showToast("Enter a 6-letter room code."); return; }
+      try {
+        me = await ensureAuth();
+        const snap = await getDoc(doc(db, "jaimiesdice_rooms", code));
+        if (!snap.exists()) { showToast("Room not found."); return; }
+        roomCode = code;
+        await setDoc(doc(db, "jaimiesdice_players", `${code}_${me.uid}`), {
+          roomCode: code,
+          uid: me.uid,
+          name: myName(),
+          score: 0,
+          joinedAt: Date.now()
+        }, { merge: true });
+        attachListeners(code);
+      } catch (err) {
+        showToast("Join failed: " + err.message);
+      }
+    });
+
+    $("btn-start").addEventListener("click", async () => {
+      if (!roomData || players.length < 2) {
+        showToast("Need at least 2 players to start.");
+        return;
+      }
+      const turnOrder = players.map((p) => p.uid);
+      const firstName = players[0]?.name || "Player";
+      await updateDoc(doc(db, "jaimiesdice_rooms", roomCode), {
+        status: "playing",
+        turnOrder,
+        turnIndex: 0,
+        turnPoints: 0,
+        lastRoll: 0,
+        lastMessage: `${firstName} goes first — roll the dice!`,
+        updatedAt: serverTimestamp()
+      });
+    });
+
+    $("btn-roll").addEventListener("click", async () => {
+      if (!roomData || busy) return;
+      const activeUid = roomData.turnOrder?.[roomData.turnIndex || 0];
+      if (activeUid !== me.uid) return;
+      busy = true;
+      $("die-face").classList.add("rolling");
+      setTimeout(async () => {
+        try {
+          const roll = 1 + Math.floor(Math.random() * 6);
+          const pName = players.find((p) => p.uid === me.uid)?.name || "Player";
+          if (roll === 1) {
+            const nextIdx = ((roomData.turnIndex || 0) + 1) % roomData.turnOrder.length;
+            const nextName = players.find((p) => p.uid === roomData.turnOrder[nextIdx])?.name || "Next player";
+            await updateDoc(doc(db, "jaimiesdice_rooms", roomCode), {
+              lastRoll: 1,
+              turnPoints: 0,
+              turnIndex: nextIdx,
+              lastMessage: `💥 ${pName} rolled a 1 and SCRATCHED! Lost turn points — ${nextName}'s turn.`,
+              updatedAt: serverTimestamp()
+            });
+          } else {
+            const newTurnPts = (roomData.turnPoints || 0) + roll;
+            await updateDoc(doc(db, "jaimiesdice_rooms", roomCode), {
+              lastRoll: roll,
+              turnPoints: newTurnPts,
+              lastMessage: `${pName} rolled a ${roll}! Turn total is now ${newTurnPts}.`,
+              updatedAt: serverTimestamp()
+            });
+          }
+        } catch (err) {
+          showToast("Roll failed: " + err.message);
+        } finally {
+          $("die-face").classList.remove("rolling");
+          busy = false;
+          render();
+        }
+      }, 180);
+    });
+
+    $("btn-bank").addEventListener("click", async () => {
+      if (!roomData || busy) return;
+      const activeUid = roomData.turnOrder?.[roomData.turnIndex || 0];
+      if (activeUid !== me.uid) return;
+      const pts = roomData.turnPoints || 0;
+      if (pts <= 0) return;
+      busy = true;
+      try {
+        const myP = players.find((p) => p.uid === me.uid);
+        const newScore = (myP?.score || 0) + pts;
+        const pName = myP?.name || "Player";
+        await updateDoc(doc(db, "jaimiesdice_players", `${roomCode}_${me.uid}`), {
+          score: newScore
+        });
+        if (newScore >= (roomData.targetScore || 100)) {
+          await updateDoc(doc(db, "jaimiesdice_rooms", roomCode), {
+            status: "finished",
+            turnPoints: 0,
+            lastMessage: `🏆 ${pName} banked ${pts} and WON with ${newScore} points!`,
+            updatedAt: serverTimestamp()
+          });
+        } else {
+          const nextIdx = ((roomData.turnIndex || 0) + 1) % roomData.turnOrder.length;
+          const nextName = players.find((p) => p.uid === roomData.turnOrder[nextIdx])?.name || "Next player";
+          await updateDoc(doc(db, "jaimiesdice_rooms", roomCode), {
+            turnPoints: 0,
+            lastRoll: 0,
+            turnIndex: nextIdx,
+            lastMessage: `💰 ${pName} banked ${pts} pts (total: ${newScore}). ${nextName}'s turn!`,
+            updatedAt: serverTimestamp()
+          });
+        }
+      } catch (err) {
+        showToast("Bank failed: " + err.message);
+      } finally {
+        busy = false;
+        render();
+      }
+    });
+  </script>
+
+  <script src="games-menu.js?v=9"></script>
+  <script type="module" src="arcade-auth.js?v=3"></script>
+</body>
+</html>

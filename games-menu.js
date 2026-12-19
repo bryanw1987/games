@@ -61,6 +61,13 @@ window.PARTY_GAMES = [
     accent: "#38bdf8"
   },
   {
+    name: "Jaimie's Dice",
+    file: "jaimiesdice.html",
+    icon: "🎲",
+    players: "2+ Players",
+    desc: "Roll to build turn points and bank to keep them. Roll a 1 and you scratch!"
+  },
+  {
     name: "DialIn",
     file: "dialin.html",
     icon: "🎚️",
