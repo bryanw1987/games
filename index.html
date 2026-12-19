@@ -852,7 +852,7 @@
                     return `
                         <a class="game-card" href="./${encodeURI(game.file)}" style="--accent: ${accent};">
                             <div class="card-top">
-                                <div class="card-icon" aria-hidden="true">${escapeHtml(game.icon || "🎮")}</div>
+                                <div class="card-icon" aria-hidden="true">${typeof game.icon === "string" && /\.(png|jpe?g|webp|svg)$/i.test(game.icon) ? `<img src="./${escapeHtml(game.icon)}" alt="${escapeHtml(game.name || "")}" style="width:100%;height:100%;object-fit:contain;border-radius:inherit;display:block;" />` : escapeHtml(game.icon || "🎮")}</div>
                                 <div class="card-badges">
                                     ${playersHtml}
                                     ${badgeHtml}
