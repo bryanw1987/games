@@ -432,8 +432,32 @@ async function openModal() {
       renderUI();
       modalBg.classList.add("hidden");
     };
+    // Populate signed-in user's Hold'em bankroll
+    (async () => {
+      const brEl = modalBg.querySelector("#aa-bankroll-val");
+      if (!brEl) return;
+      let chips = Number(localStorage.getItem("holdem_bankroll") || 0);
+      try {
+        if (currentUser && typeof getDoc === "function" && typeof doc === "function") {
+          const brSnap = await getDoc(doc(db, "holdem_bankrolls", currentUser.uid));
+          if (brSnap.exists() && typeof brSnap.data()?.chips === "number") {
+            chips = brSnap.data().chips;
+          }
+        }
+      } catch {}
+      brEl.textContent = "$" + Number(chips || 0).toLocaleString("en-US");
+    })();
+
     const lb = await fetchLeaderboard(5);
     const wrap = modalBg.querySelector("#aa-lb-wrap");
+    if (wrap && !modalBg.querySelector("#aa-full-lb-link")) {
+      const link = document.createElement("a");
+      link.id = "aa-full-lb-link";
+      link.href = "./leaderboard.html";
+      link.textContent = "🏆 View Full Leaderboard →";
+      link.style.cssText = "display:block;text-align:center;margin-top:10px;font-size:0.82rem;font-weight:700;color:#38bdf8;text-decoration:none;";
+      wrap.insertAdjacentElement("afterend", link);
+    }
     if (wrap) {
       wrap.innerHTML = `<div style="font-size:0.82rem; font-weight:800; margin-top:6px;">🏆 Top Winners</div>` +
         (lb.length ? lb.map((u, i) => `
