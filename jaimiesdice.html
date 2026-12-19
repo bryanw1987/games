@@ -83,11 +83,56 @@
       user-select: none;
       transition: transform 0.15s ease;
     }
+    @keyframes dieTumble {
+      0%   { transform: rotate(0deg) scale(1) translateY(0); }
+      20%  { transform: rotate(-18deg) scale(1.12) translateY(-16px); }
+      45%  { transform: rotate(22deg) scale(1.08) translateY(-6px); }
+      70%  { transform: rotate(-12deg) scale(1.1) translateY(-12px); }
+      100% { transform: rotate(0deg) scale(1) translateY(0); }
+    }
+    @keyframes scratchShake {
+      0%, 100% { transform: translateX(0) rotate(0deg); }
+      15% { transform: translateX(-14px) rotate(-8deg); }
+      30% { transform: translateX(14px) rotate(8deg); }
+      45% { transform: translateX(-12px) rotate(-6deg); }
+      60% { transform: translateX(12px) rotate(6deg); }
+      75% { transform: translateX(-6px) rotate(-3deg); }
+    }
+    @keyframes scratchBannerPop {
+      0%   { opacity: 0; transform: scale(0.5) translateY(10px); }
+      20%  { opacity: 1; transform: scale(1.12) translateY(-4px); }
+      75%  { opacity: 1; transform: scale(1) translateY(0); }
+      100% { opacity: 0; transform: scale(0.95) translateY(-12px); }
+    }
     .die.scratch {
       background: linear-gradient(145deg, #fca5a5, #ef4444);
       color: #fff;
+      box-shadow: 0 0 28px rgba(239, 68, 68, 0.75), inset 0 -4px 10px rgba(0,0,0,0.2);
     }
-    .die.rolling { transform: rotate(18deg) scale(1.06); }
+    .die.rolling {
+      animation: dieTumble 0.55s ease-in-out;
+    }
+    .die.scratch-anim {
+      animation: scratchShake 0.55s ease-in-out;
+    }
+    .scratch-banner {
+      position: fixed;
+      top: 38%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: linear-gradient(135deg, #ef4444, #991b1b);
+      color: #fff;
+      font-size: 2rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      padding: 14px 28px;
+      border-radius: 16px;
+      border: 2px solid #fca5a5;
+      box-shadow: 0 16px 40px rgba(239, 68, 68, 0.55);
+      pointer-events: none;
+      z-index: 120;
+      animation: scratchBannerPop 1.4s ease forwards;
+    }
     .turn-bank {
       font-size: 2rem; font-weight: 900; color: var(--gold);
     }
@@ -195,6 +240,7 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
+  <div id="scratch-banner" class="scratch-banner hidden">💥 SCRATCH!</div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
@@ -229,6 +275,37 @@
     let unsubRoom = null;
     let unsubPlayers = null;
     let busy = false;
+    let lastAnimId = null;
+
+    function playRollEffect(finalRoll) {
+      const dieEl = $("die-face");
+      dieEl.classList.remove("rolling", "scratch-anim", "scratch");
+      void dieEl.offsetWidth; // restart CSS animation
+      dieEl.classList.add("rolling");
+
+      let ticks = 0;
+      const flicker = setInterval(() => {
+        ticks++;
+        dieEl.textContent = DIE_FACES[1 + Math.floor(Math.random() * 6)];
+        if (ticks >= 7) {
+          clearInterval(flicker);
+          dieEl.textContent = DIE_FACES[finalRoll] || "🎲";
+          dieEl.classList.remove("rolling");
+          if (finalRoll === 1) {
+            dieEl.classList.add("scratch", "scratch-anim");
+            const b = $("scratch-banner");
+            if (b) {
+              b.classList.remove("hidden");
+              b.style.animation = "none";
+              void b.offsetWidth;
+              b.style.animation = "";
+              clearTimeout(b._t);
+              b._t = setTimeout(() => b.classList.add("hidden"), 1450);
+            }
+          }
+        }
+      }, 75);
+    }
 
     const savedName = localStorage.getItem("jaimiesdice_name");
     if (savedName) $("player-name").value = savedName;
@@ -353,8 +430,14 @@
 
       unsubRoom = onSnapshot(doc(db, "jaimiesdice_rooms", code), (snap) => {
         if (!snap.exists()) return;
-        roomData = snap.data();
+        const incoming = snap.data();
+        const isNewRoll = incoming.rollId && incoming.rollId !== lastAnimId && incoming.lastRoll >= 1;
+        roomData = incoming;
         render();
+        if (isNewRoll) {
+          lastAnimId = incoming.rollId;
+          playRollEffect(incoming.lastRoll);
+        }
       });
 
       const pq = query(collection(db, "jaimiesdice_players"), where("roomCode", "==", code));
@@ -446,7 +529,7 @@
             const nextIdx = ((roomData.turnIndex || 0) + 1) % roomData.turnOrder.length;
             const nextName = players.find((p) => p.uid === roomData.turnOrder[nextIdx])?.name || "Next player";
             await updateDoc(doc(db, "jaimiesdice_rooms", roomCode), {
-              lastRoll: 1,
+              lastRoll: 1, rollId: Date.now(),
               turnPoints: 0,
               turnIndex: nextIdx,
               lastMessage: `💥 ${pName} rolled a 1 and SCRATCHED! Lost turn points — ${nextName}'s turn.`,
@@ -455,7 +538,7 @@
           } else {
             const newTurnPts = (roomData.turnPoints || 0) + roll;
             await updateDoc(doc(db, "jaimiesdice_rooms", roomCode), {
-              lastRoll: roll,
+              lastRoll: roll, rollId: Date.now(),
               turnPoints: newTurnPts,
               lastMessage: `${pName} rolled a ${roll}! Turn total is now ${newTurnPts}.`,
               updatedAt: serverTimestamp()
