@@ -305,7 +305,7 @@ window.PARTY_GAMES = [
             const isCurrent = currentFile === g.file.toLowerCase();
             return `
               <a class="gm-card ${isCurrent ? "active" : ""}" href="./${g.file}">
-                <div class="gm-icon">${g.icon}</div>
+                <div class="gm-icon">${g.icon && /^(?:\.\/|assets\/|images\/|https?:\/|\/)/.test(g.icon) ? `<img src="${g.icon}" alt="${g.name}" class="game-card-icon-img" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;" />` : ${g.icon}}</div>
                 <div>
                   <div class="gm-title">
                     ${g.name}
