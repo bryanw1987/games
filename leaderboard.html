@@ -149,7 +149,12 @@
       const out = {};
       if (u.perGame && typeof u.perGame === "object") {
         for (const [k, v] of Object.entries(u.perGame)) {
-          if (v && typeof v === "object") {
+          const m = k.match(/^perGame\.([a-z0-9_]+)\.(wins|points|played)$/);
+          if (m) {
+            const [, gk, field] = m;
+            out[gk] = out[gk] || { wins: 0, points: 0, played: 0 };
+            out[gk][field] = Number(v || 0);
+          } else if (v && typeof v === "object") {
             out[k] = {
               wins: Number(v.wins || 0),
               points: Number(v.points || 0),
@@ -158,7 +163,6 @@
           }
         }
       }
-      // Also support flat dotted keys written by setDoc(ref, { "perGame.x.wins": ... })
       for (const [k, v] of Object.entries(u)) {
         const m = k.match(/^perGame\.([a-z0-9_]+)\.(wins|points|played)$/);
         if (m) {
