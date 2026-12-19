@@ -704,7 +704,7 @@
     <!-- Dynamic Card Renderer & Filters -->
     <script>
         (function renderArcadeHub() {
-            const DEFAULT_ACCENTS = ["#6366f1", "#ec4899", "#10b981", "#f59e0b", "#06b6d4", "#a855f7"];
+            const DEFAULT_ACCENTS = ["#6366f1", "#ec4899", "#10b981", "#f59e0b", "#06b6d4", "#a855f7", "#38bdf8", "#f87171", "#f8fafc"];
 
             const FALLBACK_GAMES = [
                 {
@@ -844,7 +844,7 @@
                 }
 
                 grid.innerHTML = filtered.map((game, index) => {
-                    const accent = ["#38bdf8", "#f87171", "#f8fafc"][index % 3];
+                    const accent = game.accent || DEFAULT_ACCENTS[index % DEFAULT_ACCENTS.length];
                     const playersHtml = game.players
                         ? `<span class="card-badge">👥 ${escapeHtml(game.players)}</span>`
                         : "";
