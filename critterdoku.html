@@ -728,28 +728,82 @@
       return currentUser;
     }
 
+    let lobbyHostId = null;
+    let gameStartedInRoom = false;
+
+    function openLobby(code, isHost) {
+      $("lobby-code-display").textContent = code;
+      $("btn-lobby-start").classList.toggle("hidden", !isHost);
+      $("lobby-wait-msg").classList.toggle("hidden", isHost);
+      $("mp-lobby-view").classList.remove("hidden");
+      $("header-code").textContent = code;
+      $("header-room").classList.remove("hidden");
+    }
+
+    function closeLobby() {
+      $("mp-lobby-view").classList.add("hidden");
+    }
+
+    $("btn-lobby-leave").addEventListener("click", () => {
+      closeLobby();
+      if (unsubRoom) { unsubRoom(); unsubRoom = null; }
+      if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
+      mpCode = null;
+      isMultiplayer = false;
+      gameStartedInRoom = false;
+      $("header-room").classList.add("hidden");
+    });
+
+    $("btn-lobby-start").addEventListener("click", async () => {
+      if (!mpCode) return;
+      try {
+        await updateDoc(doc(db, "critterdoku_rooms", mpCode), {
+          status: "playing",
+          startedAt: serverTimestamp()
+        });
+      } catch (err) {
+        showToast(`Could not start: ${err.message}`);
+      }
+    });
+
     function attachMp(code) {
       if (unsubRoom) unsubRoom();
       if (unsubPlayers) unsubPlayers();
 
-      unsubRoom = onSnapshot(doc(db, "critterdoku_rooms", code), (snap) => {
+      unsubRoom = onSnapshot(doc(db, "critterdoku_rooms", code), async (snap) => {
         if (!snap.exists()) return;
         const d = snap.data();
-        if (d.seed !== seed || d.size !== size) {
+        lobbyHostId = d.hostId || null;
+        const isPlaying = (d.status || "playing") === "playing";
+        if (!isPlaying) {
+          const user = await ensureAnon();
+          openLobby(code, user.uid === lobbyHostId);
+          return;
+        }
+        closeLobby();
+        if (!gameStartedInRoom || d.seed !== seed || d.size !== size) {
+          gameStartedInRoom = true;
           startPuzzle(d.size || 6, d.seed, d.theme || "fox", { code });
-          showToast("🎲 New room puzzle loaded!");
+          showToast("🎲 Room puzzle started!");
         }
       });
 
       const pq = query(collection(db, "critterdoku_players"), where("roomCode", "==", code));
       unsubPlayers = onSnapshot(pq, (snap) => {
         const list = snap.docs.map((d) => d.data()).sort((a, b) => (b.solved ? 1 : 0) - (a.solved ? 1 : 0) || (b.placed || 0) - (a.placed || 0));
-        $("mp-scoreboard").innerHTML = list.map((p) => `
+        const rowHtml = list.map((p) => `
           <div class="player-row">
-            <span>${p.solved ? "🏆" : THEMES[themeKey].emoji} ${escapeHtml(p.name || "Player")}</span>
+            <span>${p.solved ? "🏆" : THEMES[themeKey].emoji} ${escapeHtml(p.name || "Player")}${p.uid === lobbyHostId ? " 👑" : ""}</span>
             <span>${p.solved ? "SOLVED!" : `${p.placed || 0} / ${size}`}</span>
           </div>
         `).join("");
+        $("mp-scoreboard").innerHTML = rowHtml;
+        const lp = $("lobby-players");
+        if (lp) {
+          lp.innerHTML = list.length
+            ? list.map((p) => `<div style="display:flex;justify-content:space-between;font-size:0.9rem;"><span>${THEMES[themeKey].emoji} ${escapeHtml(p.name || "Player")}</span><span style="color:#94a3b8;">${p.uid === lobbyHostId ? "Host" : "Ready"}</span></div>`).join("")
+            : `<div style="color:#94a3b8;font-size:0.85rem;">Waiting for players to join…</div>`;
+        }
       });
     }
 
@@ -778,15 +832,23 @@
         const s = Number($("mp-size").value);
         const t = $("solo-theme").value || "fox";
         const newSeed = randomSeed();
+        size = s;
+        themeKey = t;
+        seed = newSeed;
+        mpCode = code;
+        isMultiplayer = true;
+        gameStartedInRoom = false;
         await setDoc(doc(db, "critterdoku_rooms", code), {
           code,
           hostId: user.uid,
           size: s,
           theme: t,
           seed: newSeed,
+          status: "lobby",
           createdAt: serverTimestamp()
         });
-        startPuzzle(s, newSeed, t, { code });
+        await syncMp(false);
+        openLobby(code, true);
         attachMp(code);
       } catch (err) {
         showToast(`Could not host: ${err.message}`);
@@ -797,11 +859,23 @@
       const code = $("mp-join-code").value.trim().toUpperCase();
       if (code.length < 4) { showToast("Enter a 6-letter room code."); return; }
       try {
-        await ensureAnon();
+        const user = await ensureAnon();
         const snap = await getDoc(doc(db, "critterdoku_rooms", code));
         if (!snap.exists()) { showToast("Room not found."); return; }
         const d = snap.data();
-        startPuzzle(d.size || 6, d.seed, d.theme || "fox", { code });
+        size = d.size || 6;
+        themeKey = d.theme || "fox";
+        seed = d.seed;
+        mpCode = code;
+        isMultiplayer = true;
+        gameStartedInRoom = false;
+        await syncMp(false);
+        if ((d.status || "playing") === "lobby") {
+          openLobby(code, user.uid === d.hostId);
+        } else {
+          gameStartedInRoom = true;
+          startPuzzle(size, seed, themeKey, { code });
+        }
         attachMp(code);
       } catch (err) {
         showToast(`Join failed: ${err.message}`);
@@ -809,6 +883,20 @@
     });
   </script>
 
+  <div id="mp-lobby-view" class="hidden" style="position:fixed;inset:0;z-index:50;background:rgba(7,11,20,0.92);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:16px;">
+    <div style="width:100%;max-width:440px;background:#0f172a;border:1px solid rgba(148,163,184,0.25);border-radius:20px;padding:24px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.5);">
+      <h2 style="margin:0 0 6px;font-size:1.35rem;">🏠 Multiplayer Lobby</h2>
+      <p style="margin:0 0 14px;color:#94a3b8;font-size:0.9rem;">Share this code with friends before starting:</p>
+      <div id="lobby-code-display" style="font-size:2rem;font-weight:900;letter-spacing:0.18em;color:#38bdf8;background:#1e293b;border-radius:14px;padding:12px;margin-bottom:16px;">------</div>
+      <div style="text-align:left;font-size:0.78rem;text-transform:uppercase;letter-spacing:0.06em;color:#94a3b8;margin-bottom:6px;">Players in Lobby</div>
+      <div id="lobby-players" style="background:#0b1220;border:1px solid rgba(148,163,184,0.18);border-radius:12px;padding:10px;min-height:60px;margin-bottom:16px;text-align:left;display:flex;flex-direction:column;gap:6px;"></div>
+      <div style="display:flex;gap:10px;justify-content:center;">
+        <button id="btn-lobby-start" class="btn btn-green hidden" style="flex:1;" type="button">▶ Start Game</button>
+        <button id="btn-lobby-leave" class="btn btn-ghost" type="button">Leave</button>
+      </div>
+      <p id="lobby-wait-msg" style="margin:12px 0 0;font-size:0.85rem;color:#94a3b8;">Waiting for host to start…</p>
+    </div>
+  </div>
   <script src="games-menu.js?v=9"></script>
   <script type="module" src="arcade-auth.js?v=3"></script>
 </body>
