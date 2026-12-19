@@ -730,9 +730,22 @@
 
     let lobbyHostId = null;
     let gameStartedInRoom = false;
+    const urlCode = new URLSearchParams(window.location.search).get("code");
+    if (urlCode && $("mp-code")) { $("mp-code").value = urlCode.toUpperCase().slice(0, 6); }
 
     function openLobby(code, isHost) {
       $("lobby-code-display").textContent = code;
+      const cdJoinUrl = `${location.origin}${location.pathname}?code=${encodeURIComponent(code)}`;
+      const cdQr = $("lobby-qr");
+      const cdQrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(cdJoinUrl)}`;
+      if (cdQr && cdQr.src !== cdQrSrc) cdQr.src = cdQrSrc;
+      const copyBtn = $("btn-cd-copy-link");
+      if (copyBtn && !copyBtn._bound) {
+        copyBtn._bound = true;
+        copyBtn.addEventListener("click", () => {
+          navigator.clipboard?.writeText(cdJoinUrl).then(() => showToast("Join link copied!"));
+        });
+      }
       $("btn-lobby-start").classList.toggle("hidden", !isHost);
       $("lobby-wait-msg").classList.toggle("hidden", isHost);
       $("mp-lobby-view").classList.remove("hidden");
@@ -887,7 +900,13 @@
     <div style="width:100%;max-width:440px;background:#0f172a;border:1px solid rgba(148,163,184,0.25);border-radius:20px;padding:24px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.5);">
       <h2 style="margin:0 0 6px;font-size:1.35rem;">🏠 Multiplayer Lobby</h2>
       <p style="margin:0 0 14px;color:#94a3b8;font-size:0.9rem;">Share this code with friends before starting:</p>
-      <div id="lobby-code-display" style="font-size:2rem;font-weight:900;letter-spacing:0.18em;color:#38bdf8;background:#1e293b;border-radius:14px;padding:12px;margin-bottom:16px;">------</div>
+      <div id="lobby-code-display" style="font-size:2rem;font-weight:900;letter-spacing:0.18em;color:#38bdf8;background:#1e293b;border-radius:14px;padding:12px;margin-bottom:12px;">------</div>
+      <div style="display:flex;justify-content:center;margin-bottom:10px;">
+        <div style="background:#fff;padding:10px;border-radius:14px;display:inline-flex;">
+          <img id="lobby-qr" alt="Scan to join CritterDoku" style="width:150px;height:150px;display:block;" />
+        </div>
+      </div>
+      <button id="btn-cd-copy-link" class="btn btn-ghost" style="margin-bottom:14px;font-size:0.85rem;" type="button">📋 Copy Join Link</button>
       <div style="text-align:left;font-size:0.78rem;text-transform:uppercase;letter-spacing:0.06em;color:#94a3b8;margin-bottom:6px;">Players in Lobby</div>
       <div id="lobby-players" style="background:#0b1220;border:1px solid rgba(148,163,184,0.18);border-radius:12px;padding:10px;min-height:60px;margin-bottom:16px;text-align:left;display:flex;flex-direction:column;gap:6px;"></div>
       <div style="display:flex;gap:10px;justify-content:center;">

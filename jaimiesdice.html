@@ -282,6 +282,8 @@
     let unsubRoom = null;
     let unsubPlayers = null;
     let busy = false;
+    const urlCode = new URLSearchParams(window.location.search).get("code");
+    if (urlCode && $("join-code")) { $("join-code").value = urlCode.toUpperCase().slice(0, 6); }
     let lastAnimId = null;
 
     function playRollEffect(finalRoll) {
@@ -374,6 +376,17 @@
       if (roomData.status === "lobby") {
         showView("view-lobby");
         $("lobby-code").textContent = roomCode;
+        const jdJoinUrl = `${location.origin}${location.pathname}?code=${encodeURIComponent(roomCode)}`;
+        const jdQr = $("lobby-qr");
+        const jdQrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(jdJoinUrl)}`;
+        if (jdQr && jdQr.src !== jdQrSrc) jdQr.src = jdQrSrc;
+        const jdCopy = $("btn-jd-copy-link");
+        if (jdCopy && !jdCopy._bound) {
+          jdCopy._bound = true;
+          jdCopy.addEventListener("click", () => {
+            navigator.clipboard?.writeText(jdJoinUrl).then(() => showToast("Join link copied!"));
+          });
+        }
         $("btn-start").classList.toggle("hidden", !isHost);
         $("lobby-wait").classList.toggle("hidden", isHost);
         $("lobby-players").innerHTML = players.map((p) => `
