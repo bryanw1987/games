@@ -1364,7 +1364,7 @@
 
         $("lobby-players").innerHTML = playersList.map((p) => `
           <span class="chip ${p.uid === currentGame.hostId ? "host" : ""}">
-            ${p.uid === currentGame.hostId ? "👑" : "🚢"} ${escapeHtml(p.name)}
+            ${p.uid === currentGame.hostId ? "👑" : "🚢"} ${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "fleetstrike") : ""}}
             ${p.wins ? `<span style="color:#fde047;">(${p.wins}🏆)</span>` : ""}
           </span>
         `).join("");
@@ -1446,7 +1446,7 @@
         const sorted = [...playersList].sort((a, b) => (b.wins || 0) - (a.wins || 0));
         $("final-standings").innerHTML = sorted.map((p, i) => `
           <div class="standing-row ${p.uid === currentGame.winnerUid ? "champ" : ""}">
-            <span>${i === 0 ? "🥇" : "🥈"} ${escapeHtml(p.name)}</span>
+            <span>${i === 0 ? "🥇" : "🥈"} ${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "fleetstrike") : ""}}</span>
             <span>${p.wins || 0} 🏆</span>
           </div>
         `).join("");

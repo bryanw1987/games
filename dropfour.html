@@ -1025,7 +1025,7 @@
           return `
             <span class="chip">
               <span class="color-swatch" style="background:${color.hex};"></span>
-              ${p.uid === currentGame.hostId ? "👑" : ""} ${escapeHtml(p.name)}
+              ${p.uid === currentGame.hostId ? "👑" : ""} ${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "dropfour") : ""}}
               ${p.wins ? `<span style="color:#fde047;">(${p.wins}🏆)</span>` : ""}
             </span>
           `;
@@ -1061,7 +1061,7 @@
         return `
           <span class="chip ${isAct ? "active-turn" : ""}">
             <span class="color-swatch" style="background:${c.hex};"></span>
-            ${escapeHtml(p.name)}
+            ${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "dropfour") : ""}}
             ${p.wins ? `<span style="color:#fde047;">${p.wins}🏆</span>` : ""}
           </span>
         `;

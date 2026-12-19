@@ -783,7 +783,7 @@
         if ($("lobby-qr").src !== qrSrc) $("lobby-qr").src = qrSrc;
         $("lobby-player-count").textContent = playersList.length;
         $("lobby-players").innerHTML = playersList.map((p) => `
-          <span class="chip ${p.uid === currentGame.hostId ? "host" : ""}">${p.uid === currentGame.hostId ? "👑" : "🤥"} ${escapeHtml(p.name)}</span>
+          <span class="chip ${p.uid === currentGame.hostId ? "host" : ""}">${p.uid === currentGame.hostId ? "👑" : "🤥"} ${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "bluffline") : ""}}</span>
         `).join("");
         $("host-lobby-controls").classList.toggle("hidden", !isHost);
         $("guest-lobby-wait").classList.toggle("hidden", isHost);
@@ -804,7 +804,7 @@
         $("lie-submitted-msg").classList.toggle("hidden", !submitted);
         if (submitted) {
           $("lie-status-chips").innerHTML = playersList.map((p) => `
-            <span class="chip ${lies[p.uid] ? "done" : ""}">${lies[p.uid] ? "✅" : "✏️"} ${escapeHtml(p.name)}</span>
+            <span class="chip ${lies[p.uid] ? "done" : ""}">${lies[p.uid] ? "✅" : "✏️"} ${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "bluffline") : ""}}</span>
           `).join("");
         }
 
@@ -915,7 +915,7 @@
         const medals = ["🥇", "🥈", "🥉"];
         $("final-standings").innerHTML = sorted.map((p, i) => `
           <div class="standing-row ${i === 0 ? "champ" : ""}">
-            <span>${medals[i] || `#${i + 1}`} ${escapeHtml(p.name)}</span>
+            <span>${medals[i] || `#${i + 1}`} ${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "bluffline") : ""}}</span>
             <span>${(p.score || 0).toLocaleString()} pts</span>
           </div>
         `).join("");

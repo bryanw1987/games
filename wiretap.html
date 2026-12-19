@@ -1046,7 +1046,7 @@
 
         $("lobby-players").innerHTML = playersList.map((p) => `
           <span class="chip ${p.uid === currentGame.hostId ? "host" : ""}">
-            ${p.uid === currentGame.hostId ? "👑" : "🎧"} ${escapeHtml(p.name)}
+            ${p.uid === currentGame.hostId ? "👑" : "🎧"} ${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "wiretap") : ""}}
           </span>
         `).join("");
 

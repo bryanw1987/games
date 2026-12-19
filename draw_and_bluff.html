@@ -1586,7 +1586,7 @@
 
         $("lobby-players").innerHTML = playersList.map((p) => `
           <span class="chip ${p.uid === currentGame.hostId ? "host" : ""}">
-            ${p.uid === currentGame.hostId ? "👑" : "🎨"} ${escapeHtml(p.name)}
+            ${p.uid === currentGame.hostId ? "👑" : "🎨"} ${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "drawandbluff") : ""}}
           </span>
         `).join("");
 
@@ -1632,7 +1632,7 @@
         if (done) {
           $("draw-status-chips").innerHTML = playersList.map((p) => `
             <span class="chip ${p.submittedDrawing ? "done" : ""}">
-              ${p.submittedDrawing ? "✅" : "✏️"} ${escapeHtml(p.name)}
+              ${p.submittedDrawing ? "✅" : "✏️"} ${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "drawandbluff") : ""}}
             </span>
           `).join("");
         }
@@ -1852,7 +1852,7 @@
         const medals = ["🥇", "🥈", "🥉"];
         $("final-standings").innerHTML = sorted.map((p, i) => `
           <div class="standing-row ${i === 0 ? "champ" : ""}">
-            <span>${medals[i] || `#${i + 1}`} ${escapeHtml(p.name)}</span>
+            <span>${medals[i] || `#${i + 1}`} ${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "drawandbluff") : ""}}</span>
             <span>${(p.score || 0).toLocaleString()} pts &nbsp;•&nbsp; ❤️ ${p.likes || 0}</span>
           </div>
         `).join("");

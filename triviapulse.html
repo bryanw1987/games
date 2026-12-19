@@ -1352,7 +1352,7 @@
         if ($("lobby-qr").src !== qrSrc) $("lobby-qr").src = qrSrc;
 
         $("lobby-player-count").textContent = playersList.length;
-        $("lobby-players").innerHTML = playersList.map((p) => `<span class="chip">🎟️ ${escapeHtml(p.name)}</span>`).join("");
+        $("lobby-players").innerHTML = playersList.map((p) => `<span class="chip">🎟️ ${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "triviapulse") : ""}}</span>`).join("");
 
         $("host-lobby-actions").classList.toggle("hidden", !isHost);
         $("guest-lobby-wait").classList.toggle("hidden", isHost);
@@ -1458,7 +1458,7 @@
           $("play-status-pill").textContent = "Leaderboard";
           $("live-standings-list").innerHTML = playersList.map((p, i) => `
             <div class="standing-row">
-              <span>#${i + 1} ${escapeHtml(p.name)}</span>
+              <span>#${i + 1} ${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "triviapulse") : ""}}</span>
               <span>${(p.score || 0).toLocaleString()} pts</span>
             </div>
           `).join("");
@@ -1493,7 +1493,7 @@
         $("podium-top3").innerHTML = top3.map((p, i) => `
           <div class="podium-col podium-${i + 1}">
             <div style="font-size:2.2rem;">${medals[i]}</div>
-            <div style="font-weight:900; font-size:1.1rem; margin:4px 0;">${escapeHtml(p.name)}</div>
+            <div style="font-weight:900; font-size:1.1rem; margin:4px 0;">${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "triviapulse") : ""}}</div>
             <div style="color:#fde047; font-weight:800;">${(p.score || 0).toLocaleString()} pts</div>
           </div>
         `).join("");
@@ -1501,7 +1501,7 @@
         const totalQ = (currentGame.questions || []).length;
         $("final-standings").innerHTML = playersList.map((p, i) => `
           <div class="standing-row">
-            <span>#${i + 1} ${escapeHtml(p.name)}</span>
+            <span>#${i + 1} ${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "triviapulse") : ""}}</span>
             <span>${(p.score || 0).toLocaleString()} pts (${p.correctCount || 0}/${totalQ})</span>
           </div>
         `).join("");

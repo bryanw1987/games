@@ -1629,7 +1629,7 @@
 
         $("lobby-players").innerHTML = playersList.map((p) => `
           <span class="chip ${p.uid === currentGame.hostId ? "host" : ""}">
-            ${p.uid === currentGame.hostId ? "👑" : "🎡"} ${escapeHtml(p.name)}
+            ${p.uid === currentGame.hostId ? "👑" : "🎡"} ${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "spinword") : ""}}
             ${p.wins ? `<span style="color:#fde047;">(${p.wins}🏆)</span>` : ""}
           </span>
         `).join("");
@@ -1684,7 +1684,7 @@
           const isAct = uid === activeUid;
           return `
             <div class="score-tile ${isAct ? "active-turn" : ""}">
-              <div class="st-name">${isAct ? "🎡 " : ""}${escapeHtml(p.name)}</div>
+              <div class="st-name">${isAct ? "🎡 " : ""}${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "spinword") : ""}}</div>
               <div class="st-round">$${rBank.toLocaleString()}</div>
               <div class="st-total">Total: $${(p.totalBank || 0).toLocaleString()}</div>
             </div>
@@ -1796,7 +1796,7 @@
         const sorted = [...playersList].sort((a, b) => (b.totalBank || 0) - (a.totalBank || 0));
         $("reveal-standings").innerHTML = sorted.map((p, i) => `
           <div class="standing-row ${p.uid === currentGame.roundWinnerUid ? "champ" : ""}">
-            <span>#${i + 1} ${escapeHtml(p.name)}</span>
+            <span>#${i + 1} ${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "spinword") : ""}}</span>
             <span>💰 $${(p.totalBank || 0).toLocaleString()}</span>
           </div>
         `).join("");
@@ -1821,7 +1821,7 @@
         const medals = ["🥇", "🥈", "🥉"];
         $("final-standings").innerHTML = sorted.map((p, i) => `
           <div class="standing-row ${i === 0 ? "champ" : ""}">
-            <span>${medals[i] || `#${i + 1}`} ${escapeHtml(p.name)} ${p.wins ? `(${p.wins}🏆)` : ""}</span>
+            <span>${medals[i] || `#${i + 1}`} ${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "spinword") : ""}} ${p.wins ? `(${p.wins}🏆)` : ""}</span>
             <span>💰 $${(p.totalBank || 0).toLocaleString()}</span>
           </div>
         `).join("");

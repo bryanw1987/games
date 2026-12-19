@@ -1528,7 +1528,7 @@
 
         $("lobby-players").innerHTML = playersList.map((p) => `
           <span class="chip ${p.uid === currentGame.hostId ? "host" : ""}">
-            ${p.uid === currentGame.hostId ? "👑" : "🃏"} ${escapeHtml(p.name)}
+            ${p.uid === currentGame.hostId ? "👑" : "🃏"} ${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "wildstack") : ""}}
             ${p.wins ? `<span style="color:#fde047;">(${p.wins}🏆)</span>` : ""}
           </span>
         `).join("");
@@ -1566,7 +1566,7 @@
           const isUno = cnt === 1;
           return `
             <span class="chip ${isAct ? "active-turn" : ""} ${isUno ? "uno-alert" : ""}">
-              ${isAct ? "👉" : (isUno ? "🔥" : "🃏")} ${escapeHtml(p.name)}: <strong>${cnt}</strong>
+              ${isAct ? "👉" : (isUno ? "🔥" : "🃏")} ${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "wildstack") : ""}}: <strong>${cnt}</strong>
             </span>
           `;
         }).join("");
@@ -1695,7 +1695,7 @@
         const medals = ["🥇", "🥈", "🥉"];
         $("final-standings").innerHTML = ranked.map((p, i) => `
           <div class="standing-row ${i === 0 ? "champ" : ""}">
-            <span>${medals[i] || `#${i + 1}`} ${escapeHtml(p.name)} ${p.wins ? `(${p.wins}🏆)` : ""}</span>
+            <span>${medals[i] || `#${i + 1}`} ${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "wildstack") : ""}} ${p.wins ? `(${p.wins}🏆)` : ""}</span>
             <span>${p.cardsLeft === 0 ? "🃏 Winner (0 cards)" : `${p.cardsLeft} card${p.cardsLeft === 1 ? "" : "s"} left`}</span>
           </div>
         `).join("");

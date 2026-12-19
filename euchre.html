@@ -1752,7 +1752,7 @@
 
           el.className = `seat-tag ${isAct ? "active" : ""} ${isSitOut ? "sit-out" : ""}`;
           el.innerHTML = `
-            <div class="seat-name">${teamDot} ${escapeHtml(p.name)}${isDealer ? '<span class="dealer-dot">D</span>' : ""}</div>
+            <div class="seat-name">${teamDot} ${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "euchre") : ""}}${isDealer ? '<span class="dealer-dot">D</span>' : ""}</div>
             <div class="seat-sub">${isSitOut ? "💤 Sitting Out" : `${posLabel} • ${cardCount}🃏`}</div>
           `;
         }
