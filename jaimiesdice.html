@@ -217,6 +217,12 @@
       <h2 style="margin:0 0 4px;">🏠 Waiting Lobby</h2>
       <p class="sub">Share this code with everyone before starting (2+ players):</p>
       <div id="lobby-code" class="lobby-code">------</div>
+      <div style="display:flex;justify-content:center;margin:10px 0;">
+        <div style="background:#fff;padding:10px;border-radius:14px;display:inline-flex;">
+          <img id="lobby-qr" alt="Scan to join Jaimie's Dice" style="width:150px;height:150px;display:block;" />
+        </div>
+      </div>
+      <button id="btn-jd-copy-link" class="btn btn-ghost" style="margin-bottom:14px;font-size:0.85rem;" type="button">📋 Copy Join Link</button>
       <div style="text-align:left; font-size:0.78rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:6px;">Players (<span id="lobby-player-count">0</span>)</div>
       <div id="lobby-players" class="player-chips" style="margin-bottom:16px;"></div>
       <button id="btn-start" class="btn btn-green hidden" style="width:100%;" type="button">▶ Start Game</button>
@@ -266,12 +272,12 @@
   <div id="scratch-banner" class="scratch-banner hidden">💥 SCRATCH!</div>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
       getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot,
       collection, query, where, serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyAdZ5auDDA3El1UReu52GcMv88L7MVjyM4",
@@ -347,6 +353,8 @@
     }
 
     async function ensureAuth() {
+      if (typeof auth.authStateReady === 'function') { try { await auth.authStateReady(); } catch {} }
+      if (window.ARCADE_AUTH?.ready) { try { await window.ARCADE_AUTH.ready; } catch {} }
       if (auth.currentUser) return auth.currentUser;
       const cred = await signInAnonymously(auth);
       return cred.user;
