@@ -171,6 +171,12 @@
       <h2 style="margin:0 0 4px;">🏠 Waiting Lobby</h2>
       <p class="sub">Share this code with everyone before starting:</p>
       <div id="lobby-code" class="lobby-code">------</div>
+      <div style="display:flex;justify-content:center;margin:10px 0;">
+        <div style="background:#fff;padding:10px;border-radius:14px;display:inline-flex;">
+          <img id="lobby-qr" alt="Scan to join DialIn" style="width:150px;height:150px;display:block;" />
+        </div>
+      </div>
+      <button id="btn-di-copy-link" class="btn btn-ghost" style="margin-bottom:14px;font-size:0.85rem;" type="button">📋 Copy Join Link</button>
       <div style="text-align:left; font-size:0.78rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:6px;">Players Joined</div>
       <div id="lobby-players" style="display:flex; flex-direction:column; gap:6px; margin-bottom:16px;"></div>
       <button id="btn-start" class="btn btn-green hidden" style="width:100%;" type="button">▶ Start Game</button>
@@ -358,6 +364,9 @@
       });
     }
 
+    const urlCode = new URLSearchParams(window.location.search).get("code");
+    if (urlCode && $("join-code")) { $("join-code").value = urlCode.toUpperCase().slice(0, 6); }
+
     function randomCode() {
       const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
       let out = "";
@@ -400,6 +409,17 @@
       if (roomData.status === "lobby") {
         showView("view-lobby");
         $("lobby-code").textContent = roomCode;
+        const diJoinUrl = `${location.origin}${location.pathname}?code=${encodeURIComponent(roomCode)}`;
+        const diQr = $("lobby-qr");
+        const diQrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(diJoinUrl)}`;
+        if (diQr && diQr.src !== diQrSrc) diQr.src = diQrSrc;
+        const diCopy = $("btn-di-copy-link");
+        if (diCopy && !diCopy._bound) {
+          diCopy._bound = true;
+          diCopy.addEventListener("click", () => {
+            navigator.clipboard?.writeText(diJoinUrl).then(() => showToast("Join link copied!"));
+          });
+        }
         $("btn-start").classList.toggle("hidden", !isHost);
         $("lobby-wait").classList.toggle("hidden", isHost);
         $("lobby-players").innerHTML = players.map((p) => `
