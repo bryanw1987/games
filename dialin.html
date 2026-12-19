@@ -546,29 +546,37 @@
       if (revealingRound || !roomData || roomData.phase !== "guess") return;
       revealingRound = true;
       try {
-      const target = roomData.target;
-      const guessers = players.filter((p) => p.uid !== roomData.psychicUid);
-      let maxPts = 0;
-      for (const p of guessers) {
-        const pts = typeof p.guess === "number" ? scoreForGuess(p.guess, target) : 0;
-        if (pts > maxPts) maxPts = pts;
-        await updateDoc(doc(db, "dialin_players", `${roomCode}_${p.uid}`), {
-          score: (p.score || 0) + pts,
-          lastPoints: pts
+        // Flip phase FIRST so player score updates can never re-trigger revealRound()
+        const target = roomData.target;
+        const psychicUid = roomData.psychicUid;
+        const guessers = players.filter((p) => p.uid !== psychicUid);
+        const psy = players.find((p) => p.uid === psychicUid);
+        roomData.phase = "reveal";
+
+        await updateDoc(doc(db, "dialin_rooms", roomCode), {
+          phase: "reveal",
+          updatedAt: serverTimestamp()
         });
+
+        let maxPts = 0;
+        for (const p of guessers) {
+          const pts = typeof p.guess === "number" ? scoreForGuess(p.guess, target) : 0;
+          if (pts > maxPts) maxPts = pts;
+          await updateDoc(doc(db, "dialin_players", `${roomCode}_${p.uid}`), {
+            score: (p.score || 0) + pts,
+            lastPoints: pts
+          });
+        }
+        if (psy) {
+          const bonus = maxPts >= 3 ? Math.min(4, maxPts) : (maxPts === 2 ? 1 : 0);
+          await updateDoc(doc(db, "dialin_players", `${roomCode}_${psy.uid}`), {
+            score: (psy.score || 0) + bonus,
+            lastPoints: bonus
+          });
+        }
+      } finally {
+        revealingRound = false;
       }
-      const psy = players.find((p) => p.uid === roomData.psychicUid);
-      if (psy) {
-        const bonus = maxPts >= 3 ? Math.min(4, maxPts) : (maxPts === 2 ? 1 : 0);
-        await updateDoc(doc(db, "dialin_players", `${roomCode}_${psy.uid}`), {
-          score: (psy.score || 0) + bonus,
-          lastPoints: bonus
-        });
-      }
-      await updateDoc(doc(db, "dialin_rooms", roomCode), {
-        phase: "reveal",
-        updatedAt: serverTimestamp()
-      });
     }
 
     $("btn-host").addEventListener("click", async () => {
