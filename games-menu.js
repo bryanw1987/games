@@ -63,7 +63,8 @@ window.PARTY_GAMES = [
   {
     name: "Jaimie's Dice",
     file: "jaimiesdice.html",
-    icon: "🎲",
+    icon: "assets/jaimiesdice-icon.jpeg",
+    
     players: "2+ Players",
     desc: "Roll to build turn points and bank to keep them. Roll a 1 and you scratch!"
   },
