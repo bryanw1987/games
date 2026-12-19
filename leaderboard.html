@@ -91,7 +91,7 @@
         <button class="tab" data-tab="game" type="button">🎮 By Game</button>
         <button class="tab" data-tab="holdem" type="button">💰 Hold'em Chips</button>
       </div>
-      <select id="game-select" class="hidden" style="display:none;"></select>
+      <select id="game-select" style="display:none;"></select>
     </div>
 
     <div class="card">
@@ -102,10 +102,11 @@
             <th>Player</th>
             <th>Wins</th>
             <th>Points</th>
+            <th>Played</th>
           </tr>
         </thead>
         <tbody id="board-body">
-          <tr><td colspan="4" class="empty">Loading standings…</td></tr>
+          <tr><td colspan="5" class="empty">Loading standings…</td></tr>
         </tbody>
       </table>
     </div>
@@ -113,7 +114,7 @@
 
   <script type="module">
     import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
-    import { getFirestore, collection, getDocs, limit, query } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+    import { getFirestore, collection, getDocs, limit, orderBy, query } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyAdZ5auDDA3El1UReu52GcMv88L7MVjyM4",
@@ -137,39 +138,50 @@
     const gameSelect = document.getElementById("game-select");
 
     let activeTab = "overall";
-    let userDocs = [];
+    let userDocs = null;
     let gameKeys = [];
 
     function playerName(r) {
-      return r.displayName || r.name || r.username || r.email || `Player ${r.id.slice(0, 6)}`;
+      return r.displayName || r.name || r.username || r.email || `Player ${String(r.id || r.uid || "").slice(0, 6)}`;
     }
 
-    function extractGameStats(r) {
+    function extractPerGame(u) {
       const out = {};
-      const nested = r.games || r.perGame || r.gameStats || {};
-      for (const [k, v] of Object.entries(nested)) {
-        if (v && typeof v === "object") {
-          out[k] = { wins: Number(v.wins || 0), points: Number(v.points ?? v.score ?? 0) };
+      if (u.perGame && typeof u.perGame === "object") {
+        for (const [k, v] of Object.entries(u.perGame)) {
+          if (v && typeof v === "object") {
+            out[k] = {
+              wins: Number(v.wins || 0),
+              points: Number(v.points || 0),
+              played: Number(v.played || 0)
+            };
+          }
+        }
+      }
+      // Also support flat dotted keys written by setDoc(ref, { "perGame.x.wins": ... })
+      for (const [k, v] of Object.entries(u)) {
+        const m = k.match(/^perGame\.([a-z0-9_]+)\.(wins|points|played)$/);
+        if (m) {
+          const [, gk, field] = m;
+          out[gk] = out[gk] || { wins: 0, points: 0, played: 0 };
+          out[gk][field] = Number(v || 0);
         }
       }
       return out;
     }
 
     async function loadUsersOnce() {
-      if (userDocs.length) return userDocs;
-      const candidates = ["arcade_users", "users", "players"];
-      for (const colName of candidates) {
-        try {
-          const snap = await getDocs(query(collection(db, colName), limit(100)));
-          if (!snap.empty) {
-            userDocs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-            break;
-          }
-        } catch (_) {}
+      if (userDocs !== null) return userDocs;
+      try {
+        const snap = await getDocs(query(collection(db, "arcade_users"), orderBy("wins", "desc"), limit(100)));
+        userDocs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      } catch (err) {
+        console.error("arcade_users query failed:", err);
+        userDocs = [];
       }
       const keySet = new Set();
       for (const u of userDocs) {
-        Object.keys(extractGameStats(u)).forEach((k) => keySet.add(k));
+        Object.keys(extractPerGame(u)).forEach((k) => keySet.add(k));
       }
       gameKeys = Array.from(keySet).sort();
       gameSelect.innerHTML = gameKeys.length
@@ -178,58 +190,84 @@
       return userDocs;
     }
 
-    function renderRankRows(rows, col3Label, col4Label, getCol3, getCol4) {
-      headEl.innerHTML = `<th>#</th><th>Player</th><th>${col3Label}</th><th>${col4Label}</th>`;
+    function renderTable(headers, rows, emptyMsg) {
+      headEl.innerHTML = headers.map((h) => `<th>${h}</th>`).join("");
       if (!rows.length) {
-        bodyEl.innerHTML = `<tr><td colspan="4" class="empty">No standings data found yet.</td></tr>`;
+        bodyEl.innerHTML = `<tr><td colspan="${headers.length}" class="empty">${emptyMsg}</td></tr>`;
         return;
       }
-      bodyEl.innerHTML = rows.map((r, i) => {
-        const rankCls = i < 3 ? `rank rank-${i + 1}` : "rank";
-        return `<tr>
-          <td class="${rankCls}">#${i + 1}</td>
-          <td>${esc(playerName(r))}</td>
-          <td class="metric">${getCol3(r)}</td>
-          <td>${getCol4(r)}</td>
-        </tr>`;
-      }).join("");
+      bodyEl.innerHTML = rows.join("");
     }
 
     async function render() {
-      bodyEl.innerHTML = `<tr><td colspan="4" class="empty">Loading standings…</td></tr>`;
-      const users = await loadUsersOnce();
+      bodyEl.innerHTML = `<tr><td colspan="5" class="empty">Loading standings…</td></tr>`;
       gameSelect.style.display = activeTab === "game" ? "inline-block" : "none";
 
       if (activeTab === "overall") {
-        const rows = [...users].sort((a, b) =>
+        const users = await loadUsersOnce();
+        const sorted = [...users].sort((a, b) =>
           Number(b.wins || 0) - Number(a.wins || 0) ||
-          Number(b.points ?? b.score ?? 0) - Number(a.points ?? a.score ?? 0)
+          Number(b.totalPoints || 0) - Number(a.totalPoints || 0)
         );
-        renderRankRows(rows, "Wins", "Points", (r) => fmtNum(r.wins || 0), (r) => fmtNum(r.points ?? r.score ?? 0));
+        renderTable(
+          ["#", "Player", "Wins", "Points", "Played"],
+          sorted.map((r, i) => `<tr>
+            <td class="${i < 3 ? `rank rank-${i + 1}` : "rank"}">#${i + 1}</td>
+            <td>${esc(playerName(r))}</td>
+            <td class="metric">${fmtNum(r.wins || 0)}</td>
+            <td>${fmtNum(r.totalPoints || 0)}</td>
+            <td>${fmtNum(r.gamesPlayed || 0)}</td>
+          </tr>`),
+          "No player standings found in arcade_users yet."
+        );
         return;
       }
 
       if (activeTab === "game") {
+        const users = await loadUsersOnce();
         const gKey = gameSelect.value;
-        const rows = users
-          .map((u) => ({ ...u, _g: extractGameStats(u)[gKey] || { wins: 0, points: 0 } }))
-          .filter((u) => gKey && (u._g.wins > 0 || u._g.points > 0))
+        const sorted = users
+          .map((u) => ({ ...u, _g: extractPerGame(u)[gKey] || { wins: 0, points: 0, played: 0 } }))
+          .filter((u) => gKey && (u._g.wins > 0 || u._g.points > 0 || u._g.played > 0))
           .sort((a, b) => b._g.wins - a._g.wins || b._g.points - a._g.points);
-        renderRankRows(rows, "Game Wins", "Game Points", (r) => fmtNum(r._g.wins), (r) => fmtNum(r._g.points));
+        renderTable(
+          ["#", "Player", "Game Wins", "Game Points", "Played"],
+          sorted.map((r, i) => `<tr>
+            <td class="${i < 3 ? `rank rank-${i + 1}` : "rank"}">#${i + 1}</td>
+            <td>${esc(playerName(r))}</td>
+            <td class="metric">${fmtNum(r._g.wins)}</td>
+            <td>${fmtNum(r._g.points)}</td>
+            <td>${fmtNum(r._g.played)}</td>
+          </tr>`),
+          gKey ? `No results recorded for "${esc(gKey)}" yet.` : "No per-game stats recorded yet. Play a round to populate!"
+        );
         return;
       }
 
-      const snap = await getDocs(query(collection(db, "holdem_bankrolls"), limit(100)));
-      const rows = snap.docs
-        .map((d) => ({ id: d.id, ...d.data() }))
-        .sort((a, b) => Number(b.chips || 0) - Number(a.chips || 0));
-      renderRankRows(
-        rows,
-        "Bankroll",
-        "Updated",
-        (r) => fmtMoney(r.chips || 0),
-        (r) => r.updatedAt?.toDate ? r.updatedAt.toDate().toLocaleDateString() : "—"
-      );
+      // Hold'em Chips tab
+      try {
+        const snap = await getDocs(query(collection(db, "holdem_bankrolls"), limit(100)));
+        const sorted = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => Number(b.chips || 0) - Number(a.chips || 0));
+        renderTable(
+          ["#", "Player", "Bankroll", "Updated"],
+          sorted.map((r, i) => `<tr>
+            <td class="${i < 3 ? `rank rank-${i + 1}` : "rank"}">#${i + 1}</td>
+            <td>${esc(playerName(r))}</td>
+            <td class="metric">${fmtMoney(r.chips || 0)}</td>
+            <td>${r.updatedAt?.toDate ? r.updatedAt.toDate().toLocaleDateString() : "—"}</td>
+          </tr>`),
+          "No Hold'em bankrolls saved yet."
+        );
+      } catch (err) {
+        console.error("holdem_bankrolls query failed:", err);
+        renderTable(
+          ["#", "Player", "Bankroll", "Updated"],
+          [],
+          "Could not load Hold'em bankrolls (check Firestore read rules for holdem_bankrolls)."
+        );
+      }
     }
 
     document.querySelectorAll(".tab").forEach((btn) => {
