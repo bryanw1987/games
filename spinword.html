@@ -709,6 +709,7 @@
     </section>
   </div>
 
+  <script src="spinword-data.js"></script>
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -760,6 +761,7 @@
     ];
 
     // 80 Family-Friendly Puzzles
+    const EXTRA_PUZZLES = Array.isArray(window.SPINWORD_PUZZLES) ? window.SPINWORD_PUZZLES : [];
     const PUZZLES = [
       // Phrase
       { cat: "Phrase", text: "PIECE OF CAKE" },
