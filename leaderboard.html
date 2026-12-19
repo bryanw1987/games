@@ -1,0 +1,205 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Leaderboard — Bryan's Family Games</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #0f172a;
+      --surface-2: #162033;
+      --border: rgba(148, 163, 184, 0.2);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #4ade80;
+      --gold: #facc15;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top, #13203b 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px 64px;
+    }
+    .wrap { max-width: 920px; margin: 0 auto; }
+    .top {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 20px;
+    }
+    h1 { margin: 0; font-size: 1.75rem; letter-spacing: -0.02em; }
+    .sub { color: var(--muted); margin: 4px 0 0; font-size: 0.95rem; }
+    .nav-links { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 10px 14px; border-radius: 12px; text-decoration: none;
+      font-weight: 700; font-size: 0.9rem; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); cursor: pointer;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tab {
+      padding: 9px 16px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-weight: 700; cursor: pointer;
+    }
+    .tab.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent);
+      color: var(--text);
+    }
+    .card {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+    }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 14px 16px; text-align: left; border-bottom: 1px solid rgba(148, 163, 184, 0.12); }
+    th { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    tr:last-child td { border-bottom: none; }
+    .rank { font-weight: 900; width: 64px; }
+    .rank-1 { color: var(--gold); }
+    .rank-2 { color: #e2e8f0; }
+    .rank-3 { color: #d97706; }
+    .money { font-variant-numeric: tabular-nums; font-weight: 800; color: var(--green); }
+    .empty { padding: 32px 20px; text-align: center; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>🏆 Leaderboard</h1>
+        <p class="sub">Hold'em bankrolls and player standings across Bryan's Family Games.</p>
+      </div>
+      <div class="nav-links">
+        <a class="btn" href="./index.html">🏠 Hub</a>
+        <a class="btn" href="./holdem.html">🃏 Hold'em</a>
+      </div>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="holdem" type="button">💰 Hold'em Bankrolls</button>
+      <button class="tab" data-tab="players" type="button">👤 Player Stats</button>
+    </div>
+
+    <div class="card">
+      <table>
+        <thead>
+          <tr id="board-head">
+            <th>#</th>
+            <th>Player</th>
+            <th>Bankroll</th>
+            <th>Updated</th>
+          </tr>
+        </thead>
+        <tbody id="board-body">
+          <tr><td colspan="4" class="empty">Loading standings…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    import { getFirestore, collection, getDocs, limit, query } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+    const fmtMoney = (n) => "$" + Number(n || 0).toLocaleString("en-US");
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+    const headEl = document.getElementById("board-head");
+    const bodyEl = document.getElementById("board-body");
+    let activeTab = "holdem";
+
+    function getDb() {
+      const cfg = window.__FIREBASE_CONFIG__ || window.FIREBASE_CONFIG || window.ARCADE_FIREBASE_CONFIG;
+      if (!cfg) return null;
+      const app = getApps().length ? getApps()[0] : initializeApp(cfg);
+      return getFirestore(app);
+    }
+
+    async function loadHoldem(db) {
+      headEl.innerHTML = "<th>#</th><th>Player</th><th>Bankroll</th><th>Updated</th>";
+      const snap = await getDocs(query(collection(db, "holdem_bankrolls"), limit(50)));
+      const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => Number(b.chips || 0) - Number(a.chips || 0));
+
+      if (!rows.length) {
+        bodyEl.innerHTML = '<tr><td colspan="4" class="empty">No saved Hold\'em bankrolls yet.</td></tr>';
+        return;
+      }
+
+      bodyEl.innerHTML = rows.map((r, i) => {
+        const name = r.displayName || r.name || r.email || `Player ${r.id.slice(0, 6)}`;
+        const updated = r.updatedAt?.toDate ? r.updatedAt.toDate().toLocaleDateString() : "—";
+        const rankCls = i < 3 ? `rank rank-${i + 1}` : "rank";
+        return `<tr>
+          <td class="${rankCls}">#${i + 1}</td>
+          <td>${esc(name)}</td>
+          <td class="money">${fmtMoney(r.chips)}</td>
+          <td>${esc(updated)}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    async function loadPlayers(db) {
+      headEl.innerHTML = "<th>#</th><th>Player</th><th>Wins</th><th>Best Score</th>";
+      const candidates = ["users", "arcade_users", "players"];
+      let rows = [];
+      for (const col of candidates) {
+        try {
+          const snap = await getDocs(query(collection(db, col), limit(50)));
+          if (!snap.empty) {
+            rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+            break;
+          }
+        } catch (_) {}
+      }
+      rows.sort((a, b) => Number(b.wins || 0) - Number(a.wins || 0) || Number(b.bestScore || b.score || 0) - Number(a.bestScore || a.score || 0));
+
+      if (!rows.length) {
+        bodyEl.innerHTML = '<tr><td colspan="4" class="empty">No player stats collection found yet.</td></tr>';
+        return;
+      }
+
+      bodyEl.innerHTML = rows.map((r, i) => {
+        const name = r.displayName || r.name || r.email || `Player ${r.id.slice(0, 6)}`;
+        const wins = Number(r.wins || 0);
+        const best = Number(r.bestScore ?? r.score ?? 0);
+        const rankCls = i < 3 ? `rank rank-${i + 1}` : "rank";
+        return `<tr>
+          <td class="${rankCls}">#${i + 1}</td>
+          <td>${esc(name)}</td>
+          <td>${wins}</td>
+          <td class="money">${best.toLocaleString("en-US")}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    async function render() {
+      bodyEl.innerHTML = '<tr><td colspan="4" class="empty">Loading standings…</td></tr>';
+      const db = getDb();
+      if (!db) {
+        bodyEl.innerHTML = '<tr><td colspan="4" class="empty">Firebase config not detected on this page yet.</td></tr>';
+        return;
+      }
+      if (activeTab === "holdem") await loadHoldem(db);
+      else await loadPlayers(db);
+    }
+
+    document.querySelectorAll(".tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeTab = btn.dataset.tab;
+        render();
+      });
+    });
+
+    render();
+  </script>
+</body>
+</html>
