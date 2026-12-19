@@ -200,6 +200,17 @@
       transition: filter 0.08s ease;
     }
     .cell:hover { filter: brightness(0.95); }
+    .cell.hover-valid { box-shadow: inset 0 0 0 3px #ffffff, 0 0 10px rgba(255, 255, 255, 0.85); z-index: 5; animation: cgPulse 0.85s ease-in-out infinite alternate; }
+    .cell.hover-invalid { background-color: rgba(220, 38, 38, 0.28) !important; box-shadow: inset 0 0 0 3px #dc2626; cursor: not-allowed; z-index: 5; }
+    .cell.room-hl-top { border-top: 3px solid #3b82f6 !important; }
+    .cell.room-hl-bottom { border-bottom: 3px solid #3b82f6 !important; }
+    .cell.room-hl-left { border-left: 3px solid #3b82f6 !important; }
+    .cell.room-hl-right { border-right: 3px solid #3b82f6 !important; }
+    .room-label.room-hl-active { color: #1d4ed8; background: #dbeafe; border-color: #3b82f6; }
+    @keyframes cgPulse {
+      from { box-shadow: inset 0 0 0 3px rgba(255,255,255,0.9), 0 0 4px rgba(255,255,255,0.4); }
+      to   { box-shadow: inset 0 0 0 4px #ffffff, 0 0 14px rgba(255,255,255,0.95); }
+    }
     .cell.wt { border-top: 4px solid #0f172a; }
     .cell.wb { border-bottom: 4px solid #0f172a; }
     .cell.wl { border-left: 4px solid #0f172a; }
@@ -668,7 +679,7 @@
         const onProp = props[`${r},${c}`]?.type;
 
         if (p.isVictim) {
-          clues[p.id] = `The Victim. Alone with the murderer in the ${roomName}.`;
+          clues[p.id] = "The Victim. Alone with the murderer.";
           return;
         }
 
@@ -800,7 +811,7 @@
           } else if (isX) {
             inner += `<div class="cell-x">✕</div>`;
           }
-          if (showLbl) inner += `<span class="room-label">${room.name}</span>`;
+          if (showLbl) inner += `<span class="room-label" data-room="${roomId}">${room.name}</span>`;
 
           cells.push(`<div class="${cls}" data-r="${r}" data-c="${c}">${inner}</div>`);
         }
