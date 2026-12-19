@@ -811,7 +811,7 @@
           } else if (isX) {
             inner += `<div class="cell-x">✕</div>`;
           }
-          if (showLbl) inner += `<span class="room-label" data-room="${roomId}">${room.name}</span>`;
+          if (showLbl) inner += `<span class="room-label" data-room="${room.id || room.name}">${room.name}</span>`;
 
           cells.push(`<div class="${cls}" data-r="${r}" data-c="${c}">${inner}</div>`);
         }
