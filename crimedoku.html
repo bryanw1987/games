@@ -1109,6 +1109,8 @@
 
     async function ensureAnon() {
       if (!auth) throw new Error("Firebase unavailable");
+      if (typeof auth.authStateReady === 'function') { try { await auth.authStateReady(); } catch {} }
+      if (window.ARCADE_AUTH?.ready) { try { await window.ARCADE_AUTH.ready; } catch {} }
       if (auth.currentUser) return auth.currentUser;
       const cred = await signInAnonymously(auth);
       currentUser = cred.user;
