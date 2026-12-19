@@ -618,14 +618,48 @@
     });
 
     function startListeners(user) {
+      let gamesList = [], diceList = [], dialList = [];
+      const mergeAndRender = () => {
+        allGamesSnap = [...gamesList, ...diceList, ...dialList];
+        renderGames(getLiveGames());
+      };
       onSnapshot(collection(db, "games"), (snap) => {
-        allGamesSnap = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-        const live = getLiveGames();
-        renderRooms();
-        refreshPlayersMeta(live);
-      }, (err) => {
-        $("error-banner").textContent = `Sync error: ${err.message}`;
-        $("error-banner").classList.remove("hidden");
+        gamesList = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        mergeAndRender();
+      });
+      onSnapshot(collection(db, "jaimiesdice_rooms"), (snap) => {
+        diceList = snap.docs.map((d) => {
+          const data = d.data();
+          return {
+            id: d.id,
+            code: data.code || d.id,
+            gameType: "jaimies_dice",
+            gameName: "Jaimie's Dice",
+            gameFile: "jaimiesdice.html",
+            status: data.status || "lobby",
+            hostId: data.hostId || "",
+            updatedAt: data.updatedAt || data.createdAt || null,
+            ...data
+          };
+        });
+        mergeAndRender();
+      });
+      onSnapshot(collection(db, "dialin_rooms"), (snap) => {
+        dialList = snap.docs.map((d) => {
+          const data = d.data();
+          return {
+            id: d.id,
+            code: data.code || d.id,
+            gameType: "dial_in",
+            gameName: "DialIn",
+            gameFile: "dialin.html",
+            status: data.status || "lobby",
+            hostId: data.hostId || "",
+            updatedAt: data.updatedAt || data.createdAt || null,
+            ...data
+          };
+        });
+        mergeAndRender();
       });
 
       const reqQ = query(collection(db, "joinRequests"), where("requesterUid", "==", user.uid));
@@ -671,10 +705,18 @@
         startListeners(u);
       }
     });
-    signInAnonymously(auth).catch((err) => {
-      $("error-banner").textContent = `Auth error: ${err.message}`;
-      $("error-banner").classList.remove("hidden");
-    });
+    (async () => {
+      try {
+        if (typeof auth.authStateReady === "function") { await auth.authStateReady(); }
+        if (window.ARCADE_AUTH?.ready) { await window.ARCADE_AUTH.ready; }
+        if (!auth.currentUser) {
+          await signInAnonymously(auth);
+        }
+      } catch (err) {
+        $("error-banner").textContent = `Auth error: ${err.message}`;
+        $("error-banner").classList.remove("hidden");
+      }
+    })();
   </script>
   <script type="module" src="arcade-auth.js?v=3"></script>
 </body>
