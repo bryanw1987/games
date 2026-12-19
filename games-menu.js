@@ -1,4 +1,10 @@
-﻿window.GM_MENU_VERSION = "v10";
+﻿function renderGameIcon(g) {
+  if (g && typeof g.icon === "string" && /\.(png|jpe?g|webp|svg)$/i.test(g.icon)) {
+    return '<img src="./' + g.icon + '" alt="' + g.name + '" style="width:32px;height:32px;object-fit:contain;border-radius:8px;display:block;" />';
+  }
+  return g.icon;
+}
+window.GM_MENU_VERSION = "v10";
 // games-menu.js — Shared game list + floating Home/Active/Games bar + Host Join Approval + Live Heartbeat + Auto-Join + Leave Cleanup
 window.PARTY_GAMES = [
   {
