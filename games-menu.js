@@ -666,7 +666,7 @@ window.getRankBadgeHtml = function (uid, gameKey) {
     pill.id = "global-rank-pill";
     pill.href = "./leaderboard.html";
     pill.textContent = "🏆 Leaderboard";
-    pill.style.cssText = "position:fixed;top:12px;right:64px;z-index:9998;padding:6px 12px;border-radius:999px;background:rgba(15,23,42,0.88);border:1px solid rgba(148,163,184,0.3);color:#f8fafc;font:700 12px/1 system-ui,sans-serif;text-decoration:none;backdrop-filter:blur(8px);";
+    pill.style.cssText = "position:fixed;bottom:16px;right:16px;z-index:9998;padding:6px 12px;border-radius:999px;background:rgba(15,23,42,0.88);border:1px solid rgba(148,163,184,0.3);color:#f8fafc;font:700 12px/1 system-ui,sans-serif;text-decoration:none;backdrop-filter:blur(8px);";
     document.body.appendChild(pill);
   }
 })();
