@@ -323,6 +323,10 @@
       liars_bluff:       { name: "Liar's Bluff",      file: "liarsbluff.html",      icon: "🎲" },
       wild_stack:        { name: "WildStack",         file: "wildstack.html",       icon: "🃏" },
       risk_roll:         { name: "RiskRoll",          file: "riskroll.html",        icon: "🔥" },
+      jaimies_dice:      { name: "Jaimie's Dice",     file: "jaimiesdice.html",   icon: "🎲" },
+      jaimiesdice:       { name: "Jaimie's Dice",     file: "jaimiesdice.html",   icon: "🎲" },
+      dial_in:           { name: "DialIn",            file: "dialin.html",        icon: "🎚️" },
+      dialin:            { name: "DialIn",            file: "dialin.html",        icon: "🎚️" },
       tic_tac_champions: { name: "Tic Tac Champions", file: "tictacchampions.html", icon: "❌" },
       doodle_chain:      { name: "DoodleChain",       file: "doodlechain.html",     icon: "🔗" },
       derby_dash:        { name: "DerbyDash",         file: "derbydash.html",       icon: "🏁" },
@@ -386,13 +390,18 @@
     }
 
     function isRoomLiveNow(g, now) {
-      if (!g || g.status === "finished") return false;
+      const status = String(g?.status || "").toLowerCase();
+      if (!g || status === "finished" || status === "ended" || status === "closed") return false;
       if (!resolveGameInfo(g)) return false;
       if (g.gameType === "holdem" && Array.isArray(g.seats) && g.seats.filter(Boolean).length === 0) return false;
 
       const hb = g.hostHeartbeat;
       if (hb === -1) return false;
       if (hb && (now - hb) < HEARTBEAT_TIMEOUT_MS) return true;
+
+      if (g._roomCollection === "jaimiesdice_rooms" || g._roomCollection === "dialin_rooms") {
+        return true;
+      }
 
       const created = getCreatedMs(g);
       if (!hb && created > 0 && (now - created) < NEW_ROOM_GRACE_MS) return true;
