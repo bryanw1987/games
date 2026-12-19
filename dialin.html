@@ -469,7 +469,7 @@
       $("right-label").textContent = roomData.rightLabel || "";
 
       const psychicName = players.find((p) => p.uid === roomData.psychicUid)?.name || "Psychic";
-      const myPlayer = players.find((p) => p.uid === me.uid);
+      const myPlayer = me ? players.find((p) => p.uid === me.uid) : null;
       const phase = roomData.phase;
 
       $("clue-display").classList.toggle("hidden", !roomData.clue);
@@ -541,8 +541,11 @@
       });
     }
 
+    let revealingRound = false;
     async function revealRound() {
-      if (!roomData || roomData.phase !== "guess") return;
+      if (revealingRound || !roomData || roomData.phase !== "guess") return;
+      revealingRound = true;
+      try {
       const target = roomData.target;
       const guessers = players.filter((p) => p.uid !== roomData.psychicUid);
       let maxPts = 0;

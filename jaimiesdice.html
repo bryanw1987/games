@@ -626,12 +626,17 @@
         const myP = players.find((p) => p.uid === me.uid);
         const newScore = (myP?.score || 0) + pts;
         const pName = myP?.name || "Player";
+        const target = roomData.targetScore || 50;
+        const wonGame = roomData.exactMode ? (newScore === target) : (newScore >= target);
         await updateDoc(doc(db, "jaimiesdice_players", `${roomCode}_${me.uid}`), {
-          score: newScore
+          score: newScore,
+          ...(wonGame ? { wins: (myP?.wins || 0) + 1 } : {})
         });
-        const target = roomData.targetScore || 50; if (roomData.exactMode ? (newScore === target) : (newScore >= target)) {
+        if (wonGame) {
           await updateDoc(doc(db, "jaimiesdice_rooms", roomCode), {
             status: "finished",
+            winnerUid: me.uid,
+            winnerName: pName,
             turnPoints: 0,
             lastMessage: `🏆 ${pName} banked ${pts} and WON with ${newScore} points!`,
             updatedAt: serverTimestamp()
