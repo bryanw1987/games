@@ -332,6 +332,7 @@
       gap: 10px;
     }
   </style>
+  <script src="bluffdash-prompts.js"></script>
 </head>
 <body>
   <div id="toast" class="hidden"></div>
@@ -776,7 +777,9 @@
       { cat: "Person", term: "Franz Reichelt", q: "Who was this real historical person?", answer: "A French tailor who invented a wearable parachute suit and jumped off the Eiffel Tower to test it." }
     ];
 
-    const BUILTIN_DECK = [...OBSCURE_WORDS, ...OTHER_PROMPTS];
+    const EXTRA_W = (window.BLUFFDASH_EXTRA_WORDS || []);
+    const EXTRA_O = (window.BLUFFDASH_EXTRA_OTHER || []);
+    const BUILTIN_DECK = [...OBSCURE_WORDS, ...EXTRA_W, ...OTHER_PROMPTS, ...EXTRA_O];
 
     const CAT_LABELS = {
       Word: "📖 Obscure Word",
