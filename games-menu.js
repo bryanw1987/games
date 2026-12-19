@@ -61,6 +61,13 @@ window.PARTY_GAMES = [
     accent: "#38bdf8"
   },
   {
+    name: "DialIn",
+    file: "dialin.html",
+    icon: "🎚️",
+    players: "2–10 Players",
+    desc: "Give a clue on the spectrum and slide your dial closest to the secret target."
+  },
+  {
     name: "PsychOut",
     file: "psychout.html",
     icon: "😜",
