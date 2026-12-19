@@ -332,6 +332,10 @@
       background: var(--paper); border: 1.5px solid var(--border-soft);
       border-radius: 8px; padding: 6px 10px; margin-top: 5px; font-size: 0.8rem; font-weight: 700;
     }
+    .board.size-7 { grid-template-columns: repeat(7, minmax(40px, 64px)); }
+    .board.size-9 { grid-template-columns: repeat(9, minmax(32px, 50px)); }
+    .board.size-7 .room-label, .board.size-9 .room-label { font-size: 0.48rem; }
+
   </style>
 </head>
 <body>
@@ -377,7 +381,8 @@
               </select>
             </div>
           </div>
-          <button id="btn-start-solo" class="btn btn-dark btn-block mt-14" type="button">🎲 Start Random Case</button>
+          <div style="margin-bottom:10px;"><label for="grid-size-select">Grid Size</label><select id="grid-size-select"><option value="6" selected>6×6 (Standard)</option><option value="7">7×7 (The Garage Band)</option><option value="9">9×9 (Unwrapping)</option></select></div>
+            <button id="btn-start-solo" class="btn btn-dark btn-block mt-14" type="button">🎲 Start Random Case</button>
         </div>
 
         <div class="card">
@@ -719,8 +724,155 @@
       });
       if (historyStack.length > 50) historyStack.shift();
     }
+    const EXTRA_CASES = {
+      7: {
+        size: 7,
+        title: "The Garage Band (7×7)",
+        rooms: [
+          ["living","living","living","living","bed","bed","bed"],
+          ["living","living","living","living","bed","bed","bed"],
+          ["living","living","living","living","bed","bed","bed"],
+          ["drive","drive","garage","garage","garage","garage","garage"],
+          ["drive","drive","garage","garage","garage","garage","garage"],
+          ["drive","drive","yard","yard","yard","yard","yard"],
+          ["drive","drive","yard","yard","yard","yard","yard"]
+        ],
+        roomDefs: {
+          living: { name: "Living Room", color: "#dbeafe" },
+          bed:    { name: "Bedroom",     color: "#fce7f3" },
+          garage: { name: "Garage",      color: "#e5e7eb" },
+          drive:  { name: "Driveway",    color: "#e2e8f0" },
+          yard:   { name: "Front Yard",  color: "#dcfce7" }
+        },
+        props: {
+          "0,1": { icon: "📻", blocking: true },
+          "0,2": { icon: "📚", blocking: true },
+          "0,5": { icon: "🛏️", blocking: true },
+          "3,1": { icon: "🚗", blocking: true },
+          "4,5": { icon: "🥁", blocking: true },
+          "6,4": { icon: "🌲", blocking: true }
+        },
+        cast: [
+          { id: "A",  name: "Axel",    emoji: "🧔🏻", bg: "#fef3c7" },
+          { id: "B",  name: "Briar",   emoji: "👩🏼", bg: "#e0e7ff" },
+          { id: "C",  name: "Carla",   emoji: "👱‍♀️", bg: "#fef9c3" },
+          { id: "D",  name: "Dallas",  emoji: "🧔🏾", bg: "#ede9fe" },
+          { id: "E",  name: "Ernesto", emoji: "👨🏻‍🦳", bg: "#dcfce7" },
+          { id: "F",  name: "Fawn",    emoji: "👩🏽", bg: "#fce7f3" },
+          { id: "V",  name: "Viper",   emoji: "👱🏻", bg: "#fee2e2", isVictim: true }
+        ],
+        solution: { A: "4,4", B: "0,6", C: "0,3", D: "3,3", E: "2,1", F: "6,3", V: "4,6" },
+        murdererId: "A",
+        clues: {
+          A: "Was beside the drum set.",
+          B: "Was on the bed.",
+          C: "Was beside a shelf.",
+          D: "Was in the Garage.",
+          E: "Was in the Living Room.",
+          F: "Was beside a tree.",
+          V: "The Victim. Alone with the murderer."
+        }
+      },
+      9: {
+        size: 9,
+        title: "Unwrapping (9×9)",
+        rooms: [
+          ["yard","yard","bath","bath","bath","main","main","main","main"],
+          ["yard","yard","bath","bath","bath","main","main","main","main"],
+          ["yard","living","living","living","living","guest","guest","guest","guest"],
+          ["yard","living","living","living","living","guest","guest","guest","guest"],
+          ["yard","living","living","living","living","guest","guest","guest","guest"],
+          ["yard","living","living","living","living","guest","guest","guest","guest"],
+          ["yard","yard","dining","dining","dining","dining","kitchen","kitchen","kitchen"],
+          ["yard","yard","dining","dining","dining","dining","kitchen","kitchen","kitchen"],
+          ["yard","yard","dining","dining","dining","dining","kitchen","kitchen","kitchen"]
+        ],
+        roomDefs: {
+          bath:    { name: "Bathroom",      color: "#ffedd5" },
+          main:    { name: "Main Bedroom",  color: "#fef3c7" },
+          living:  { name: "Living Room",   color: "#f5efe6" },
+          guest:   { name: "Guest Bedroom", color: "#ede9fe" },
+          yard:    { name: "Yard",          color: "#dcfce7" },
+          dining:  { name: "Dining Room",   color: "#e0f2fe" },
+          kitchen: { name: "Kitchen",       color: "#fae8ff" }
+        },
+        props: {
+          "0,4": { icon: "🌲", blocking: true },
+          "1,7": { icon: "🛏️", blocking: true },
+          "2,2": { icon: "🪑", blocking: true },
+          "4,4": { icon: "🎁", blocking: true },
+          "5,7": { icon: "📚", blocking: true },
+          "7,4": { icon: "🍽️", blocking: true },
+          "8,1": { icon: "🎁", blocking: true }
+        },
+        cast: [
+          { id: "Am", name: "Amir",       emoji: "👨🏽", bg: "#fef3c7" },
+          { id: "Br", name: "Bruno",      emoji: "👴🏻", bg: "#e2e8f0" },
+          { id: "Ch", name: "Chanel",     emoji: "👩🏾", bg: "#fce7f3" },
+          { id: "Da", name: "Damara",     emoji: "👵🏼", bg: "#e0e7ff" },
+          { id: "Ev", name: "Evangeline", emoji: "👩🏻", bg: "#dcfce7" },
+          { id: "Fe", name: "Fernando",   emoji: "#ffedd5" },
+          { id: "Ga", name: "Gavin",      emoji: "🧔🏿", bg: "#f3e8ff" },
+          { id: "Ha", name: "Hank",       emoji: "🧑🏻", bg: "#fef9c3" },
+          { id: "Vi", name: "Victor",     emoji: "👨🏻", bg: "#fee2e2", isVictim: true }
+        ],
+        solution: { Am: "0,7", Br: "8,4", Ch: "3,2", Da: "5,6", Ev: "2,6", Fe: "7,3", Ga: "3,0", Ha: "0,3", Vi: "0,8" },
+        murdererId: "Am",
+        clues: {
+          Am: "Was on a bed.",
+          Br: "Was in the bottom row.",
+          Ch: "Was in the Living Room.",
+          Da: "Was beside a shelf.",
+          Ev: "Was in the Guest Bedroom.",
+          Fe: "Was in the Dining Room.",
+          Ga: "Was in the Yard.",
+          Ha: "Was beside a tree.",
+          Vi: "The Victim. Alone with the murderer."
+        }
+      }
+    };
+    function getSelectedGridSize() {
+      return Number(document.getElementById("grid-size-select")?.value || 6);
+    }
+    function getActiveCast() {
+      return (activeCase && Array.isArray(activeCase.cast)) ? activeCase.cast : CAST_POOL;
+    }
+    function getActiveRoomDefs() {
+      return (activeCase && activeCase.roomDefs) ? activeCase.roomDefs : ROOM_DEFS;
+    }
+    function getActiveSize() {
+      return (activeCase && activeCase.size) ? Number(activeCase.size) : 6;
+    }
+
+
 
     function initCase(seed, mpMeta = null) {
+      const requestedSize = mpMeta?.gridSize ? Number(mpMeta.gridSize) : (mpMeta ? 6 : getSelectedGridSize());
+      if (requestedSize !== 6 && EXTRA_CASES[requestedSize]) {
+        const tpl = EXTRA_CASES[requestedSize];
+        activeCase = {
+          seed,
+          size: tpl.size,
+          title: tpl.title,
+          rooms: tpl.rooms,
+          roomDefs: tpl.roomDefs,
+          props: tpl.props,
+          cast: tpl.cast,
+          solution: tpl.solution,
+          murdererId: tpl.murdererId,
+          clues: tpl.clues
+        };
+        placements = {};
+        xMarks = [];
+        historyStack = [];
+        selectedSuspectId = tpl.cast[0]?.id || null;
+        mpContext = mpMeta;
+        if (document.getElementById("case-title")) {
+          document.getElementById("case-title").textContent = `${tpl.title} • Seed #${seed}`;
+        }
+        renderAll();
+        return;
+      }
       activeCase = buildRandomCase(seed);
       placedMap = {};
       xMarks = new Set();
@@ -738,7 +890,7 @@
       $("case-verdict").textContent = "";
       $("case-title").textContent = `Case #${String(seed).slice(-5)} (6×6)`;
 
-      $("accuse-select").innerHTML = CAST_POOL.filter((c) => !c.isVictim)
+      $("accuse-select").innerHTML = getActiveCast().filter((c) => !c.isVictim)
         .map((c) => `<option value="${c.id}">${c.emoji} ${c.name}</option>`).join("");
 
       $("view-home").classList.add("hidden");
@@ -756,7 +908,7 @@
     }
 
     function renderSuspects() {
-      $("suspects-grid").innerHTML = CAST_POOL.map((p) => {
+      $("suspects-grid").innerHTML = getActiveCast().map((p) => {
         const isSel = p.id === selectedCharId;
         const pos = placedMap[p.id];
         const roomShort = pos ? ROOM_DEFS[activeCase.rooms[pos.r][pos.c]].name : "";
@@ -786,7 +938,7 @@
           const key = `${r},${c}`;
           const prop = activeCase.props[key];
           const occupant = entries.find(([, p]) => p.r === r && p.c === c);
-          const occChar = occupant ? CAST_POOL.find((x) => x.id === occupant[0]) : null;
+          const occChar = occupant ? getActiveCast().find((x) => x.id === occupant[0]) : null;
           const isX = !occChar && xMarks.has(key);
 
           const cls = [
@@ -888,7 +1040,7 @@
     });
 
     $("btn-hint").addEventListener("click", () => {
-      for (const p of CAST_POOL) {
+      for (const p of getActiveCast()) {
         const sol = activeCase.solution[p.id];
         const cur = placedMap[p.id];
         if (!cur || cur.r !== sol.r || cur.c !== sol.c) {
@@ -904,13 +1056,13 @@
 
     $("btn-submit-case").addEventListener("click", async () => {
       let exact = 0;
-      for (const p of CAST_POOL) {
+      for (const p of getActiveCast()) {
         const pos = placedMap[p.id], sol = activeCase.solution[p.id];
         if (pos && pos.r === sol.r && pos.c === sol.c) exact++;
       }
       const chosen = $("accuse-select").value;
       const killerOk = chosen === activeCase.murdererId;
-      const killerObj = CAST_POOL.find((p) => p.id === activeCase.murdererId);
+      const killerObj = getActiveCast().find((p) => p.id === activeCase.murdererId);
 
       if (exact === 6 && killerOk) {
         clearInterval(timerId);
