@@ -151,6 +151,22 @@
       padding: 10px 16px; border-radius: 999px; font-size: 0.88rem; z-index: 99;
       box-shadow: 0 10px 30px rgba(0,0,0,0.45);
     }
+    .player-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; justify-content: center; }
+    .chip {
+      background: var(--surface-2, #1e293b);
+      border: 1px solid rgba(148,163,184,0.22);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .chip.host {
+      border-color: var(--accent, #38bdf8);
+      background: color-mix(in srgb, var(--accent, #38bdf8) 16%, var(--surface-2, #1e293b));
+    }
   </style>
 </head>
 <body>
@@ -201,8 +217,8 @@
       <h2 style="margin:0 0 4px;">🏠 Waiting Lobby</h2>
       <p class="sub">Share this code with everyone before starting (2+ players):</p>
       <div id="lobby-code" class="lobby-code">------</div>
-      <div style="text-align:left; font-size:0.78rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:6px;">Players Joined</div>
-      <div id="lobby-players" style="display:flex; flex-direction:column; gap:6px; margin-bottom:16px;"></div>
+      <div style="text-align:left; font-size:0.78rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:6px;">Players (<span id="lobby-player-count">0</span>)</div>
+      <div id="lobby-players" class="player-chips" style="margin-bottom:16px;"></div>
       <button id="btn-start" class="btn btn-green hidden" style="width:100%;" type="button">▶ Start Game</button>
       <p id="lobby-wait" class="sub" style="margin-top:10px;">Waiting for host to start the game…</p>
     </section>
@@ -389,11 +405,12 @@
         }
         $("btn-start").classList.toggle("hidden", !isHost);
         $("lobby-wait").classList.toggle("hidden", isHost);
+        const cntEl = $("lobby-player-count");
+        if (cntEl) cntEl.textContent = players.length;
         $("lobby-players").innerHTML = players.map((p) => `
-          <div class="player-row">
-            <span>${escapeHtml(p.name || "Player")}${p.uid === roomData.hostId ? " 👑" : ""}</span>
-            <span class="badge">${p.uid === roomData.hostId ? "Host" : "Ready"}</span>
-          </div>
+          <span class="chip ${p.uid === roomData.hostId ? "host" : ""}">
+            ${p.uid === roomData.hostId ? "👑" : "🎲"} ${escapeHtml(p.name || "Player")}
+          </span>
         `).join("");
         return;
       }
