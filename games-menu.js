@@ -1,4 +1,4 @@
-window.GM_MENU_VERSION = "v10";
+﻿window.GM_MENU_VERSION = "v10";
 // games-menu.js — Shared game list + floating Home/Active/Games bar + Host Join Approval + Live Heartbeat + Auto-Join + Leave Cleanup
 window.PARTY_GAMES = [
   {
@@ -23,8 +23,8 @@ window.PARTY_GAMES = [
     desc: "Guess the price — closest without going over wins! First to 3."
   },
   {
-    name: "CrimeGrid",
-    file: "crimegrid.html",
+    name: "CrimeDoku",
+    file: "crimedoku.html",
     icon: "🕵️",
     players: "1+ Players",
     desc: "Randomized 6×6 Murder Sudoku with unique solutions, dynamic clues, pencil notes, and live rooms."
