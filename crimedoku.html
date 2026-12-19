@@ -1128,7 +1128,7 @@
         const list = snap.docs.map((d) => d.data()).sort((a, b) => (b.solved ? 1 : 0) - (a.solved ? 1 : 0) || (b.placed || 0) - (a.placed || 0));
         $("mp-board").innerHTML = list.map((p) => `
           <div class="player-row">
-            <span>🕵️ ${escapeHtml(p.name || "Detective")}${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "crimedoku") : ""}</span>
+            <span>🕵️ ${escapeHtml(p.name || "Detective")}${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "crimegrid") : ""}</span>
             <span>${p.solved ? "SOLVED!" : `${p.placed || 0} / 6`}</span>
           </div>
         `).join("");
