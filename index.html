@@ -844,7 +844,7 @@
                 }
 
                 grid.innerHTML = filtered.map((game, index) => {
-                    const accent = game.accent || DEFAULT_ACCENTS[index % DEFAULT_ACCENTS.length];
+                    const accent = ["#38bdf8", "#f87171", "#f8fafc"][index % 3];
                     const playersHtml = game.players
                         ? `<span class="card-badge">👥 ${escapeHtml(game.players)}</span>`
                         : "";

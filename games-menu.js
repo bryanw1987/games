@@ -250,8 +250,8 @@ window.PARTY_GAMES = [
       text-decoration: none; color: inherit; border: 1px solid transparent;
       transition: background 0.15s, border-color 0.15s;
     }
-    .gm-card:hover { background: rgba(255,255,255,0.12); border-color: #818cf8; }
-    .gm-card.active { border-color: #22c55e; background: rgba(34,197,94,0.12); }
+    .gm-card:hover { background: rgba(255,255,255,0.12); border-color: #38bdf8; }
+    .gm-card.active { border-color: #f8fafc; background: rgba(248,250,252,0.10); }
     .gm-icon { font-size: 26px; flex-shrink: 0; }
     .gm-title { font-weight: 700; font-size: 15px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
     .gm-badge { font-size: 11px; background: #22c55e; color: #052e16; padding: 2px 7px; border-radius: 99px; }
