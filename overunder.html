@@ -1009,7 +1009,7 @@
 
         $("lobby-players").innerHTML = playersList.map((p) => `
           <span class="chip ${p.uid === currentGame.hostId ? "host" : ""}">
-            ${p.uid === currentGame.hostId ? "👑" : "📊"} ${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "overunder") : ""}}
+            ${p.uid === currentGame.hostId ? "👑" : "📊"} ${escapeHtml(p.name)}
           </span>
         `).join("");
 
@@ -1116,7 +1116,7 @@
           const pickTxt = pick === "HIGHER" ? "⬆️ Higher" : (pick === "LOWER" ? "⬇️ Lower" : "No bet");
           return `
             <div class="bet-result-row ${won ? "won" : ""}">
-              <span>${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "overunder") : ""}} — ${pickTxt}</span>
+              <span>${escapeHtml(p.name)} — ${pickTxt}</span>
               <span>${won ? "✅ +400 pts" : "❌ 0 pts"}</span>
             </div>
           `;
@@ -1150,7 +1150,7 @@
         const medals = ["🥇", "🥈", "🥉"];
         $("final-standings").innerHTML = sorted.map((p, i) => `
           <div class="standing-row ${i === 0 ? "champ" : ""}">
-            <span>${medals[i] || `#${i + 1}`} ${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "overunder") : ""}}</span>
+            <span>${medals[i] || `#${i + 1}`} ${escapeHtml(p.name)}</span>
             <span>${(p.score || 0).toLocaleString()} pts${p.exactHits ? ` • 🎯 ${p.exactHits} exact` : ""}</span>
           </div>
         `).join("");

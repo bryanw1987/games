@@ -1109,7 +1109,7 @@
         $("lobby-rules-summary").textContent = `${currentGame.totalRounds || 8} Rounds • ${currentGame.writeSeconds || 45}s to answer`;
         $("lobby-players").innerHTML = playersList.map((p) => `
           <span class="chip ${p.uid === currentGame.hostId ? "host" : ""}">
-            ${p.uid === currentGame.hostId ? "👑" : "😜"} ${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "psychout") : ""}}
+            ${p.uid === currentGame.hostId ? "👑" : "😜"} ${escapeHtml(p.name)}
           </span>
         `).join("");
 
@@ -1146,7 +1146,7 @@
         if (myAnswered) {
           $("write-status-chips").innerHTML = playersList.map((p) => `
             <span class="chip ${answers[p.uid] ? "done" : ""}">
-              ${answers[p.uid] ? "✅" : "✍️"} ${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "psychout") : ""}}
+              ${answers[p.uid] ? "✅" : "✍️"} ${escapeHtml(p.name)}
             </span>
           `).join("");
         }
@@ -1280,7 +1280,7 @@
         const medals = ["🥇", "🥈", "🥉"];
         $("final-standings").innerHTML = sorted.map((p, i) => `
           <div class="standing-row ${i === 0 ? "champ" : ""}">
-            <span>${medals[i] || `#${i + 1}`} ${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "psychout") : ""}}</span>
+            <span>${medals[i] || `#${i + 1}`} ${escapeHtml(p.name)}</span>
             <span>${(p.score || 0).toLocaleString()} pts</span>
           </div>
         `).join("");

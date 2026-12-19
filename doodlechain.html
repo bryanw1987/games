@@ -1567,7 +1567,7 @@
 
         $("lobby-players").innerHTML = playersList.map((p) => `
           <span class="chip ${p.uid === currentGame.hostId ? "host" : ""}">
-            ${p.uid === currentGame.hostId ? "👑" : "🎨"} ${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "doodlechain") : ""}}
+            ${p.uid === currentGame.hostId ? "👑" : "🎨"} ${escapeHtml(p.name)}
           </span>
         `).join("");
 
@@ -1656,7 +1656,7 @@
         if (iAmDone) {
           $("step-status-chips").innerHTML = activePlayers.map((p) => `
             <span class="chip ${p.submittedStep === step ? "done" : ""}">
-              ${p.submittedStep === step ? "✅" : "⏳"} ${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "doodlechain") : ""}}
+              ${p.submittedStep === step ? "✅" : "⏳"} ${escapeHtml(p.name)}
             </span>
           `).join("");
         }

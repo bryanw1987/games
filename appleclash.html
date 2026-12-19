@@ -1291,7 +1291,7 @@
 
         $("lobby-players").innerHTML = playersList.map((p) => `
           <span class="chip ${p.uid === currentGame.hostId ? "host" : ""}">
-            ${p.uid === currentGame.hostId ? "👑" : "🍎"} ${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "appleclash") : ""}}
+            ${p.uid === currentGame.hostId ? "👑" : "🍎"} ${escapeHtml(p.name)}
           </span>
         `).join("");
 
@@ -1324,7 +1324,7 @@
 
         $("pick-scores-bar").innerHTML = playersList.map((p) => `
           <span class="chip ${p.uid === currentGame.judgeUid ? "judge" : ""}">
-            ${p.uid === currentGame.judgeUid ? "⚖️" : "🍎"} ${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "appleclash") : ""}}: <strong>${p.wins || 0}</strong>🍏
+            ${p.uid === currentGame.judgeUid ? "⚖️" : "🍎"} ${escapeHtml(p.name)}: <strong>${p.wins || 0}</strong>🍏
           </span>
         `).join("");
 
@@ -1338,7 +1338,7 @@
 
         const statusChipsHtml = nonJudges.map((p) => `
           <span class="chip ${subs[p.uid] !== undefined ? "done" : ""}">
-            ${subs[p.uid] !== undefined ? "✅" : "🤔"} ${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "appleclash") : ""}}
+            ${subs[p.uid] !== undefined ? "✅" : "🤔"} ${escapeHtml(p.name)}
           </span>
         `).join("");
 
@@ -1451,7 +1451,7 @@
                 <div class="sub" style="font-size:0.86rem;">${escapeHtml(c.sub)}</div>
               </div>
               <div class="row" style="gap:6px;">
-                <span class="tag tag-player">By ${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "appleclash") : ""}} (${p.wins || 0}🍏)</span>
+                <span class="tag tag-player">By ${escapeHtml(p.name)} (${p.wins || 0}🍏)</span>
                 ${isWin ? '<span class="tag tag-win">🏆 Winner</span>' : ""}
               </div>
             </div>
@@ -1494,7 +1494,7 @@
         const medals = ["🥇", "🥈", "🥉"];
         $("final-standings").innerHTML = sorted.map((p, i) => `
           <div class="standing-row ${i === 0 ? "champ" : ""}">
-            <span>${medals[i] || `#${i + 1}`} ${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "appleclash") : ""}}</span>
+            <span>${medals[i] || `#${i + 1}`} ${escapeHtml(p.name)}</span>
             <span>${"🍏".repeat(p.wins || 0)} (${p.wins || 0})</span>
           </div>
         `).join("");

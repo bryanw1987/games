@@ -1507,7 +1507,7 @@
 
         $("lobby-players").innerHTML = playersList.map((p) => `
           <span class="chip ${p.uid === currentGame.hostId ? "host" : ""}">
-            ${p.uid === currentGame.hostId ? "👑" : "⚔️"} ${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "tictacchampions") : ""}}
+            ${p.uid === currentGame.hostId ? "👑" : "⚔️"} ${escapeHtml(p.name)}
             ${p.trophies ? `<span style="color:#fde047;">(${p.trophies}🏆)</span>` : ""}
           </span>
         `).join("");
@@ -1676,7 +1676,7 @@
 
         $("final-standings").innerHTML = sorted.map((p, i) => `
           <div class="standing-row ${p.uid === currentGame.championUid ? "champ" : ""}">
-            <span>${p.uid === currentGame.championUid ? "👑" : `#${i + 1}`} ${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "tictacchampions") : ""}}</span>
+            <span>${p.uid === currentGame.championUid ? "👑" : `#${i + 1}`} ${escapeHtml(p.name)}</span>
             <span>${p.trophies ? `🏆 ${p.trophies} Title${p.trophies === 1 ? "" : "s"} • ` : ""}${p.matchWins || 0} Match Win${p.matchWins === 1 ? "" : "s"}</span>
           </div>
         `).join("");

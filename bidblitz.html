@@ -1358,7 +1358,7 @@
 
         $("lobby-players").innerHTML = playersList.map((p) => `
           <span class="chip ${p.uid === currentGame.hostId ? "host" : ""}">
-            ${p.uid === currentGame.hostId ? "👑" : "🎟️"} ${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "bidblitz") : ""}}
+            ${p.uid === currentGame.hostId ? "👑" : "🎟️"} ${escapeHtml(p.name)}
           </span>
         `).join("");
 
@@ -1407,7 +1407,7 @@
           return `
             <div class="podium-slot ${isTurn ? "active-turn" : ""}">
               <span class="slot-order">#${idx + 1}</span>
-              <div class="slot-name">${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "bidblitz") : ""}}</div>
+              <div class="slot-name">${escapeHtml(p.name)}</div>
               <div class="slot-wins">${pips}</div>
               ${bidHtml}
               ${isTurn ? '<span class="tag tag-turn">Bidding Now</span>' : ""}
@@ -1482,7 +1482,7 @@
           return `
             <div class="podium-slot ${isWinner ? "winner" : ""} ${isBust ? "bust" : ""}">
               <span class="slot-order">#${idx + 1}</span>
-              <div class="slot-name">${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "bidblitz") : ""}}</div>
+              <div class="slot-name">${escapeHtml(p.name)}</div>
               <div class="slot-wins">${pips}</div>
               ${bidHtml}
               ${badge}
@@ -1528,7 +1528,7 @@
         const medals = ["🥇", "🥈", "🥉"];
         $("final-standings").innerHTML = sorted.map((p, i) => `
           <div class="standing-row ${i === 0 ? "champ" : ""}">
-            <span>${medals[i] || `#${i + 1}`} ${escapeHtml(p.name)${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "bidblitz") : ""}}</span>
+            <span>${medals[i] || `#${i + 1}`} ${escapeHtml(p.name)}</span>
             <span>${"🏆".repeat(p.wins || 0)} (${p.wins || 0} wins${p.exactHits ? ` • ${p.exactHits} exact` : ""})</span>
           </div>
         `).join("");
