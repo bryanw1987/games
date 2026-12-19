@@ -3,1014 +3,626 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CrimeGrid — Floor-Plan Logic Deduction</title>
+  <title>CrimeGrid — Spatial Deduction</title>
   <style>
     :root {
-      --bg: #f1f0eb;
-      --paper: #f7f6f2;
+      --bg: #eef1f5;
       --panel: #ffffff;
-      --ink: #1e293b;
-      --muted: #64748b;
-      --border: #1e293b;
-      --border-soft: #cbd5e1;
-      --accent: #0ea5e9;
-      --gold: #eab308;
-      --crimson: #e11d48;
-      --green: #16a34a;
+      --ink: #111827;
+      --muted: #6b7280;
+      --border: #111827;
+      --room-hl: #3b82f6;
+      --danger: #dc2626;
+      --ok: #16a34a;
     }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
+    * { box-sizing: border-box; }
     body {
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--ink);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      padding: 12px;
-      padding-bottom: 90px;
     }
-
-    .hidden { display: none !important; }
-    .container { width: 100%; max-width: 1120px; margin: 0 auto; }
-
-    /* Topbar */
-    .topbar {
+    header {
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      background: var(--panel);
-      border: 2px solid var(--border);
-      border-radius: 14px;
-      padding: 10px 14px;
-      margin-bottom: 12px;
-      box-shadow: 0 3px 0 rgba(30,41,59,0.12);
-    }
-
-    .brand { display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 1.2rem; letter-spacing: -0.02em; }
-    .brand .tag {
-      font-size: 0.68rem; font-weight: 800; text-transform: uppercase;
-      background: var(--ink); color: #fff; padding: 3px 8px; border-radius: 999px;
-    }
-
-    .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      padding: 9px 14px; border-radius: 10px; border: 2px solid var(--border);
-      font-size: 0.88rem; font-weight: 800; cursor: pointer;
-      background: var(--panel); color: var(--ink);
-      box-shadow: 0 2px 0 var(--border);
-      transition: transform 0.08s ease, background 0.12s ease;
-      user-select: none;
-    }
-    .btn:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-dark { background: var(--ink); color: #fff; }
-    .btn-green { background: #dcfce7; border-color: #15803d; color: #14532d; }
-    .btn-crimson { background: #ffe4e6; border-color: #be123c; color: #881337; }
-    .btn-gold { background: #fef9c3; border-color: #a16207; color: #713f12; }
-    .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
-    .btn-block { width: 100%; }
-
-    input, select {
-      width: 100%; padding: 9px 12px; border-radius: 10px;
-      border: 2px solid var(--border-soft); background: #fff; color: var(--ink);
-      font-size: 0.92rem; font-weight: 600; outline: none;
-    }
-    input:focus, select:focus { border-color: var(--ink); }
-    label { display: block; font-size: 0.72rem; font-weight: 800; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
-
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
-    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .mt-10 { margin-top: 10px; }
-    .mt-14 { margin-top: 14px; }
-
-    .card {
-      background: var(--panel);
-      border: 2px solid var(--border);
-      border-radius: 16px;
-      padding: 16px;
-      box-shadow: 0 3px 0 rgba(30,41,59,0.12);
-    }
-
-    #toast {
-      position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
-      background: var(--ink); color: #fff; border: 2px solid #fff;
-      padding: 9px 16px; border-radius: 999px; font-weight: 800; font-size: 0.88rem;
-      z-index: 10000; box-shadow: 0 10px 24px rgba(0,0,0,0.28);
-    }
-
-    /* Home */
-    .hero-card { text-align: center; padding: 24px 18px; margin-bottom: 14px; }
-    .hero-card h1 { font-size: 2rem; font-weight: 900; margin-bottom: 6px; }
-    .hero-card p { color: var(--muted); font-size: 0.94rem; max-width: 620px; margin: 0 auto; line-height: 1.45; }
-
-    /* Main 3-Column Murdoku Layout */
-    .play-layout {
-      display: grid;
-      grid-template-columns: 310px minmax(0, 1fr) 118px;
+      justify-content: space-between;
       gap: 12px;
-      align-items: start;
+      padding: 10px 16px;
+      background: var(--panel);
+      border-bottom: 2px solid var(--border);
     }
-    @media (max-width: 960px) {
-      .play-layout { grid-template-columns: 1fr; }
+    .hdr-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .case-title { font-weight: 800; font-size: 1.05rem; }
+    .badge { font-size: 0.8rem; padding: 2px 8px; border: 1.5px solid var(--border); border-radius: 6px; background: #f9fafb; }
+    .hdr-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    select, button {
+      font: inherit;
+      padding: 6px 10px;
+      border: 2px solid var(--border);
+      border-radius: 6px;
+      background: var(--panel);
+      color: var(--ink);
+      cursor: pointer;
+      font-weight: 600;
     }
-
-    /* Left Panel: Suspect Cards (2-col grid like murdoku) */
-    .suspects-header {
-      display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .layout {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 310px 1fr 140px;
+      gap: 12px;
+      padding: 12px;
+      max-width: 1480px;
+      width: 100%;
+      margin: 0 auto;
     }
+    .suspects-panel {
+      background: var(--panel);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+    }
+    .panel-heading { text-align: center; font-weight: 800; font-size: 0.95rem; }
+    .panel-sub { text-align: center; font-size: 0.75rem; color: var(--muted); margin-top: -4px; }
     .suspects-grid {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px;
     }
     .suspect-card {
-      background: var(--paper);
       border: 2px solid var(--border);
-      border-radius: 12px;
-      overflow: hidden;
+      border-radius: 8px;
+      padding: 6px;
+      background: #fafafa;
       cursor: pointer;
       display: flex;
       flex-direction: column;
-      transition: transform 0.08s ease, box-shadow 0.12s ease;
+      gap: 4px;
+      transition: transform 120ms ease, box-shadow 120ms ease;
     }
-    .suspect-card:hover { transform: translateY(-1px); }
     .suspect-card.selected {
-      outline: 3px solid var(--accent);
-      outline-offset: 1px;
-      box-shadow: 0 4px 12px rgba(14,165,233,0.3);
+      outline: 3px solid var(--room-hl);
+      background: #eff6ff;
+      transform: translateY(-1px);
     }
-    .sc-portrait {
+    .suspect-card.placed { opacity: 0.65; }
+    .portrait-box {
       height: 54px;
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 2rem;
-      border-bottom: 2px solid var(--border);
-      position: relative;
+      font-size: 1.6rem;
+      background: #e5e7eb;
     }
-    .sc-placed-dot {
-      position: absolute; top: 4px; right: 4px;
-      background: var(--green); color: #fff;
-      font-size: 0.62rem; font-weight: 900; padding: 1px 5px; border-radius: 999px;
-      border: 1.5px solid var(--ink);
+    .suspect-name { font-weight: 800; font-size: 0.85rem; text-align: center; }
+    .suspect-clue {
+      font-size: 0.72rem;
+      line-height: 1.25;
+      background: #ffffff;
+      border: 1px solid #d1d5db;
+      border-radius: 5px;
+      padding: 5px;
+      text-align: center;
+      min-height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    .sc-name {
-      font-weight: 900; font-size: 0.85rem; text-align: center;
-      padding: 3px 4px; background: #fff; border-bottom: 1.5px solid var(--border-soft);
-      font-style: italic;
+    .board-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
     }
-    .sc-clue {
-      font-size: 0.72rem; line-height: 1.28; padding: 6px;
-      background: #fff; flex: 1; text-align: center; color: #334155; font-weight: 600;
-    }
-
-    /* Center Floor Plan Grid */
-    .board-card {
-      display: flex; flex-direction: column; align-items: center;
-      padding: 14px;
-    }
-    .case-meta {
-      width: 100%; display: flex; justify-content: space-between; align-items: center;
-      flex-wrap: wrap; gap: 8px; margin-bottom: 10px;
-      font-size: 0.86rem; font-weight: 800;
-    }
-    .scene-grid {
+    .board {
       display: grid;
-      grid-template-columns: repeat(6, minmax(46px, 76px));
-      grid-template-rows: repeat(6, minmax(46px, 76px));
-      border: 4px solid #0f172a;
-      background: #0f172a;
-      user-select: none;
-      width: fit-content;
-    }
-
-    .cell {
+      border: 4px solid var(--border);
+      background: #111827;
+      box-shadow: 8px 8px 0 rgba(17, 24, 39, 0.16);
       position: relative;
+      user-select: none;
+    }
+    .grid-cell {
+      position: relative;
+      width: 68px;
+      height: 68px;
+      border: 1px solid rgba(17, 24, 39, 0.28);
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      border: 1px solid rgba(15,23,42,0.45);
-      cursor: pointer;
-      transition: filter 0.08s ease;
+      transition: transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
     }
-    .cell:hover { filter: brightness(0.95); }
-    .cell.wt { border-top: 4px solid #0f172a; }
-    .cell.wb { border-bottom: 4px solid #0f172a; }
-    .cell.wl { border-left: 4px solid #0f172a; }
-    .cell.wr { border-right: 4px solid #0f172a; }
-
-    .cell.blocked { cursor: not-allowed; }
-    .cell.row-col-blocked::after {
-      content: "";
-      position: absolute; inset: 0;
-      background: rgba(15,23,42,0.08);
-      pointer-events: none;
-    }
-
-    /* Subtle room floor textures */
-    .floor-dining  { background: repeating-linear-gradient(90deg, #e7d7bd 0px, #e7d7bd 10px, #decbaf 10px, #decbaf 12px); }
-    .floor-bedroom { background: repeating-linear-gradient(0deg, #f3df9e 0px, #f3df9e 11px, #ebd182 11px, #ebd182 13px); }
-    .floor-kitchen { background: repeating-conic-gradient(#f5dfc0 0% 25%, #e8c79b 0% 50%) 0 0 / 28px 28px; }
-    .floor-porch   { background: repeating-linear-gradient(0deg, #ead7a1 0px, #ead7a1 9px, #dfc786 9px, #dfc786 11px); }
-    .floor-yard    { background: radial-gradient(circle at 30% 30%, #a7f3d0 2px, transparent 3px), radial-gradient(circle at 70% 70%, #86efac 2px, transparent 3px), #c7f0db; }
-
-    .room-label {
+    .room-tag {
       position: absolute;
-      bottom: 2px; left: 2px;
-      background: #0f172a;
-      color: #fff;
+      bottom: 2px;
+      left: 3px;
       font-size: 0.56rem;
       font-weight: 900;
-      text-transform: uppercase;
-      padding: 1px 4px;
       letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: #111827;
+      background: rgba(255, 255, 255, 0.82);
+      padding: 0 3px;
+      border-radius: 2px;
       pointer-events: none;
       z-index: 2;
+    }
+    .room-tag.room-hl-active {
+      color: #ffffff;
+      background: var(--room-hl);
+    }
+    .prop-icon { font-size: 1.45rem; pointer-events: none; z-index: 1; opacity: 0.9; }
+    .token-badge {
+      position: relative;
+      z-index: 3;
+      background: #111827;
+      color: #ffffff;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 6px;
+      border-radius: 6px;
+      border: 2px solid #ffffff;
+      text-align: center;
+      max-width: 94%;
+      overflow: hidden;
+      text-overflow: ellipsis;
       white-space: nowrap;
     }
+    .mark-x { position: relative; z-index: 3; color: var(--danger); font-weight: 900; font-size: 1.5rem; }
 
-    .cell-prop {
-      font-size: clamp(1.15rem, 3vw, 1.65rem);
-      line-height: 1;
-      pointer-events: none;
-      opacity: 0.92;
+    /* Hover highlights matching Murdoku feel */
+    .grid-cell.hover-valid {
+      box-shadow: inset 0 0 0 3px #ffffff, 0 0 10px rgba(255, 255, 255, 0.8);
+      z-index: 5;
+      animation: cellPulse 0.85s ease-in-out infinite alternate;
     }
-    .cell-prop-small {
-      position: absolute; top: 2px; right: 2px; font-size: 0.65rem; opacity: 0.7; pointer-events: none;
+    .grid-cell.hover-invalid {
+      background-color: rgba(220, 38, 38, 0.30) !important;
+      box-shadow: inset 0 0 0 3px var(--danger);
+      cursor: not-allowed;
+      z-index: 5;
     }
-    .cell-carpet {
-      box-shadow: inset 0 0 0 5px rgba(217,119,6,0.38);
-    }
-
-    .cell-token {
-      position: absolute; inset: 3px;
-      background: rgba(255,255,255,0.94);
-      border: 2.5px solid #0f172a;
-      border-radius: 50%;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      z-index: 3;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.22);
-    }
-    .cell-token.victim { border-color: var(--crimson); background: #fff1f2; }
-    .cell-token .tok-emo { font-size: clamp(1.1rem, 2.7vw, 1.45rem); line-height: 1; }
-    .cell-token .tok-lbl { font-size: 0.5rem; font-weight: 900; line-height: 1; margin-top: 1px; }
-
-    .cell-x {
-      position: absolute; inset: 0;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 1.9rem; font-weight: 900; color: rgba(15,23,42,0.58);
-      z-index: 3; pointer-events: none;
+    .grid-cell.room-hl-top    { border-top:    3px solid var(--room-hl) !important; }
+    .grid-cell.room-hl-bottom { border-bottom: 3px solid var(--room-hl) !important; }
+    .grid-cell.room-hl-left   { border-left:   3px solid var(--room-hl) !important; }
+    .grid-cell.room-hl-right  { border-right:  3px solid var(--room-hl) !important; }
+    @keyframes cellPulse {
+      from { box-shadow: inset 0 0 0 3px rgba(255,255,255,0.9), 0 0 4px rgba(255,255,255,0.4); }
+      to   { box-shadow: inset 0 0 0 4px #ffffff, 0 0 14px rgba(255,255,255,0.9); }
     }
 
-    /* Right Tool Rail */
-    .tool-rail {
-      display: flex; flex-direction: column; gap: 8px;
+    .tools-panel {
+      background: var(--panel);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
-    @media (max-width: 960px) {
-      .tool-rail { flex-direction: row; flex-wrap: wrap; justify-content: center; }
-    }
-    .tool-rail .btn { width: 100%; justify-content: center; flex-direction: column; gap: 2px; padding: 9px 6px; font-size: 0.78rem; }
-    @media (max-width: 960px) {
-      .tool-rail .btn { width: auto; min-width: 82px; }
-    }
-    .tool-rail .btn.active {
-      background: var(--ink); color: #fff;
-    }
-
-    /* Verdict & Accusation */
-    .accuse-box {
-      width: 100%; max-width: 456px; margin-top: 12px;
-      background: #fff7ed; border: 2px solid #c2410c;
-      border-radius: 12px; padding: 12px;
-    }
-    .verdict { font-size: 0.88rem; font-weight: 800; margin-top: 8px; color: #0f172a; }
-
-    /* Modal */
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(15,23,42,0.65);
-      display: flex; align-items: center; justify-content: center;
-      padding: 16px; z-index: 9000;
-    }
-    .modal-card {
-      background: var(--paper); border: 3px solid var(--ink);
-      border-radius: 18px; width: 100%; max-width: 560px; max-height: 88vh;
-      overflow-y: auto; padding: 18px;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.4);
-    }
-    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; }
-    .tab-btn {
-      padding: 7px 6px; border: 2px solid var(--border); border-radius: 10px;
-      background: #fff; font-weight: 800; font-size: 0.78rem; cursor: pointer;
-    }
-    .tab-btn.active { background: var(--ink); color: #fff; }
-    .rule-box {
-      background: #eef2f6; border: 2px solid var(--border); border-radius: 12px;
-      padding: 12px; margin-bottom: 10px; font-size: 0.86rem; line-height: 1.45;
-    }
-    .rule-box h4 { font-size: 0.94rem; margin-bottom: 4px; }
-
-    .player-row {
-      display: flex; justify-content: space-between; align-items: center;
-      background: var(--paper); border: 1.5px solid var(--border-soft);
-      border-radius: 8px; padding: 6px 10px; margin-top: 5px; font-size: 0.8rem; font-weight: 700;
+    .tool-btn.active { background: #111827; color: #ffffff; }
+    .status-msg { font-size: 0.8rem; color: var(--muted); min-height: 20px; }
+    .status-msg.ok { color: var(--ok); font-weight: 700; }
+    .status-msg.err { color: var(--danger); font-weight: 700; }
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; }
+      .grid-cell { width: 48px; height: 48px; }
     }
   </style>
 </head>
 <body>
-  <div id="toast" class="hidden"></div>
-
-  <div class="container">
-    <header class="topbar">
-      <div class="brand">
-        <span>🔍 CrimeGrid</span>
-        <span class="tag">Floor-Plan Logic</span>
-      </div>
-      <div class="row">
-        <span id="header-room" class="btn btn-sm btn-gold hidden">CASE: <strong id="header-code">------</strong></span>
-        <button id="btn-open-help-top" class="btn btn-sm" type="button">How to Play</button>
-        <button id="btn-home-nav" class="btn btn-sm hidden" type="button">← CrimeGrid Home</button>
-        <a href="./index.html" class="btn btn-sm" style="text-decoration:none;">🏠 Arcade Home</a>
-      </div>
-    </header>
-
-    <!-- HOME -->
-    <section id="view-home">
-      <div class="card hero-card">
-        <div style="font-size:2.4rem; margin-bottom:4px;">🕵️🗺️🩸</div>
-        <h1>CrimeGrid</h1>
-        <p>
-          Place every suspect and the <strong>Victim</strong> on the floor plan—<strong>exactly one person per row and per column</strong>. Clues use <strong>rooms, furniture, and adjacent props</strong> (never "Column C" or "Row 1"). Whoever ends up alone in the same room as the Victim is the murderer!
-        </p>
-      </div>
-
-      <div class="grid-2">
-        <div class="card">
-          <h3>🕵️ Solo Case</h3>
-          <p style="font-size:0.86rem; color:var(--muted); margin-bottom:10px;">Every case generates a fresh floor plan, prop placement, and verified room/object clues.</p>
-          <div class="grid-2">
-            <div>
-              <label for="solo-name">Detective</label>
-              <input id="solo-name" type="text" maxlength="16" placeholder="e.g. Bryan" />
-            </div>
-            <div>
-              <label for="solo-diff">Grid Style</label>
-              <select id="solo-diff">
-                <option value="standard" selected>6×6 Standard (5 Rooms)</option>
-              </select>
-            </div>
-          </div>
-          <button id="btn-start-solo" class="btn btn-dark btn-block mt-14" type="button">🎲 Start Random Case</button>
-        </div>
-
-        <div class="card">
-          <h3>👥 Multiplayer Room</h3>
-          <p style="font-size:0.86rem; color:var(--muted); margin-bottom:10px;">Race friends on the exact same randomized crime scene using a 6-letter code.</p>
-          <label for="mp-name">Your Name</label>
-          <input id="mp-name" type="text" maxlength="16" placeholder="Your name" />
-          <div class="row mt-10">
-            <button id="btn-host-mp" class="btn btn-green" style="flex:1;" type="button">Host Room</button>
-            <input id="mp-join-code" type="text" maxlength="6" placeholder="CODE" style="width:105px; text-transform:uppercase; letter-spacing:0.12em;" />
-            <button id="btn-join-mp" class="btn btn-dark" type="button">Join</button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- PLAY -->
-    <section id="view-play" class="hidden">
-      <div class="play-layout">
-        <!-- LEFT: Suspect Cards -->
-        <div class="card">
-          <div class="suspects-header">
-            <strong style="font-size:0.95rem;">Suspects</strong>
-            <span style="font-size:0.72rem; color:var(--muted); font-weight:700;">Tap card → Tap grid</span>
-          </div>
-          <div id="suspects-grid" class="suspects-grid"></div>
-
-          <div id="mp-board-wrap" class="mt-14 hidden">
-            <strong style="font-size:0.88rem;">👥 Detectives in Room</strong>
-            <div id="mp-board"></div>
-          </div>
-        </div>
-
-        <!-- CENTER: Floor Plan -->
-        <div class="card board-card">
-          <div class="case-meta">
-            <span id="case-title">Case #100 (6×6)</span>
-            <span id="timer-readout">⏱️ 0:00</span>
-            <span id="placed-readout">Placed: 0 / 6</span>
-          </div>
-
-          <div id="scene-grid" class="scene-grid"></div>
-
-          <div class="accuse-box">
-            <div style="font-size:0.84rem; font-weight:900; margin-bottom:6px;">⚖️ Accuse the Murderer (Alone with the Victim)</div>
-            <div class="row">
-              <select id="accuse-select" style="flex:1;"></select>
-              <button id="btn-submit-case" class="btn btn-green" type="button">SUBMIT</button>
-            </div>
-            <div id="case-verdict" class="verdict"></div>
-          </div>
-        </div>
-
-        <!-- RIGHT: Tool Rail -->
-        <div class="tool-rail">
-          <button type="button" class="btn active" data-tool="place"><span>📍</span><span>Place</span></button>
-          <button type="button" class="btn" data-tool="markx"><span>✕</span><span>Mark X</span></button>
-          <button type="button" class="btn" data-tool="erase"><span>🧽</span><span>Erase</span></button>
-          <button type="button" class="btn" id="btn-undo"><span>↩️</span><span>UNDO</span></button>
-          <button type="button" class="btn" id="btn-clear"><span>🧹</span><span>Clear</span></button>
-          <button type="button" class="btn btn-gold" id="btn-hint"><span>💡</span><span>Hint</span></button>
-          <button type="button" class="btn btn-crimson" id="btn-new-case"><span>🎲</span><span>New Case</span></button>
-        </div>
-      </div>
-    </section>
-  </div>
-
-  <!-- HOW TO PLAY MODAL -->
-  <div id="help-modal" class="modal-backdrop hidden">
-    <div class="modal-card">
-      <div class="modal-head">
-        <h2>How to Play</h2>
-        <button id="btn-close-help" class="btn btn-sm" type="button">✕</button>
-      </div>
-      <div class="tabs">
-        <button type="button" class="tab-btn active" data-tab="howto">How to Play</button>
-        <button type="button" class="tab-btn" data-tab="keywords">Keywords</button>
-        <button type="button" class="tab-btn" data-tab="advanced">Advanced</button>
-        <button type="button" class="tab-btn" data-tab="faq">FAQ</button>
-      </div>
-      <div id="help-content"></div>
+  <header>
+    <div class="hdr-left">
+      <a href="index.html">← Hub</a>
+      <span id="case-title" class="case-title">CrimeGrid</span>
+      <span id="timer" class="badge">0:00</span>
+      <span id="auth-status" class="badge">Checking auth…</span>
     </div>
-  </div>
+    <div class="hdr-controls">
+      <select id="case-select" aria-label="Select Case"></select>
+      <input id="room-code-input" placeholder="Room code" maxlength="6" style="width:92px;padding:6px;border:2px solid #111827;border-radius:6px;text-transform:uppercase;" />
+      <button id="btn-host-room" type="button">Host Room</button>
+      <button id="btn-join-room" type="button">Join</button>
+    </div>
+  </header>
 
+  <main class="layout">
+    <section class="suspects-panel">
+      <div class="panel-heading">Suspects</div>
+      <div class="panel-sub">Click to select, click grid to place</div>
+      <div id="suspects-grid" class="suspects-grid"></div>
+    </section>
+
+    <section class="board-wrap">
+      <div id="board" class="board" role="grid" aria-label="CrimeGrid Floorplan"></div>
+    </section>
+
+    <aside class="tools-panel">
+      <div class="panel-heading">Tools</div>
+      <button id="tool-place" class="tool-btn active" type="button">Place</button>
+      <button id="tool-mark-x" class="tool-btn" type="button">Mark X</button>
+      <button id="btn-undo" type="button">Undo</button>
+      <button id="btn-clear" type="button">Clear All</button>
+      <button id="btn-hint" type="button">Hint</button>
+      <button id="btn-submit" type="button" disabled>Submit</button>
+      <div id="status-msg" class="status-msg"></div>
+    </aside>
+  </main>
+
+  <script src="arcade-auth.js?v=3"></script>
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import {
-      getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot,
-      collection, query, where, serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyAdZ5auDDA3El1UReu52GcMv88L7MVjyM4",
-      authDomain: "bwtrivia.firebaseapp.com",
-      projectId: "bwtrivia",
-      storageBucket: "bwtrivia.firebasestorage.app",
-      messagingSenderId: "905208729759",
-      appId: "1:905208729759:web:07633ff00736c3a387d2aa",
-      measurementId: "G-QKW9L9WHMZ"
-    };
+    const firebaseConfig = window.ARCADE_FIREBASE_CONFIG || window.__FIREBASE_CONFIG__ || null;
+    const app = firebaseConfig ? (getApps()[0] || initializeApp(firebaseConfig)) : null;
+    const auth = app ? getAuth(app) : null;
+    const db = app ? getFirestore(app) : null;
 
-    let db = null, auth = null, currentUser = null;
-    try {
-      const app = initializeApp(firebaseConfig);
-      auth = getAuth(app);
-      db = getFirestore(app);
-      onAuthStateChanged(auth, (u) => { if (u) currentUser = u; });
-    } catch {}
+    const CASES = [
+      {
+        id: "delivery-6x6",
+        name: "24-Hour Delivery (6×6)",
+        size: 6,
+        rooms: [
+          { id: "dining", label: "Dining Room", color: "#f3e8d2", r0: 0, r1: 5, c0: 0, c1: 2 },
+          { id: "bedroom", label: "Bedroom", color: "#e8eef5", r0: 0, r1: 1, c0: 3, c1: 5 },
+          { id: "kitchen", label: "Kitchen", color: "#f7efe0", r0: 2, r1: 3, c0: 3, c1: 5 },
+          { id: "yard", label: "Front Yard", color: "#dcfce7", r0: 4, r1: 5, c0: 3, c1: 5 }
+        ],
+        props: [
+          { r: 0, c: 2, kind: "chair", icon: "🪑", blocking: true },
+          { r: 1, c: 1, kind: "table", icon: "🪵", blocking: true },
+          { r: 0, c: 4, kind: "bed", icon: "🛏️", blocking: true },
+          { r: 2, c: 4, kind: "carpet", icon: "🟥", blocking: false },
+          { r: 4, c: 4, kind: "plant", icon: "🌿", blocking: true },
+          { r: 5, c: 1, kind: "box", icon: "📦", blocking: true }
+        ],
+        suspects: [
+          { id: "alex", name: "Alexander", avatar: "🧔", clue: "He was beside a box." },
+          { id: "bella", name: "Bella", avatar: "👵", clue: "She was in the Bedroom." },
+          { id: "carol", name: "Carol", avatar: "👩🏽", clue: "She was on a carpet." },
+          { id: "dalia", name: "Dalia", avatar: "👩🏾", clue: "She was beside a plant." },
+          { id: "evan", name: "Evan", avatar: "👨🏻", clue: "He was in the Dining Room." },
+          { id: "victim", name: "Vinita", avatar: "👱‍♀️", isVictim: true, clue: "The Victim. She was alone with the murderer." }
+        ],
+        solution: { alex: "5,2", bella: "0,3", carol: "2,4", dalia: "4,3", evan: "3,0", victim: "1,5" },
+        hints: ["Vinita (the victim) is in the Bedroom or Kitchen—check her card.", "Carol is on the carpet at row 2, col 4."]
+      },
+      {
+        id: "bookclub-6x6",
+        name: "The Book Club (6×6)",
+        size: 6,
+        rooms: [
+          { id: "library", label: "Library", color: "#e0e7ff", r0: 0, r1: 2, c0: 0, c1: 5 },
+          { id: "circle", label: "Discussion", color: "#ccfbf1", r0: 3, r1: 5, c0: 0, c1: 3 },
+          { id: "refresh", label: "Refreshments", color: "#fae8ff", r0: 3, r1: 5, c0: 4, c1: 5 }
+        ],
+        props: [
+          { r: 0, c: 2, kind: "plant", icon: "🪴", blocking: true },
+          { r: 1, c: 4, kind: "shelf", icon: "📚", blocking: true },
+          { r: 3, c: 1, kind: "chair", icon: "🪑", blocking: true },
+          { r: 4, c: 4, kind: "carpet", icon: "🟪", blocking: false }
+        ],
+        suspects: [
+          { id: "ada", name: "Ada", avatar: "👵", clue: "She was beside a plant." },
+          { id: "brigitte", name: "Brigitte", avatar: "👩🏿", clue: "She was south of Cameron." },
+          { id: "cameron", name: "Cameron", avatar: "🧑🏼", clue: "She was in the Library." },
+          { id: "darlene", name: "Darlene", avatar: "👩🏽", clue: "She was on a carpet." },
+          { id: "edison", name: "Edison", avatar: "🧔🏻", clue: "He was not beside a shelf." },
+          { id: "victim", name: "Vinita", avatar: "👱‍♀️", isVictim: true, clue: "The Victim. She was alone with the murderer." }
+        ],
+        solution: { ada: "0,3", brigitte: "4,1", cameron: "1,1", darlene: "4,4", edison: "5,0", victim: "2,5" },
+        hints: ["Cameron is in the Library (rows 0–2).", "Darlene is on the carpet at row 4, col 4."]
+      }
+    ];
+
+    let currentCase = CASES[0];
+    let selectedSuspectId = CASES[0].suspects[0].id;
+    let activeTool = "place";
+    let placements = {}; // suspectId -> "r,c"
+    let marksX = new Set(); // "r,c"
+    let undoStack = [];
+    let hintsUsed = 0;
+    let startedAt = Date.now();
+    let solvedRecorded = false;
+    let currentRoomCode = "";
 
     const $ = (id) => document.getElementById(id);
 
-    const HELP_TABS = {
-      howto: `
-        <div class="rule-box">
-          <h4>Goal</h4>
-          Place all 5 suspects and the <strong>Victim</strong> on the 6×6 floor plan. Every <strong>row</strong> and every <strong>column</strong> holds <strong>exactly one person</strong>.
-        </div>
-        <div class="rule-box">
-          <h4>Finding the Murderer</h4>
-          Once every suspect is placed, check the room where the Victim is located. The suspect who is <strong>alone with the Victim</strong> in that room is the murderer!
-        </div>
-        <div class="rule-box">
-          <h4>Controls</h4>
-          Click a suspect card on the left, then click a square on the grid to place them. Use <strong>Mark X</strong> to cross out impossible tiles, and <strong>UNDO</strong> to step back.
-        </div>
-      `,
-      keywords: `
-        <div class="rule-box"><h4>"in the [Room]"</h4>They stand anywhere inside that room's thick black walls.</div>
-        <div class="rule-box"><h4>"on a [Object]"</h4>They stand directly on that object's square (chair, carpet, table, bed, etc.).</div>
-        <div class="rule-box"><h4>"beside a [Object]"</h4>They stand on a square sharing a side (up, down, left, or right) with that object. Diagonals do not count.</div>
-        <div class="rule-box"><h4>"alone with the murderer"</h4>The Victim shares their room with only one other person—the killer.</div>
-      `,
-      advanced: `
-        <div class="rule-box">
-          <h4>1. Analyze row by row, column by column.</h4>
-          There is <strong>exactly one person per row and per column</strong>. If any row or column has only one open square left, someone must be there—even if you don't know who yet.
-        </div>
-        <div class="rule-box">
-          <h4>2. Watch for overloaded rows and columns.</h4>
-          If two people are locked into the same two rows or columns, no one else can occupy those lines.
-        </div>
-        <div class="rule-box">
-          <h4>3. Eliminate intersecting squares.</h4>
-          If a person can only occupy two squares, no one else can occupy the other two corners of the rectangle they form.
-        </div>
-      `,
-      faq: `
-        <div class="rule-box"><h4>Can two people stand in the same room?</h4>Yes! Rooms can hold multiple people—only the <strong>Victim's room</strong> has exactly two (the Victim and the murderer).</div>
-        <div class="rule-box"><h4>Can a person stand on a blocked tile?</h4>No—shrubs and walls are blocked unless a clue says they are <em>beside</em> it.</div>
-      `
-    };
-
-    function renderHelpTab(tab) {
-      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
-      $("help-content").innerHTML = HELP_TABS[tab] || HELP_TABS.howto;
+    async function ensureAuth() {
+      if (auth && typeof auth.authStateReady === "function") {
+        try { await auth.authStateReady(); } catch {}
+      }
+      if (window.ARCADE_AUTH?.ready) {
+        try { await window.ARCADE_AUTH.ready; } catch {}
+      }
+      if (auth?.currentUser) return auth.currentUser;
+      if (auth) {
+        const cred = await signInAnonymously(auth);
+        return cred.user;
+      }
+      return null;
     }
 
-    $("btn-open-help-top").addEventListener("click", () => {
-      renderHelpTab("howto");
-      $("help-modal").classList.remove("hidden");
-    });
-    $("btn-close-help").addEventListener("click", () => $("help-modal").classList.add("hidden"));
-    $("help-modal").addEventListener("click", (e) => {
-      if (e.target === $("help-modal")) $("help-modal").classList.add("hidden");
-      const tab = e.target.closest(".tab-btn");
-      if (tab) renderHelpTab(tab.dataset.tab);
-    });
-
-    function mulberry32(seed) {
-      let a = seed >>> 0;
-      return function () {
-        a |= 0; a = (a + 0x6D2B79F5) | 0;
-        let t = Math.imul(a ^ (a >>> 15), 1 | a);
-        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-      };
+    function roomAt(r, c) {
+      return currentCase.rooms.find((rm) => r >= rm.r0 && r <= rm.r1 && c >= rm.c0 && c <= rm.c1) || { id: "none", label: "", color: "#e5e7eb" };
     }
-    function randomSeed() { return (Math.floor(Math.random() * 0x7fffffff) ^ Date.now()) >>> 0; }
-    function showToast(msg) {
-      const t = $("toast"); t.textContent = msg; t.classList.remove("hidden");
-      clearTimeout(t._tid); t._tid = setTimeout(() => t.classList.add("hidden"), 2500);
+    function propAt(r, c) {
+      return currentCase.props.find((p) => p.r === r && p.c === c) || null;
     }
-    function escapeHtml(s) {
-      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    function occupantAt(r, c) {
+      return Object.entries(placements).find(([, key]) => key === `${r},${c}`)?.[0] || null;
     }
 
-    // 5 Rooms matching the floor-plan layout (6x6)
-    const ROOM_DEFS = [
-      { id: 0, name: "Dining Room", floor: "floor-dining", labelAt: [3, 0] },
-      { id: 1, name: "Bedroom",     floor: "floor-bedroom", labelAt: [1, 3] },
-      { id: 2, name: "Kitchen",     floor: "floor-kitchen", labelAt: [3, 3] },
-      { id: 3, name: "Porch",       floor: "floor-porch",   labelAt: [5, 0] },
-      { id: 4, name: "Front Yard",  floor: "floor-yard",    labelAt: [5, 2] }
-    ];
+    function pushUndo() {
+      undoStack.push({ placements: { ...placements }, marksX: new Set(marksX) });
+      if (undoStack.length > 40) undoStack.shift();
+    }
 
-    // Exact 6x6 room map (0=Dining 4x3, 1=Bedroom 2x3, 2=Kitchen 2x3, 3=Porch 2x2, 4=Front Yard 2x4)
-    const ROOM_MAP = [
-      [0,0,0, 1,1,1],
-      [0,0,0, 1,1,1],
-      [0,0,0, 2,2,2],
-      [0,0,0, 2,2,2],
-      [3,3,4, 4,4,4],
-      [3,3,4, 4,4,4]
-    ];
+    function clearHover() {
+      document.querySelectorAll(".grid-cell").forEach((el) => {
+        el.classList.remove("hover-valid", "hover-invalid", "room-hl-top", "room-hl-bottom", "room-hl-left", "room-hl-right");
+      });
+      document.querySelectorAll(".room-tag").forEach((el) => el.classList.remove("room-hl-active"));
+    }
 
-    const CAST_POOL = [
-      { id: "c0", name: "Alexander", emoji: "👨‍💼", bg: "#dbeafe" },
-      { id: "c1", name: "Bella",     emoji: "👵",   bg: "#dcfce7" },
-      { id: "c2", name: "Carol",     emoji: "👩‍🦰", bg: "#f1f5f9" },
-      { id: "c3", name: "Dalia",     emoji: "👩",   bg: "#e0e7ff" },
-      { id: "c4", name: "Evangeline",emoji: "👱‍♀️", bg: "#fce7f3" },
-      { id: "V",  name: "Viraj",     emoji: "🧔",   bg: "#fef3c7", isVictim: true }
-    ];
+    function applyHover(r, c) {
+      clearHover();
+      const cell = document.querySelector(`.grid-cell[data-r="${r}"][data-c="${c}"]`);
+      if (!cell) return;
+      const prop = propAt(r, c);
+      const occ = occupantAt(r, c);
+      const key = `${r},${c}`;
+      const invalid = activeTool === "place"
+        ? Boolean(prop?.blocking || marksX.has(key) || (occ && occ !== selectedSuspectId))
+        : Boolean(occ);
+      cell.classList.add(invalid ? "hover-invalid" : "hover-valid");
 
-    function buildRandomCase(seed) {
-      const rng = mulberry32(seed);
-
-      // Fixed decorative props placed around rooms (chair, plant, box, shrub, carpet, bed, table)
-      const props = {
-        "0,1": { type: "chair",  emo: "🪑" },
-        "1,0": { type: "chair",  emo: "🪑" },
-        "2,0": { type: "chair",  emo: "🪑" },
-        "3,0": { type: "plant",  emo: "🪴" },
-        "1,1": { type: "table",  emo: "🟫" },
-        "2,1": { type: "table",  emo: "🟫" },
-        "0,3": { type: "bed",    emo: "🛏️" },
-        "1,4": { type: "plant",  emo: "🪴" },
-        "2,3": { type: "carpet", emo: ""   },
-        "2,4": { type: "carpet", emo: ""   },
-        "4,0": { type: "carpet", emo: ""   },
-        "4,1": { type: "carpet", emo: ""   },
-        "5,1": { type: "box",    emo: "📦" },
-        "4,3": { type: "shrub",  emo: "🌿", blocked: true },
-        "5,4": { type: "shrub",  emo: "🌿", blocked: true }
-      };
-
-      const isBlocked = (r, c) => Boolean(props[`${r},${c}`]?.blocked);
-      const isAdjacentTo = (r, c, targetType) => {
-        const dirs = [[-1,0],[1,0],[0,-1],[0,1]];
-        return dirs.some(([dr, dc]) => props[`${r+dr},${c+dc}`]?.type === targetType);
-      };
-
-      // Find a valid 6-person permutation (1 per row & col, none on blocked tiles)
-      // and ensure the Victim's room has EXACTLY 2 people (Victim + Murderer)
-      let solution = null;
-      let murdererId = null;
-
-      for (let attempt = 0; attempt < 200; attempt++) {
-        const cols = [0,1,2,3,4,5];
-        for (let i = 5; i > 0; i--) {
-          const j = Math.floor(rng() * (i + 1));
-          [cols[i], cols[j]] = [cols[j], cols[i]];
-        }
-        let ok = true;
-        for (let r = 0; r < 6; r++) {
-          if (isBlocked(r, cols[r])) { ok = false; break; }
-        }
-        if (!ok) continue;
-
-        // Assign cast to rows 0..5 randomly
-        const order = [...CAST_POOL];
-        for (let i = order.length - 1; i > 0; i--) {
-          const j = Math.floor(rng() * (i + 1));
-          [order[i], order[j]] = [order[j], order[i]];
-        }
-
-        const cand = {};
-        for (let r = 0; r < 6; r++) cand[order[r].id] = { r, c: cols[r] };
-
-        const vRoom = ROOM_MAP[cand["V"].r][cand["V"].c];
-        const mates = CAST_POOL.filter((p) => !p.isVictim && ROOM_MAP[cand[p.id].r][cand[p.id].c] === vRoom);
-        if (mates.length === 1) {
-          solution = cand;
-          murdererId = mates[0].id;
-          break;
+      const rm = roomAt(r, c);
+      for (let row = 0; row < currentCase.size; row++) {
+        for (let col = 0; col < currentCase.size; col++) {
+          if (roomAt(row, col).id !== rm.id) continue;
+          const el = document.querySelector(`.grid-cell[data-r="${row}"][data-c="${col}"]`);
+          if (!el) continue;
+          if (roomAt(row - 1, col).id !== rm.id) el.classList.add("room-hl-top");
+          if (roomAt(row + 1, col).id !== rm.id) el.classList.add("room-hl-bottom");
+          if (roomAt(row, col - 1).id !== rm.id) el.classList.add("room-hl-left");
+          if (roomAt(row, col + 1).id !== rm.id) el.classList.add("room-hl-right");
         }
       }
-
-      // Fallback if random attempts didn't hit a clean pair
-      if (!solution) {
-        solution = {
-          c0: { r: 5, c: 0 },
-          c1: { r: 0, c: 1 },
-          c2: { r: 2, c: 3 },
-          c3: { r: 1, c: 4 },
-          c4: { r: 3, c: 2 },
-          V:  { r: 4, c: 5 }
-        };
-        murdererId = "c0";
-      }
-
-      // Generate natural ROOM / OBJECT clues ONLY (zero "Row 1" / "Column C" clues)
-      const clues = {};
-      CAST_POOL.forEach((p) => {
-        const pos = solution[p.id];
-        const r = pos.r, c = pos.c;
-        const roomName = ROOM_DEFS[ROOM_MAP[r][c]].name;
-        const onProp = props[`${r},${c}`]?.type;
-
-        if (p.isVictim) {
-          clues[p.id] = `The Victim. Alone with the murderer in the ${roomName}.`;
-          return;
-        }
-
-        const options = [];
-        if (onProp === "chair")  options.push("Was sitting in a chair.");
-        if (onProp === "carpet") options.push("Was standing on a carpet.");
-        if (onProp === "bed")    options.push("Was beside the bed.");
-        if (onProp === "table")  options.push("Was next to the dining table.");
-        if (onProp === "plant")  options.push("Was right by a potted plant.");
-        if (onProp === "box")    options.push("Was checking the box.");
-        if (isAdjacentTo(r, c, "box"))   options.push("Was beside the box.");
-        if (isAdjacentTo(r, c, "shrub")) options.push("Was beside a shrub.");
-        if (isAdjacentTo(r, c, "plant")) options.push("Was beside a plant.");
-        options.push(`Was in the ${roomName}.`);
-
-        clues[p.id] = options[Math.floor(rng() * options.length)];
-      });
-
-      return { seed, rooms: ROOM_MAP, props, solution, murdererId, clues };
-    }
-
-    // State
-    let activeCase = null;
-    let selectedCharId = "c0";
-    let activeTool = "place";
-    let placedMap = {}; // charId -> { r, c }
-    let xMarks = new Set();
-    let historyStack = [];
-    let timerId = null, startedAt = Date.now();
-    let isMultiplayer = false, mpCode = null;
-    let unsubRoom = null, unsubPlayers = null;
-
-    function pushHistory() {
-      historyStack.push({
-        placedMap: JSON.parse(JSON.stringify(placedMap)),
-        xMarks: [...xMarks]
-      });
-      if (historyStack.length > 50) historyStack.shift();
-    }
-
-    function initCase(seed, mpMeta = null) {
-      activeCase = buildRandomCase(seed);
-      placedMap = {};
-      xMarks = new Set();
-      historyStack = [];
-      selectedCharId = "c0";
-      activeTool = "place";
-      startedAt = Date.now();
-      isMultiplayer = Boolean(mpMeta);
-      mpCode = mpMeta?.code || null;
-
-      $("header-room").classList.toggle("hidden", !isMultiplayer);
-      if (isMultiplayer) $("header-code").textContent = mpCode;
-      $("mp-board-wrap").classList.toggle("hidden", !isMultiplayer);
-      $("btn-home-nav").classList.remove("hidden");
-      $("case-verdict").textContent = "";
-      $("case-title").textContent = `Case #${String(seed).slice(-5)} (6×6)`;
-
-      $("accuse-select").innerHTML = CAST_POOL.filter((c) => !c.isVictim)
-        .map((c) => `<option value="${c.id}">${c.emoji} ${c.name}</option>`).join("");
-
-      $("view-home").classList.add("hidden");
-      $("view-play").classList.remove("hidden");
-
-      clearInterval(timerId);
-      timerId = setInterval(() => {
-        const s = Math.floor((Date.now() - startedAt) / 1000);
-        $("timer-readout").textContent = `⏱️ ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-      }, 500);
-
-      document.querySelectorAll("[data-tool]").forEach((b) => b.classList.toggle("active", b.dataset.tool === activeTool));
-      renderAll();
-      syncMp();
+      document.querySelectorAll(`.room-tag[data-room="${rm.id}"]`).forEach((el) => el.classList.add("room-hl-active"));
     }
 
     function renderSuspects() {
-      $("suspects-grid").innerHTML = CAST_POOL.map((p) => {
-        const isSel = p.id === selectedCharId;
-        const pos = placedMap[p.id];
-        const roomShort = pos ? ROOM_DEFS[activeCase.rooms[pos.r][pos.c]].name : "";
-        return `
-          <div class="suspect-card ${isSel ? "selected" : ""}" data-char-id="${p.id}">
-            <div class="sc-portrait" style="background:${p.bg};">
-              <span>${p.emoji}</span>
-              ${pos ? `<span class="sc-placed-dot">✓ ${escapeHtml(roomShort)}</span>` : ""}
-            </div>
-            <div class="sc-name">${escapeHtml(p.name)}</div>
-            <div class="sc-clue">${escapeHtml(activeCase.clues[p.id])}</div>
-          </div>
+      const wrap = $("suspects-grid");
+      wrap.innerHTML = "";
+      for (const s of currentCase.suspects) {
+        const card = document.createElement("div");
+        card.className = "suspect-card" + (s.id === selectedSuspectId ? " selected" : "") + (placements[s.id] ? " placed" : "");
+        card.innerHTML = `
+          <div class="portrait-box">${s.avatar}</div>
+          <div class="suspect-name">${s.name}</div>
+          <div class="suspect-clue">${s.clue}</div>
         `;
-      }).join("");
+        card.addEventListener("click", () => {
+          selectedSuspectId = s.id;
+          activeTool = "place";
+          syncTools();
+          renderSuspects();
+        });
+        wrap.appendChild(card);
+      }
     }
 
     function renderBoard() {
-      const entries = Object.entries(placedMap);
-      const lockedRows = new Set(entries.map(([, p]) => p.r));
-      const lockedCols = new Set(entries.map(([, p]) => p.c));
-
-      const cells = [];
-      for (let r = 0; r < 6; r++) {
-        for (let c = 0; c < 6; c++) {
-          const z = activeCase.rooms[r][c];
-          const room = ROOM_DEFS[z];
+      const board = $("board");
+      board.style.gridTemplateColumns = `repeat(${currentCase.size}, auto)`;
+      board.innerHTML = "";
+      for (let r = 0; r < currentCase.size; r++) {
+        for (let c = 0; c < currentCase.size; c++) {
+          const rm = roomAt(r, c);
+          const prop = propAt(r, c);
           const key = `${r},${c}`;
-          const prop = activeCase.props[key];
-          const occupant = entries.find(([, p]) => p.r === r && p.c === c);
-          const occChar = occupant ? CAST_POOL.find((x) => x.id === occupant[0]) : null;
-          const isX = !occChar && xMarks.has(key);
+          const occId = occupantAt(r, c);
+          const occ = currentCase.suspects.find((s) => s.id === occId);
+          const cell = document.createElement("div");
+          cell.className = "grid-cell";
+          cell.dataset.r = r;
+          cell.dataset.c = c;
+          cell.style.background = rm.color;
 
-          const cls = [
-            "cell",
-            room.floor,
-            prop?.type === "carpet" ? "cell-carpet" : "",
-            prop?.blocked ? "blocked" : "",
-            !occChar && !prop?.blocked && (lockedRows.has(r) || lockedCols.has(c)) ? "row-col-blocked" : "",
-            r === 0 || activeCase.rooms[r-1][c] !== z ? "wt" : "",
-            r === 5 || activeCase.rooms[r+1][c] !== z ? "wb" : "",
-            c === 0 || activeCase.rooms[r][c-1] !== z ? "wl" : "",
-            c === 5 || activeCase.rooms[r][c+1] !== z ? "wr" : ""
-          ].filter(Boolean).join(" ");
-
-          const showLbl = room.labelAt[0] === r && room.labelAt[1] === c;
-          let inner = "";
-          if (prop && prop.emo) {
-            inner += `<span class="${occChar ? "cell-prop-small" : "cell-prop"}">${prop.emo}</span>`;
+          const showTag = (r === rm.r0 && c === rm.c0);
+          if (showTag && rm.label) {
+            cell.innerHTML += `<span class="room-tag" data-room="${rm.id}">${rm.label}</span>`;
           }
-          if (occChar) {
-            inner += `<div class="cell-token ${occChar.isVictim ? "victim" : ""}"><span class="tok-emo">${occChar.emoji}</span><span class="tok-lbl">${occChar.isVictim ? "VICTIM" : occChar.name.slice(0,4).toUpperCase()}</span></div>`;
-          } else if (isX) {
-            inner += `<div class="cell-x">✕</div>`;
+          if (prop) {
+            cell.innerHTML += `<span class="prop-icon">${prop.icon}</span>`;
           }
-          if (showLbl) inner += `<span class="room-label">${room.name}</span>`;
+          if (occ) {
+            cell.innerHTML += `<span class="token-badge">${occ.name}</span>`;
+          } else if (marksX.has(key)) {
+            cell.innerHTML += `<span class="mark-x">✕</span>`;
+          }
 
-          cells.push(`<div class="${cls}" data-r="${r}" data-c="${c}">${inner}</div>`);
+          cell.addEventListener("mouseenter", () => applyHover(r, c));
+          cell.addEventListener("mouseleave", clearHover);
+          cell.addEventListener("click", () => onCellClick(r, c));
+          board.appendChild(cell);
         }
       }
-      $("scene-grid").innerHTML = cells.join("");
-      $("placed-readout").textContent = `Placed: ${entries.length} / 6`;
+      $("btn-submit").disabled = Object.keys(placements).length !== currentCase.suspects.length;
     }
 
-    function renderAll() { renderSuspects(); renderBoard(); }
-
-    $("suspects-grid").addEventListener("click", (e) => {
-      const card = e.target.closest("[data-char-id]");
-      if (!card) return;
-      selectedCharId = card.dataset.charId;
-      activeTool = "place";
-      document.querySelectorAll("[data-tool]").forEach((b) => b.classList.toggle("active", b.dataset.tool === "place"));
-      renderSuspects();
-    });
-
-    document.querySelectorAll("[data-tool]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        activeTool = btn.dataset.tool;
-        document.querySelectorAll("[data-tool]").forEach((b) => b.classList.toggle("active", b === btn));
-      });
-    });
-
-    $("scene-grid").addEventListener("click", (e) => {
-      const cell = e.target.closest(".cell");
-      if (!cell) return;
-      const r = Number(cell.dataset.r), c = Number(cell.dataset.c);
+    function onCellClick(r, c) {
       const key = `${r},${c}`;
-      if (activeCase.props[key]?.blocked) { showToast("That square is blocked."); return; }
+      const prop = propAt(r, c);
+      pushUndo();
 
-      pushHistory();
-      if (activeTool === "erase") {
-        xMarks.delete(key);
-        for (const [id, p] of Object.entries(placedMap)) {
-          if (p.r === r && p.c === c) delete placedMap[id];
-        }
-      } else if (activeTool === "markx") {
-        for (const [id, p] of Object.entries(placedMap)) {
-          if (p.r === r && p.c === c) delete placedMap[id];
-        }
-        if (xMarks.has(key)) xMarks.delete(key); else xMarks.add(key);
-      } else {
-        const curHere = Object.entries(placedMap).find(([, p]) => p.r === r && p.c === c);
-        if (curHere && curHere[0] === selectedCharId) {
-          delete placedMap[selectedCharId];
-        } else {
-          for (const [id, p] of Object.entries(placedMap)) {
-            if (p.r === r && p.c === c) delete placedMap[id];
-          }
-          xMarks.delete(key);
-          placedMap[selectedCharId] = { r, c };
-        }
+      if (activeTool === "mark-x") {
+        if (occupantAt(r, c)) return;
+        if (marksX.has(key)) marksX.delete(key);
+        else marksX.add(key);
+        renderBoard();
+        return;
       }
-      renderAll();
-      syncMp();
-    });
 
+      if (prop?.blocking) {
+        setStatus("That square is blocked by furniture.", "err");
+        return;
+      }
+      if (marksX.has(key)) {
+        setStatus("Remove the X mark before placing a suspect.", "err");
+        return;
+      }
+      const existingOwner = occupantAt(r, c);
+      if (existingOwner && existingOwner !== selectedSuspectId) {
+        setStatus("That square is already occupied.", "err");
+        return;
+      }
+      if (placements[selectedSuspectId] === key) {
+        delete placements[selectedSuspectId];
+      } else {
+        placements[selectedSuspectId] = key;
+        marksX.delete(key);
+      }
+      setStatus("", "");
+      renderSuspects();
+      renderBoard();
+      syncRoomProgress();
+    }
+
+    function syncTools() {
+      $("tool-place").classList.toggle("active", activeTool === "place");
+      $("tool-mark-x").classList.toggle("active", activeTool === "mark-x");
+    }
+
+    function setStatus(msg, cls) {
+      const el = $("status-msg");
+      el.textContent = msg;
+      el.className = "status-msg" + (cls ? ` ${cls}` : "");
+    }
+
+    async function syncRoomProgress() {
+      if (!db || !currentRoomCode) return;
+      const user = await ensureAuth();
+      if (!user) return;
+      await setDoc(doc(db, "crimegrid_players", `${currentRoomCode}_${user.uid}`), {
+        roomCode: currentRoomCode,
+        uid: user.uid,
+        placedCount: Object.keys(placements).length,
+        hintsUsed,
+        updatedAt: serverTimestamp()
+      }, { merge: true }).catch(() => {});
+    }
+
+    $("tool-place").addEventListener("click", () => { activeTool = "place"; syncTools(); });
+    $("tool-mark-x").addEventListener("click", () => { activeTool = "mark-x"; syncTools(); });
     $("btn-undo").addEventListener("click", () => {
-      const prev = historyStack.pop();
+      const prev = undoStack.pop();
       if (!prev) return;
-      placedMap = prev.placedMap;
-      xMarks = new Set(prev.xMarks);
-      renderAll(); syncMp();
+      placements = prev.placements;
+      marksX = prev.marksX;
+      renderSuspects();
+      renderBoard();
     });
-
     $("btn-clear").addEventListener("click", () => {
-      pushHistory();
-      placedMap = {};
-      xMarks.clear();
-      renderAll(); syncMp();
+      pushUndo();
+      placements = {};
+      marksX.clear();
+      renderSuspects();
+      renderBoard();
     });
-
     $("btn-hint").addEventListener("click", () => {
-      for (const p of CAST_POOL) {
-        const sol = activeCase.solution[p.id];
-        const cur = placedMap[p.id];
-        if (!cur || cur.r !== sol.r || cur.c !== sol.c) {
-          pushHistory();
-          placedMap[p.id] = { r: sol.r, c: sol.c };
-          xMarks.delete(`${sol.r},${sol.c}`);
-          renderAll(); syncMp();
-          showToast(`💡 Placed ${p.name} in the ${ROOM_DEFS[activeCase.rooms[sol.r][sol.c]].name}!`);
-          return;
-        }
+      const hint = currentCase.hints[hintsUsed % currentCase.hints.length];
+      hintsUsed++;
+      setStatus(`Hint: ${hint}`, "");
+    });
+    $("btn-submit").addEventListener("click", async () => {
+      const allMatch = currentCase.suspects.every((s) => placements[s.id] === currentCase.solution[s.id]);
+      if (!allMatch) {
+        setStatus("Not quite—double-check the clues and room constraints.", "err");
+        return;
+      }
+      const elapsedSec = Math.max(1, Math.floor((Date.now() - startedAt) / 1000));
+      const score = Math.max(100, 1000 - elapsedSec * 2 - hintsUsed * 150);
+      setStatus(`Case solved! Score: ${score}`, "ok");
+      const saveKey = `crimegrid_${currentCase.id}_${currentRoomCode || "solo"}`;
+      if (!solvedRecorded && window._aaSavedKey !== saveKey) {
+        solvedRecorded = true;
+        window._aaSavedKey = saveKey;
+        window.ARCADE_AUTH?.recordGameResult?.({ gameId: "crimegrid", won: true, score });
       }
     });
 
-    $("btn-submit-case").addEventListener("click", async () => {
-      let exact = 0;
-      for (const p of CAST_POOL) {
-        const pos = placedMap[p.id], sol = activeCase.solution[p.id];
-        if (pos && pos.r === sol.r && pos.c === sol.c) exact++;
-      }
-      const chosen = $("accuse-select").value;
-      const killerOk = chosen === activeCase.murdererId;
-      const killerObj = CAST_POOL.find((p) => p.id === activeCase.murdererId);
-
-      if (exact === 6 && killerOk) {
-        clearInterval(timerId);
-        $("case-verdict").textContent = `🏆 CASE SOLVED! All 6 exact & ${killerObj.name} was alone with the Victim!`;
-        showToast("🏆 Case solved!");
-        await syncMp(true);
-        const saveKey = `crimegrid_${mpCode || "solo"}_${seed}`;
-        if (window._aaSavedKey !== saveKey) {
-          window._aaSavedKey = saveKey;
-          window.ARCADE_AUTH?.recordGameResult({
-            gameId: "crimegrid",
-            won: true,
-            score: 500
-          });
-        }
-      } else {
-        $("case-verdict").textContent = `Exact spots: ${exact}/6 • Killer match: ${killerOk ? "YES" : "NO"} (Hint: check who shares the Victim's room).`;
-      }
-    });
-
-    $("btn-new-case").addEventListener("click", async () => {
-      const nextSeed = randomSeed();
-      if (isMultiplayer && db && mpCode) {
-        await updateDoc(doc(db, "crimegrid_rooms", mpCode), { seed: nextSeed, updatedAt: serverTimestamp() });
-      } else {
-        initCase(nextSeed);
-      }
-    });
-
-    $("btn-home-nav").addEventListener("click", () => {
-      clearInterval(timerId);
-      if (unsubRoom) { unsubRoom(); unsubRoom = null; }
-      if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
-      isMultiplayer = false; mpCode = null;
-      $("header-room").classList.add("hidden");
-      $("btn-home-nav").classList.add("hidden");
-      $("view-play").classList.add("hidden");
-      $("view-home").classList.remove("hidden");
-    });
-
-    $("btn-start-solo").addEventListener("click", () => initCase(randomSeed()));
-
-    async function ensureAnon() {
-      if (!auth) throw new Error("Firebase unavailable");
-      if (auth.currentUser) return auth.currentUser;
-      const cred = await signInAnonymously(auth);
-      currentUser = cred.user;
-      return currentUser;
-    }
-
-    function attachMp(code) {
-      if (unsubRoom) unsubRoom();
-      if (unsubPlayers) unsubPlayers();
-      unsubRoom = onSnapshot(doc(db, "crimegrid_rooms", code), (snap) => {
-        if (!snap.exists()) return;
-        const d = snap.data();
-        if (!activeCase || d.seed !== activeCase.seed) initCase(d.seed, { code });
+    $("btn-host-room").addEventListener("click", async () => {
+      if (!db) { setStatus("Firebase not configured.", "err"); return; }
+      const user = await ensureAuth();
+      if (!user) { setStatus("Sign-in failed.", "err"); return; }
+      const code = Math.random().toString(36).slice(2, 6).toUpperCase();
+      await setDoc(doc(db, "crimegrid_rooms", code), {
+        code, hostId: user.uid, caseId: currentCase.id, createdAt: serverTimestamp()
       });
-      const pq = query(collection(db, "crimegrid_players"), where("roomCode", "==", code));
-      unsubPlayers = onSnapshot(pq, (snap) => {
-        const list = snap.docs.map((d) => d.data()).sort((a, b) => (b.solved ? 1 : 0) - (a.solved ? 1 : 0) || (b.placed || 0) - (a.placed || 0));
-        $("mp-board").innerHTML = list.map((p) => `
-          <div class="player-row">
-            <span>🕵️ ${escapeHtml(p.name || "Detective")}</span>
-            <span>${p.solved ? "SOLVED!" : `${p.placed || 0} / 6`}</span>
-          </div>
-        `).join("");
-      });
-    }
-
-    async function syncMp(solved = false) {
-      if (!isMultiplayer || !db || !mpCode) return;
-      try {
-        const user = await ensureAnon();
-        await setDoc(doc(db, "crimegrid_players", `${mpCode}_${user.uid}`), {
-          roomCode: mpCode, uid: user.uid,
-          name: $("mp-name").value.trim() || "Detective",
-          placed: Object.keys(placedMap).length,
-          solved: Boolean(solved),
-          updatedAt: Date.now()
-        }, { merge: true });
-      } catch {}
-    }
-
-    $("btn-host-mp").addEventListener("click", async () => {
-      try {
-        const user = await ensureAnon();
-        const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-        let code = "";
-        for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
-        const seed = randomSeed();
-        await setDoc(doc(db, "crimegrid_rooms", code), { code, hostId: user.uid, seed, createdAt: serverTimestamp() });
-        initCase(seed, { code });
-        attachMp(code);
-      } catch (err) { showToast(`Host failed: ${err.message}`); }
+      currentRoomCode = code;
+      $("room-code-input").value = code;
+      setStatus(`Room ${code} hosted.`, "ok");
     });
 
-    $("btn-join-mp").addEventListener("click", async () => {
-      const code = $("mp-join-code").value.trim().toUpperCase();
-      if (code.length < 4) { showToast("Enter a 6-letter code."); return; }
-      try {
-        await ensureAnon();
-        const snap = await getDoc(doc(db, "crimegrid_rooms", code));
-        if (!snap.exists()) { showToast("Room not found."); return; }
-        initCase(snap.data().seed, { code });
-        attachMp(code);
-      } catch (err) { showToast(`Join failed: ${err.message}`); }
+    $("btn-join-room").addEventListener("click", async () => {
+      if (!db) return;
+      const code = $("room-code-input").value.trim().toUpperCase();
+      if (!code) return;
+      await ensureAuth();
+      const snap = await getDoc(doc(db, "crimegrid_rooms", code));
+      if (!snap.exists()) { setStatus("Room not found.", "err"); return; }
+      currentRoomCode = code;
+      const found = CASES.find((c) => c.id === snap.data().caseId);
+      if (found) loadCase(found.id);
+      setStatus(`Joined room ${code}.`, "ok");
     });
+
+    function loadCase(id) {
+      currentCase = CASES.find((c) => c.id === id) || CASES[0];
+      selectedSuspectId = currentCase.suspects[0].id;
+      placements = {};
+      marksX.clear();
+      undoStack = [];
+      hintsUsed = 0;
+      startedAt = Date.now();
+      solvedRecorded = false;
+      $("case-title").textContent = currentCase.name;
+      renderSuspects();
+      renderBoard();
+    }
+
+    const sel = $("case-select");
+    CASES.forEach((c) => {
+      const opt = document.createElement("option");
+      opt.value = c.id;
+      opt.textContent = c.name;
+      sel.appendChild(opt);
+    });
+    sel.addEventListener("change", (e) => loadCase(e.target.value));
+
+    setInterval(() => {
+      const s = Math.floor((Date.now() - startedAt) / 1000);
+      $("timer").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    }, 1000);
+
+    ensureAuth().then((u) => {
+      $("auth-status").textContent = u ? (u.isAnonymous ? "Guest" : (u.displayName || "Member")) : "Offline";
+    });
+    loadCase(CASES[0].id);
   </script>
-
-  <script src="games-menu.js?v=9"></script>
-  <script type="module" src="arcade-auth.js?v=3"></script>
 </body>
 </html>
