@@ -728,7 +728,7 @@
       const clean = Math.max(0, Math.round(Number(amount) || 0));
       localStorage.setItem(BANKROLL_KEY, String(clean));
       if (currentUser && !currentUser.isAnonymous && db) {
-        setDoc(doc(db, "holdem_bankrolls", currentUser.uid), { chips: clean, updatedAt: serverTimestamp() }, { merge: true }).catch(() => {});
+        setDoc(doc(db, "holdem_bankrolls", currentUser.uid), { chips: clean, displayName: currentUser.displayName || localStorage.getItem("holdem_name") || "Player", updatedAt: serverTimestamp() }, { merge: true }).catch(() => {});
       }
       updateBankrollUI(clean);
     }
@@ -867,7 +867,7 @@
             const cloudChips = Math.max(0, Math.floor(snap.data().chips));
             localStorage.setItem(BANKROLL_KEY, String(cloudChips));
           } else {
-            await setDoc(doc(db, "holdem_bankrolls", u.uid), { chips: getSavedBankroll(), updatedAt: serverTimestamp() }, { merge: true });
+            await setDoc(doc(db, "holdem_bankrolls", u.uid), { chips: getSavedBankroll(), displayName: u.displayName || localStorage.getItem("holdem_name") || "Player", updatedAt: serverTimestamp() }, { merge: true });
           }
         } catch (e) { /* keep local bankroll fallback */ }
       }
