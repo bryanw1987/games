@@ -889,6 +889,7 @@
           code,
           hostId: user.uid,
           status: "lobby",
+          hostHeartbeat: Date.now(),
           startingDice: 5,
           wildOnes: true,
           allowExact: true,
@@ -960,6 +961,12 @@
       currentGameCode = code;
       $("header-code").textContent = code;
 
+      if (window.__liarsHbInterval) clearInterval(window.__liarsHbInterval);
+      window.__liarsHbInterval = setInterval(() => {
+        if (currentGameCode && currentGame && currentGame.hostId === currentUser?.uid && currentGame.status !== "finished") {
+          updateDoc(doc(db, "games", currentGameCode), { hostHeartbeat: Date.now() }).catch(() => {});
+        }
+      }, 20000);
       unsubGame = onSnapshot(doc(db, "games", code), (snap) => {
         if (!snap.exists()) { leaveRoom(); return; }
         currentGame = snap.data();
@@ -981,6 +988,8 @@
     }
 
     function leaveRoom() {
+      if (window.__liarsHbInterval) { clearInterval(window.__liarsHbInterval); window.__liarsHbInterval = null; }
+      if (currentGameCode && currentGame && currentGame.hostId === currentUser?.uid) { updateDoc(doc(db, "games", currentGameCode), { hostHeartbeat: -1 }).catch(() => {}); }
       cleanup();
       currentGameCode = null;
       currentGame = null;
@@ -1270,6 +1279,7 @@
       if (!currentGame || currentGame.hostId !== currentUser?.uid) return;
       await updateDoc(doc(db, "games", currentGameCode), {
         status: "lobby",
+          hostHeartbeat: Date.now(),
         roundNumber: 0,
         diceCounts: {},
         eliminatedOrder: [],
