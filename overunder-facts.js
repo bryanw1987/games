@@ -1022,3 +1022,4 @@ window.OVERUNDER_FACTS = [
   ["Home", "What % of homeowners say they own at least one tool they have never actually used?", 72],
   ["Home", "What % of people check that the front door is locked more than once before going to bed?", 63]
 ]).map(([cat, text, pct]) => ({ cat, text, pct }));
+];
