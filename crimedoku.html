@@ -1293,6 +1293,7 @@
 
 
     function initCase(seed, mpMeta = null) {
+      ensureXMarksSet();
       var selectedSuspectId = (typeof window.selectedSuspectId !== "undefined") ? window.selectedSuspectId : null;
       if (typeof placements === "undefined") { window.placedMap = {}; }
       if (typeof closeHintModal === "function") closeHintModal();
@@ -1530,8 +1531,23 @@
         `;
       }).join("");
     }
+    function ensureXMarksSet() {
+      if (typeof xMarks === "undefined" || xMarks === null) {
+        xMarks = new Set();
+      } else if (!(xMarks instanceof Set)) {
+        if (Array.isArray(xMarks)) {
+          xMarks = new Set(xMarks);
+        } else if (typeof xMarks === "object") {
+          xMarks = new Set(Object.keys(xMarks).filter((k) => xMarks[k]));
+        } else {
+          xMarks = new Set();
+        }
+      }
+      return xMarks;
+    }
 
     function renderBoard() {
+      ensureXMarksSet();
       const entries = Object.entries(placedMap);
       const lockedRows = new Set(entries.map(([, p]) => p.r));
       const lockedCols = new Set(entries.map(([, p]) => p.c));
@@ -1545,7 +1561,7 @@
           const prop = activeCase.props[key];
           const occupant = entries.find(([, p]) => p.r === r && p.c === c);
           const occChar = occupant ? getActiveCast().find((x) => x.id === occupant[0]) : null;
-          const isX = !occChar && xMarks.has(key);
+          const isX = !occChar && ensureXMarksSet().has(key);
 
           const cls = [
             "cell",
@@ -1613,7 +1629,7 @@
         for (const [id, p] of Object.entries(placedMap)) {
           if (p.r === r && p.c === c) delete placedMap[id];
         }
-        if (xMarks.has(key)) xMarks.delete(key); else xMarks.add(key);
+        if (ensureXMarksSet().has(key)) xMarks.delete(key); else xMarks.add(key);
       } else {
         const curHere = Object.entries(placedMap).find(([, p]) => p.r === r && p.c === c);
         if (curHere && curHere[0] === selectedCharId) {
