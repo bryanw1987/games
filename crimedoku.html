@@ -1235,6 +1235,7 @@
 
 
     function initCase(seed, mpMeta = null) {
+      var selectedSuspectId = (typeof window.selectedSuspectId !== "undefined") ? window.selectedSuspectId : null;
       if (typeof placements === "undefined") { window.placedMap = {}; }
       if (typeof closeHintModal === "function") closeHintModal();
       const requestedSize = mpMeta?.gridSize ? Number(mpMeta.gridSize) : (mpMeta ? 6 : getSelectedGridSize());
