@@ -1986,5 +1986,66 @@
     window.addEventListener("DOMContentLoaded", renderCaseShelf);
     setTimeout(renderCaseShelf, 300);
   </script>
+<script type="module">
+    (function wireCrimeDokuHintClose() {
+      const closeModal = () => {
+        const modal = document.getElementById("cd-hint-modal");
+        if (modal) {
+          modal.classList.add("hidden");
+          modal.setAttribute("aria-hidden", "true");
+          modal.style.display = "none";
+        }
+        document.querySelectorAll(".hint-target, .hint-elim, .hint-coord-tag, .cd-hint-overlay").forEach((el) => {
+          if (el.classList.contains("hint-coord-tag") || el.classList.contains("cd-hint-overlay")) {
+            el.remove();
+          } else {
+            el.classList.remove("hint-target", "hint-elim");
+          }
+        });
+      };
+
+      document.addEventListener("click", (e) => {
+        const modal = document.getElementById("cd-hint-modal");
+        if (!modal) return;
+
+        const closeBtn = e.target.closest("#cd-hint-close, #btn-close-hint, .hint-close, .modal-close, [data-close-hint]");
+        if (closeBtn && modal.contains(closeBtn)) {
+          e.preventDefault();
+          e.stopPropagation();
+          closeModal();
+          return;
+        }
+
+        const innerClose = e.target.closest("button");
+        if (innerClose && modal.contains(innerClose) && /^[×x✕✖]$/i.test(innerClose.textContent.trim())) {
+          e.preventDefault();
+          e.stopPropagation();
+          closeModal();
+          return;
+        }
+
+        if (e.target === modal) {
+          closeModal();
+        }
+      }, true);
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") closeModal();
+      });
+
+      const origOpen = window.openHintModal;
+      if (typeof origOpen === "function") {
+        window.openHintModal = function (...args) {
+          const modal = document.getElementById("cd-hint-modal");
+          if (modal) {
+            modal.style.display = "";
+            modal.removeAttribute("aria-hidden");
+            modal.classList.remove("hidden");
+          }
+          return origOpen.apply(this, args);
+        };
+      }
+    })();
+</script>
 </body>
 </html>
