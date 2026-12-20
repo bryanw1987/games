@@ -896,14 +896,14 @@
     ];
 
             const MURDOKU_BLUEPRINTS = [
-      { id: "garage_band", title: "The Garage Band",       rows: 7,  cols: 7,  notch: ["6,0"],                     vehicle: { r: 4, c: 1, emo: "🚗" }, zones: ["sky","sky","lilac","lilac","teal","teal","mint"] },
-      { id: "midnight",    title: "Midnight Rain",         rows: 7,  cols: 7,  notch: [],                        vehicle: { r: 4, c: 6, emo: "🚙" }, zones: ["slate","slate","indigo","indigo","cyan","cyan","stone"] },
-      { id: "flower",      title: "The Flower Store",      rows: 7,  cols: 7,  notch: [],                        vehicle: null,                    zones: ["rose","rose","mint","mint","amber","amber","rose"] },
-      { id: "lake",    title: "Lake Fishing",          rows: 8,  cols: 8,  notch: ["0,0","0,1","7,6","7,7"], vehicle: { r: 2, c: 4, emo: "⛵" }, zones: ["teal","teal","slate","slate","teal","teal","cyan","cyan"] },
-      { id: "courtyard",title: "Terracotta Courtyard", rows: 9,  cols: 9,  notch: [],                        vehicle: { r: 7, c: 2, emo: "🚗" }, zones: ["rose","rose","amber","amber","stone","stone","slate","slate","mint"] },
-      { id: "preppers",title: "Preppers",              rows: 9,  cols: 9,  notch: [],                        vehicle: { r: 0, c: 6, emo: "🚙" }, zones: ["amber","amber","lime","lime","stone","stone","slate","slate","teal"] },
-      { id: "museum",  title: "Abandoned Museum",      rows: 9,  cols: 9,  notch: [],                        vehicle: null,                    zones: ["indigo","indigo","slate","slate","amber","amber","rose","rose","teal"] },
-      { id: "retire",  title: "Retirement Community",  rows: 10, cols: 10, notch: [],                        vehicle: null,                    zones: ["cyan","cyan","amber","amber","slate","slate","mint","mint","rose","rose"] }
+      { id: "rehearsal_night", title: "Midnight Rehearsal",       rows: 7,  cols: 7,  notch: ["6,0"],                     vehicle: { r: 4, c: 1, emo: "🚗" }, zones: ["sky","sky","lilac","lilac","teal","teal","mint"] },
+      { id: "rain_alley",    title: "Downpour on 4th",         rows: 7,  cols: 7,  notch: [],                        vehicle: { r: 4, c: 6, emo: "🚙" }, zones: ["slate","slate","indigo","indigo","cyan","cyan","stone"] },
+      { id: "greenhouse",      title: "Botanist's Glasshouse",      rows: 7,  cols: 7,  notch: [],                        vehicle: null,                    zones: ["rose","rose","mint","mint","amber","amber","rose"] },
+      { id: "dock_mist",    title: "Fog at Briar Pier",          rows: 8,  cols: 8,  notch: ["0,0","0,1","7,6","7,7"], vehicle: { r: 2, c: 4, emo: "⛵" }, zones: ["teal","teal","slate","slate","teal","teal","cyan","cyan"] },
+      { id: "villa_patio",title: "Villa Alibi", rows: 9,  cols: 9,  notch: [],                        vehicle: { r: 7, c: 2, emo: "🚗" }, zones: ["rose","rose","amber","amber","stone","stone","slate","slate","mint"] },
+      { id: "cellar_lock",title: "The Cellar Vault",              rows: 9,  cols: 9,  notch: [],                        vehicle: { r: 0, c: 6, emo: "🚙" }, zones: ["amber","amber","lime","lime","stone","stone","slate","slate","teal"] },
+      { id: "night_gallery",  title: "After Hours Gallery",      rows: 9,  cols: 9,  notch: [],                        vehicle: null,                    zones: ["indigo","indigo","slate","slate","amber","amber","rose","rose","teal"] },
+      { id: "cedar_lodge",  title: "Cedar Pines Lodge",  rows: 10, cols: 10, notch: [],                        vehicle: null,                    zones: ["cyan","cyan","amber","amber","slate","slate","mint","mint","rose","rose"] }
     ];
     function pickBlueprint(seed) {
       const idx = Math.abs(seed | 0) % MURDOKU_BLUEPRINTS.length;
