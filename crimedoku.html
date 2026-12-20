@@ -802,21 +802,158 @@
       $("cd-hint-modal").classList.add("hidden");
       document.querySelectorAll(".cell").forEach((el) => el.classList.remove("hint-band", "hint-focus"));
     }
-    $("btn-hint").addEventListener("click", () => {
+            $("btn-hint").addEventListener("click", () => {
       if (!activeCase) return;
-      const lockedCols = new Set(Object.values(placedMap).map((p) => p.c));
-      hintSteps = activeCase.cast.flatMap((p) => {
-        const pos = activeCase.solution[p.id];
-        const roomName = activeCase.roomDefs[activeCase.rooms[pos.r][pos.c]]?.name || "the matching room";
-        const openCols = [];
-        for (let c = 0; c < activeCase.cols; c++) {
-          if (!lockedCols.has(c) && !activeCase.props[`${pos.r},${c}`]?.blocked) openCols.push(c + 1);
-        }
-        return [
-          { r: pos.r, c: -1, text: `${p.name}: "${activeCase.clues[p.id]}" — scan ${roomName} and rule out blocked tiles.` },
-          { r: pos.r, c: -1, text: `${p.name} fits Row ${pos.r + 1}. Open columns right now: ${openCols.join(", ") || "none — review placements"}.` }
-        ];
+      const { rows, cols, rooms, roomDefs, props, cast, solution, clues } = activeCase;
+      const steps = [];
+
+      const byRoom = {};
+      cast.forEach((p) => {
+        if (placedMap[p.id]) return;
+        const pos = solution[p.id];
+        if (!pos) return;
+        const rid = rooms[pos.r][pos.c];
+        (byRoom[rid] ||= []).push({ p, pos });
       });
+
+      const roomStats = Object.entries(byRoom).map(([rid, list]) => {
+        const openCells = [];
+        const rSet = new Set();
+        const cSet = new Set();
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            if (rooms[r][c] == rid && !props[`${r},${c}`]?.blocked) {
+              openCells.push({ r, c });
+              rSet.add(r);
+              cSet.add(c);
+            }
+          }
+        }
+        return { rid, name: roomDefs[rid]?.name || rid, list, openCells, rSet, cSet };
+      }).sort((a, b) => (a.rSet.size - a.list.length) - (b.rSet.size - b.list.length));
+
+      roomStats.forEach((st) => {
+        const names = st.list.map((x) => x.p.name).join(" and ");
+        const rList = [...st.rSet].sort((a, b) => a - b).map((r) => r + 1);
+        const cList = [...st.cSet].sort((a, b) => a - b).map((c) => c + 1);
+
+        if (st.list.length >= 2 && st.rSet.size === st.list.length) {
+          steps.push({
+            r: [...st.rSet][0],
+            c: -1,
+            text: `Start with ${st.name}: ${names} must both be in Rows ${rList.join(" & ")}, so those rows are completely locked out for everyone else.`
+          });
+        } else if (st.list.length >= 2 && st.cSet.size === st.list.length) {
+          steps.push({
+            r: -1,
+            c: [...st.cSet][0],
+            text: `Look at ${st.name}: ${names} fill Columns ${cList.join(" & ")}, ruling out those columns for the rest of the suspects.`
+          });
+        } else if (st.list.length === 1 && st.openCells.length <= 4) {
+          const who = st.list[0].p;
+          steps.push({
+            r: st.list[0].pos.r,
+            c: -1,
+            text: `${who.name} (${clues[who.id]}) only has ${st.openCells.length} unblocked spot(s) inside ${st.name}. Eliminate any row or column already used by another suspect.`
+          });
+        }
+      });
+
+      const victim = cast.find((p) => p.isVictim);
+      if (victim && solution[victim.id]) {
+        const vRoomId = rooms[solution[victim.id].r][solution[victim.id].c];
+        const vRoomName = roomDefs[vRoomId]?.name || "that room";
+        steps.push({
+          r: -1,
+          c: -1,
+          text: `Remember the killer rule: ${victim.name} (the Victim) must share a room with EXACTLY ONE other person. Check ${vRoomName} once the other suspects are placed.`
+        });
+      }
+
+      if (!steps.length) {
+        steps.push({
+          r: -1,
+          c: -1,
+          text: "Use Mark X on any row or column that already has a suspect, then look for a room with only one open row or column left."
+        });
+      }
+
+      hintSteps = steps;
+      hintIdx = 0;
+      $("cd-hint-modal").classList.remove("hidden");
+      renderHintStep();
+    });
+      });
+
+      // 1. Find the tightest rooms first (fewest open cells or multiple suspects sharing a room)
+      const roomStats = Object.entries(byRoom).map(([rid, list]) => {
+        const openCells = [];
+        const rSet = new Set();
+        const cSet = new Set();
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            if (rooms[r][c] == rid && !props[`${r},${c}`]?.blocked) {
+              openCells.push({ r, c });
+              rSet.add(r);
+              cSet.add(c);
+            }
+          }
+        }
+        return { rid, name: roomDefs[rid]?.name || rid, list, openCells, rSet, cSet };
+      }).sort((a, b) => (a.rSet.size - a.list.length) - (b.rSet.size - b.list.length));
+
+      roomStats.forEach((st) => {
+        const names = st.list.map((x) => x.p.name).join(" and ");
+        const rList = [...st.rSet].sort((a, b) => a - b).map((r) => r + 1);
+        const cList = [...st.cSet].sort((a, b) => a - b).map((c) => c + 1);
+
+        if (st.list.length >= 2 && st.rSet.size === st.list.length) {
+          steps.push({
+            r: [...st.rSet][0],
+            c: -1,
+            text: `Start with ${st.name}: ${names} must both be in Rows ${rList.join(" & ")}, so those rows are completely locked out for everyone else.`
+          });
+        } else if (st.list.length >= 2 && st.cSet.size === st.list.length) {
+          steps.push({
+            r: -1,
+            c: [...st.cSet][0],
+            text: `Look at ${st.name}: ${names} fill Columns ${cList.join(" & ")}, ruling out those columns for the rest of the suspects.`
+          });
+        } else if (st.list.length === 1 && st.openCells.length <= 4) {
+          const who = st.list[0].p;
+          steps.push({
+            r: st.list[0].pos.r,
+            c: -1,
+            text: `${who.name} (${clues[who.id]}) only has ${st.openCells.length} unblocked spot(s) inside ${st.name}. Eliminate any row or column already used by another suspect.`
+          });
+        }
+      });
+
+      // 2. Add victim / murderer logic step
+      const victim = cast.find((p) => p.isVictim);
+      if (victim && solution[victim.id]) {
+        const vRoomId = rooms[solution[victim.id].r][solution[victim.id].c];
+        const vRoomName = roomDefs[vRoomId]?.name || "that room";
+        steps.push({
+          r: -1,
+          c: -1,
+          text: `Remember the killer rule: ${victim.name} (the Victim) must share a room with EXACTLY ONE other person. Check ${vRoomName} once the other suspects are placed.`
+        });
+      }
+
+      if (!steps.length) {
+        steps.push({
+          r: -1,
+          c: -1,
+          text: "Use Mark X on any row or column that already has a suspect, then look for a room with only one open row or column left."
+        });
+      }
+
+      hintSteps = steps;
+      hintIdx = 0;
+      $("cd-hint-modal").classList.remove("hidden");
+      renderHintStep();
+    });
       hintIdx = 0;
       $("cd-hint-modal").classList.remove("hidden");
       renderHintStep();
