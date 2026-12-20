@@ -216,7 +216,26 @@
     .cell.wl { border-left: 4px solid #0f172a; }
     .cell.wr { border-right: 4px solid #0f172a; }
 
-    .cell.blocked { cursor: not-allowed; }
+    .cell.blocked {
+      cursor: not-allowed;
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(15, 23, 42, 0.72),
+        rgba(15, 23, 42, 0.72) 6px,
+        rgba(239, 68, 68, 0.16) 6px,
+        rgba(239, 68, 68, 0.16) 12px
+      ) !important;
+      outline: 1px dashed rgba(248, 113, 113, 0.45);
+    }
+    .cell.blocked::before {
+      content: "🚫";
+      position: absolute;
+      top: 3px;
+      right: 4px;
+      font-size: 0.65rem;
+      opacity: 0.75;
+      pointer-events: none;
+    }
     .cell.row-col-blocked::after {
       content: "";
       position: absolute; inset: 0;
@@ -622,7 +641,7 @@
         "5,4": { type: "shrub",  emo: "🌿", blocked: true }
       };
 
-      const isBlocked = (r, c) => Boolean(props[`${r},${c}`]?.blocked);
+      const isBlocked = (r, c) => isPropBlocked({ props }, r, c);
       const isAdjacentTo = (r, c, targetType) => {
         const dirs = [[-1,0],[1,0],[0,-1],[0,1]];
         return dirs.some(([dr, dc]) => props[`${r+dr},${c+dc}`]?.type === targetType);
@@ -711,6 +730,14 @@
     // State
     let activeCase = null;
     let selectedCharId = "c0";
+        function isPropBlocked(caseObj, r, c) {
+      const key = `${r},${c}`;
+      const prop = caseObj?.props?.[key];
+      if (!prop) return false;
+      if (prop.blocked === true) return true;
+      const t = String(prop.type || "").toLowerCase();
+      return ["shrub", "wall", "table", "bed", "desk", "counter", "cabinet", "sofa", "couch", "fridge", "sink", "toilet", "island", "crate", "box"].some((k) => t.includes(k));
+    }
     let activeTool = "place";
     let placedMap = {}; // charId -> { r, c }
     let xMarks = new Set();
@@ -909,7 +936,18 @@
       syncMp();
     }
 
-    function renderSuspects() {
+        function sanitizePlacementsAgainstProps() {
+      if (!currentCase) return;
+      let changed = false;
+      for (const [id, pos] of Object.entries(placedMap || {})) {
+        if (pos && isPropBlocked(currentCase, pos.r, pos.c)) {
+          delete placedMap[id];
+          changed = true;
+        }
+      }
+      if (changed) showToast("Removed suspect from a blocked object tile.");
+    }
+    function renderSuspects() { sanitizePlacementsAgainstProps();
       $("suspects-grid").innerHTML = getActiveCast().map((p) => {
         const isSel = p.id === selectedCharId;
         const pos = placedMap[p.id];
@@ -1019,7 +1057,7 @@
             if (p.r === r && p.c === c) delete placedMap[id];
           }
           xMarks.delete(key);
-          placedMap[selectedCharId] = { r, c };
+          (() => { if (isPropBlocked(currentCase, r, c)) { showToast("Blocked object — nobody can stand there."); return; } return placedMap[selectedCharId] = { r, c }; })();
         }
       }
       renderAll();
