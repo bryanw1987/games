@@ -529,6 +529,14 @@
       if (unsubRoom) unsubRoom();
       if (unsubPlayers) unsubPlayers();
 
+      if (window.__dialinHbInterval) clearInterval(window.__dialinHbInterval);
+      window.__dialinHbInterval = setInterval(() => {
+        const d = roomData || {};
+        const uid = me?.uid || window.ARCADE_AUTH?.currentUser?.uid;
+        if (code && d.hostId === uid && d.status !== "finished") {
+          updateDoc(doc(db, "dialin_rooms", code), { hostHeartbeat: Date.now() }).catch(() => {});
+        }
+      }, 20000);
       unsubRoom = onSnapshot(doc(db, "dialin_rooms", code), (snap) => {
         if (!snap.exists()) return;
         roomData = snap.data();

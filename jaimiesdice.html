@@ -473,6 +473,14 @@
       if (unsubRoom) unsubRoom();
       if (unsubPlayers) unsubPlayers();
 
+      if (window.__jaimiesHbInterval) clearInterval(window.__jaimiesHbInterval);
+      window.__jaimiesHbInterval = setInterval(() => {
+        const d = roomData || {};
+        const uid = me?.uid || currentUser?.uid || window.ARCADE_AUTH?.currentUser?.uid;
+        if (code && (d.hostId === uid || d.hostUid === uid) && d.status !== "finished") {
+          updateDoc(doc(db, "jaimiesdice_rooms", code), { hostHeartbeat: Date.now() }).catch(() => {});
+        }
+      }, 20000);
       unsubRoom = onSnapshot(doc(db, "jaimiesdice_rooms", code), (snap) => {
         if (!snap.exists()) return;
         const incoming = snap.data();
