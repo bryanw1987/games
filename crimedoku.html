@@ -328,7 +328,7 @@
       color: rgba(125, 211, 252, 0.85);
       pointer-events: none;
     }
-        .case-shelf {
+        .case-shelf { grid-column: 1 / -1; width: 100%;
       margin: 14px 0 18px;
       padding: 16px;
       background: rgba(15, 23, 42, 0.72);
@@ -674,8 +674,8 @@
               <label for="grid-size-select">Grid Size</label>
               <select id="grid-size-select">
                 <option value="6" selected>6×6 (Standard • 5 Rooms)</option>
-                <option value="7">7×7 (The Garage Band • Larger Cast)</option>
-                <option value="9">9×9 (Unwrapping • Full Party)</option>
+                <option value="7">7×7 (Midnight Rehearsal • Larger Cast)</option>
+                <option value="9">9×9 (Cedar Pines • Full Party)</option>
               </select>
             </div>
           </div>
@@ -895,7 +895,7 @@
       { id: "V",  name: "Viraj",     emoji: "🧔",   bg: "#fef3c7", isVictim: true }
     ];
 
-            const MURDOKU_BLUEPRINTS = [
+            const MURDOKU_BLUEPRINTS = window.MURDOKU_BLUEPRINTS = [
       { id: "rehearsal_night", title: "Midnight Rehearsal",       rows: 7,  cols: 7,  notch: ["6,0"],                     vehicle: { r: 4, c: 1, emo: "🚗" }, zones: ["sky","sky","lilac","lilac","teal","teal","mint"] },
       { id: "rain_alley",    title: "Downpour on 4th",         rows: 7,  cols: 7,  notch: [],                        vehicle: { r: 4, c: 6, emo: "🚙" }, zones: ["slate","slate","indigo","indigo","cyan","cyan","stone"] },
       { id: "greenhouse",      title: "Botanist's Glasshouse",      rows: 7,  cols: 7,  notch: [],                        vehicle: null,                    zones: ["rose","rose","mint","mint","amber","amber","rose"] },
@@ -1113,7 +1113,7 @@
     const EXTRA_CASES = {
       7: {
         size: 7,
-        title: "The Garage Band (7×7)",
+        title: "Midnight Rehearsal (7×7)",
         rooms: [
           ["living","living","living","living","bed","bed","bed"],
           ["living","living","living","living","bed","bed","bed"],
@@ -1161,7 +1161,7 @@
       },
       9: {
         size: 9,
-        title: "Unwrapping (9×9)",
+        title: "Cedar Pines (9×9)",
         rooms: [
           ["yard","yard","bath","bath","bath","main","main","main","main"],
           ["yard","yard","bath","bath","bath","main","main","main","main"],
@@ -1232,7 +1232,7 @@
 
 
 
-    function initCase(seed, mpMeta = null) {
+    window.initCase = initCase; function initCase(seed, mpMeta = null) {
       if (typeof closeHintModal === "function") closeHintModal();
       const requestedSize = mpMeta?.gridSize ? Number(mpMeta.gridSize) : (mpMeta ? 6 : getSelectedGridSize());
       if (requestedSize !== 6 && EXTRA_CASES[requestedSize]) {
@@ -1784,7 +1784,7 @@
 
     function getCatalogCases() {
       const diffs = ["Very Easy", "Easy", "Medium", "Hard"];
-      const bps = typeof MURDOKU_BLUEPRINTS !== "undefined" ? MURDOKU_BLUEPRINTS : [];
+      const bps = window.MURDOKU_BLUEPRINTS || [];
       return bps.map((bp, i) => ({
         id: bp.id || `case_${i}`,
         title: bp.title || `Case #${i + 1}`,
@@ -1859,7 +1859,7 @@
       grid.querySelectorAll(".case-file-card").forEach((btn) => {
         btn.addEventListener("click", async () => {
           const seed = Number(btn.dataset.seed) || randomSeed();
-          if (typeof initCase === "function") initCase(seed);
+          if (typeof window.initCase === "function") window.initCase(seed); else if (typeof initCase === "function") initCase(seed);
           if (typeof isMultiplayer !== "undefined" && isMultiplayer && db && mpCode) {
             await updateDoc(doc(db, "games", mpCode), { seed, updatedAt: Date.now() }).catch(() => {});
           }
@@ -1881,6 +1881,8 @@
     });
     $("cd-case-random")?.addEventListener("click", () => $("btn-new-case")?.click());
     renderCaseShelf();
+    window.addEventListener("DOMContentLoaded", renderCaseShelf);
+    setTimeout(renderCaseShelf, 250);
 </script>
 </body>
 </html>
