@@ -1567,9 +1567,16 @@
       return cObj.floor;
     }
 
-    function renderBoard() {
-      const __c = (typeof getCrimeDokuCase === "function") ? getCrimeDokuCase() : null;
-      if (__c) ensureCaseFloor(__c);
+    function renderBoard(caseArg) {
+      const c = caseArg
+        || (typeof activeCase !== "undefined" && activeCase)
+        || (typeof currentCase !== "undefined" && currentCase)
+        || (typeof getCrimeDokuCase === "function" && getCrimeDokuCase())
+        || window.__cdActiveCase
+        || null;
+      if (!c) return;
+      window.__cdActiveCase = c;
+      ensureCaseFloor(c);
       ensureXMarksSet();
       const entries = Object.entries(placedMap);
       const lockedRows = new Set(entries.map(([, p]) => p.r));
