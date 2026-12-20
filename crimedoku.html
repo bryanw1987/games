@@ -1234,6 +1234,7 @@
 
 
     function initCase(seed, mpMeta = null) {
+      if (typeof placements === "undefined") { window.placedMap = {}; }
       if (typeof closeHintModal === "function") closeHintModal();
       const requestedSize = mpMeta?.gridSize ? Number(mpMeta.gridSize) : (mpMeta ? 6 : getSelectedGridSize());
       if (requestedSize !== 6 && EXTRA_CASES[requestedSize]) {
@@ -1250,7 +1251,7 @@
           murdererId: tpl.murdererId,
           clues: tpl.clues
         };
-        placements = {};
+        placedMap = {};
         xMarks = [];
         historyStack = [];
         selectedSuspectId = tpl.cast[0]?.id || null;
@@ -1301,14 +1302,16 @@
       return null;
     }
     function sanitizePlacementsAgainstProps() {
-      const cObj = getCrimeDokuCase();
-      if (!cObj || !cObj.props) return;
-      let changed = false;
+      const cObj = (typeof activeCase !== "undefined" && activeCase)
+        ? activeCase
+        : (typeof currentCase !== "undefined" ? currentCase : null);
+      if (!cObj || !cObj.props || typeof placedMap === "undefined") return;
       for (const [id, pos] of Object.entries(placedMap || {})) {
-        if (pos && isPropBlocked(cObj, pos.r, pos.c)) {
+        if (pos && typeof isPropBlocked === "function" && isPropBlocked(cObj, pos.r, pos.c)) {
           delete placedMap[id];
-          changed = true;
         }
+      }
+    }
       }
       if (changed && typeof showToast === "function") {
         showToast("Removed suspect from a blocked object tile.");
@@ -1754,12 +1757,14 @@
     </div>
   </div>
 <script type="module">
-    (function initCrimeDokuTheme() { const $ = (id) => document.getElementById(id);
+    const cd$ = (id) => document.getElementById(id);
+
+    (function initCrimeDokuTheme() {
       const KEY = "crimedoku_high_contrast";
-      const btn = $("btn-toggle-contrast");
+      const btn = cd$("btn-toggle-contrast");
       const apply = (hc) => {
         document.body.classList.toggle("cd-high-contrast", hc);
-        if (btn) btn.textContent = hc ? "🕵️ Noir Dossier" : "🌓 High Contrast";
+        if (btn) btn.textContent = hc ? "Noir Dossier" : "High Contrast";
       };
       apply(localStorage.getItem(KEY) === "1");
       btn?.addEventListener("click", () => {
@@ -1768,33 +1773,23 @@
         apply(next);
       });
     })();
-</script>
-<script type="module">
-    const $ = (id) => document.getElementById(id); const CD_SOLVED_KEY = "crimedoku_completed";
+
+    const CD_SOLVED_KEY = "crimedoku_completed";
     let cdCaseDiff = "all";
     let cdCaseSort = "diff";
 
     function getSolvedCaseIds() {
       try {
-        const raw = JSON.parse(localStorage.getItem(CD_SOLVED_KEY) || "[]");
-        return new Set(Array.isArray(raw) ? raw : []);
+        const rawSolved = JSON.parse(localStorage.getItem(CD_SOLVED_KEY) || "[]");
+        return new Set(Array.isArray(rawSolved) ? rawSolved : []);
       } catch {
         return new Set();
       }
     }
 
-    function markCaseSolved(caseId) {
-      if (!caseId) return;
-      const solved = getSolvedCaseIds();
-      solved.add(caseId);
-      localStorage.setItem(CD_SOLVED_KEY, JSON.stringify([...solved]));
-      if (typeof initCase === "function") window.initCase = initCase;
-    renderCaseShelf();
-    }
-
     function getCatalogCases() {
       const diffs = ["Very Easy", "Easy", "Medium", "Hard"];
-      const bps = window.MURDOKU_BLUEPRINTS || [];
+      const bps = Array.isArray(window.MURDOKU_BLUEPRINTS) ? window.MURDOKU_BLUEPRINTS : [];
       return bps.map((bp, i) => ({
         id: bp.id || `case_${i}`,
         title: bp.title || `Case #${i + 1}`,
@@ -1821,7 +1816,7 @@
             cells.push('<span class="case-mini-cell is-vehicle"></span>');
           } else {
             const z = c.zones[col % Math.max(1, c.zones.length)] || "";
-            cells.push(`<span class="case-mini-cell zone-${escapeHtml(z)}"></span>`);
+            cells.push(`<span class="case-mini-cell zone-${String(z).replace(/[^a-z0-9_-]/gi, "")}"></span>`);
           }
         }
       }
@@ -1829,8 +1824,8 @@
     }
 
     function renderCaseShelf() {
-      const grid = $("cd-case-grid");
-      const progressEl = $("cd-case-progress");
+      const grid = cd$("cd-case-grid");
+      const progressEl = cd$("cd-case-progress");
       if (!grid) return;
 
       const rank = { "very easy": 1, "easy": 2, "medium": 3, "hard": 4 };
@@ -1853,13 +1848,13 @@
       grid.innerHTML = list.map((c) => {
         const isSolved = solved.has(c.id);
         return `
-          <button class="case-file-card ${isSolved ? "is-solved" : ""}" data-seed="${c.seed}" data-case-id="${escapeHtml(c.id)}" type="button">
+          <button class="case-file-card ${isSolved ? "is-solved" : ""}" data-seed="${c.seed}" data-case-id="${c.id}" type="button">
             <span class="case-file-pin"></span>
             ${isSolved ? '<span class="case-solved-stamp">SOLVED</span>' : ""}
             ${renderMiniBoardHtml(c)}
-            <div class="case-file-title">${escapeHtml(c.title)}</div>
+            <div class="case-file-title">${c.title}</div>
             <div class="case-file-meta">
-              <span class="case-diff-badge">${escapeHtml(c.difficulty)}</span>
+              <span class="case-diff-badge">${c.difficulty}</span>
               <span>${c.rows}×${c.cols}</span>
             </div>
           </button>
@@ -1867,13 +1862,9 @@
       }).join("");
 
       grid.querySelectorAll(".case-file-card").forEach((btn) => {
-        btn.addEventListener("click", async () => {
-          const seed = Number(btn.dataset.seed) || randomSeed();
-          if (typeof window.initCase === "function") window.initCase(seed); else if (typeof initCase === "function") initCase(seed);
-          if (typeof isMultiplayer !== "undefined" && isMultiplayer && db && mpCode) {
-            await updateDoc(doc(db, "games", mpCode), { seed, updatedAt: Date.now() }).catch(() => {});
-          }
-          showToast(`Loaded ${btn.querySelector(".case-file-title")?.textContent || "case"}`);
+        btn.addEventListener("click", () => {
+          const seed = Number(btn.dataset.seed);
+          if (typeof window.initCase === "function") window.initCase(seed);
         });
       });
     }
@@ -1882,20 +1873,18 @@
       btn.addEventListener("click", () => {
         cdCaseDiff = btn.dataset.diff || "all";
         document.querySelectorAll(".case-filter-btn").forEach((b) => b.classList.toggle("active", b === btn));
-        if (typeof initCase === "function") window.initCase = initCase;
-    renderCaseShelf();
+        renderCaseShelf();
       });
     });
-    $("cd-case-sort")?.addEventListener("change", (e) => {
+    cd$("cd-case-sort")?.addEventListener("change", (e) => {
       cdCaseSort = e.target.value || "diff";
-      if (typeof initCase === "function") window.initCase = initCase;
-    renderCaseShelf();
+      renderCaseShelf();
     });
-    $("cd-case-random")?.addEventListener("click", () => $("btn-new-case")?.click());
-    if (typeof initCase === "function") window.initCase = initCase;
+    cd$("cd-case-random")?.addEventListener("click", () => cd$("btn-new-case")?.click());
+
     renderCaseShelf();
     window.addEventListener("DOMContentLoaded", renderCaseShelf);
-    setTimeout(renderCaseShelf, 250);
-</script>
+    setTimeout(renderCaseShelf, 300);
+  </script>
 </body>
 </html>
