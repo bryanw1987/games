@@ -1381,6 +1381,7 @@
     }
         let hintSteps = [];
     let hintStepIdx = 0;
+    window.__cdSyncHint = () => { window.hintSteps = hintSteps; window.hintStepIdx = hintStepIdx; };
 
     function setHintCoordsEnabled(enabled) {
       const grid = document.querySelector("#board-grid, #grid, .grid, .board-grid");
@@ -2220,83 +2221,74 @@ function renderCaseShelf() {
     (function enforceCrimeDokuHintStepper() {
       const getModal = () => document.getElementById("cd-hint-modal");
 
-      const parseCounter = (modal) => {
-        const txt = modal?.textContent || "";
-        const m = txt.match(/Hint\s+(\d+)\s*\/\s*(\d+)/i);
-        if (!m) return null;
-        return { cur: Number(m[1]), total: Number(m[2]) };
+      const hideLobbyForCase = () => {
+        const shelf = document.getElementById("cd-case-grid");
+        const lobbyBox = shelf?.closest("section, .card, .panel, .dossier, [id*='lobby'], [id*='solo'], [id*='start']") || null;
+        document.querySelectorAll("#lobby, #lobby-view, #start-screen, #menu-view, .lobby-screen, #solo-setup, #solo-lobby").forEach((el) => {
+          el.classList.add("hidden");
+          el.style.setProperty("display", "none", "important");
+        });
+        if (lobbyBox && !lobbyBox.contains(document.getElementById("scene-grid"))) {
+          lobbyBox.dataset.cdHiddenByCase = "1";
+          lobbyBox.style.setProperty("display", "none", "important");
+        }
+        const gameRoot = document.getElementById("scene-grid")?.closest("section, main, #game, #game-view, #play-screen, .game-shell") || document.getElementById("game-view");
+        if (gameRoot) {
+          gameRoot.classList.remove("hidden");
+          gameRoot.style.removeProperty("display");
+        }
       };
 
-      const applyOverlayForStep = (step) => {
-        document.querySelectorAll(".hint-coord-tag, .cd-hint-overlay").forEach((el) => el.remove());
-        document.querySelectorAll(".hint-target, .hint-elim, .hint-band, .hint-focus").forEach((el) => {
-          el.classList.remove("hint-target", "hint-elim", "hint-band", "hint-focus");
-        });
-        if (!step) return;
-        const cells = step.cells || step.coords || [];
-        cells.forEach((pt) => {
-          const r = Array.isArray(pt) ? pt[0] : pt?.r;
-          const c = Array.isArray(pt) ? pt[1] : pt?.c;
-          if (r == null || c == null) return;
-          const el = document.querySelector(`#scene-grid .cell[data-r="${r}"][data-c="${c}"]`);
-          if (!el) return;
-          el.classList.add(step.type === "elim" ? "hint-elim" : "hint-target");
-          const tag = document.createElement("span");
-          tag.className = "hint-coord-tag";
-          tag.textContent = `R${Number(r) + 1}C${Number(c) + 1}`;
-          el.appendChild(tag);
-        });
-      };
+      document.addEventListener("click", (e) => {
+        if (e.target.closest(".case-file-card, #btn-start-solo, #btn-start-case, #btn-new-case")) {
+          setTimeout(hideLobbyForCase, 0);
+        }
+        if (e.target.closest("[id*='home'], [id*='back'], .back-btn")) {
+          document.querySelectorAll("[data-cd-hidden-by-case='1']").forEach((el) => {
+            el.style.removeProperty("display");
+            delete el.dataset.cdHiddenByCase;
+          });
+        }
+      }, true);
 
-      const renderFallbackStep = (modal, idx, steps) => {
-        const step = steps[idx];
-        if (!step) return;
-        const stepEl = modal.querySelector("#cd-hint-step, .hint-step-label, [id*='hint-step']");
-        const bodyEl = modal.querySelector("#cd-hint-text, #cd-hint-body, .hint-body, .hint-text, blockquote, p");
-        if (stepEl) stepEl.textContent = `Hint ${idx + 1}/${steps.length}`;
-        if (bodyEl) bodyEl.textContent = step.text || step.message || step.detail || String(step);
-        applyOverlayForStep(step);
+      const getSteps = (modal) => {
+        if (typeof window.__cdSyncHint === "function") {
+          try { window.__cdSyncHint(); } catch {}
+        }
+        if (Array.isArray(window.hintSteps) && window.hintSteps.length) return window.hintSteps;
+        if (typeof hintSteps !== "undefined" && Array.isArray(hintSteps) && hintSteps.length) return hintSteps;
+        if (modal && Array.isArray(modal._cdSteps) && modal._cdSteps.length) return modal._cdSteps;
+        return null;
       };
 
       const stepHint = (delta) => {
         const modal = getModal();
         if (!modal) return;
 
-        let steps = Array.isArray(window.hintSteps) && window.hintSteps.length
-          ? window.hintSteps
-          : (typeof hintSteps !== "undefined" && Array.isArray(hintSteps) ? hintSteps : []);
+        const steps = getSteps(modal);
+        const counterMatch = (modal.textContent || "").match(/Hint\s+(\d+)\s*\/\s*(\d+)/i);
+        const curNum = counterMatch ? Number(counterMatch[1]) : ((window.hintStepIdx ?? 0) + 1);
+        const totalNum = steps ? steps.length : (counterMatch ? Number(counterMatch[2]) : 0);
+        if (!totalNum) return;
 
-        if (!steps.length && typeof buildHintSteps === "function") {
-          try {
-            const cObj = (typeof getCrimeDokuCase === "function" && getCrimeDokuCase()) || window.__cdActiveCase || null;
-            steps = buildHintSteps(cObj) || [];
-            window.hintSteps = steps;
-          } catch {}
-        }
-
-        const counter = parseCounter(modal);
-        const total = steps.length || counter?.total || 0;
-        if (!total) return;
-
-        let idx = typeof window.hintStepIdx === "number"
-          ? window.hintStepIdx
-          : (counter ? counter.cur - 1 : 0);
-
-        idx = Math.max(0, Math.min(total - 1, idx + delta));
-        window.hintStepIdx = idx;
-        if (typeof hintStepIdx !== "undefined") {
-          try { hintStepIdx = idx; } catch {}
-        }
+        const nextIdx = Math.max(0, Math.min(totalNum - 1, (curNum - 1) + delta));
+        window.hintStepIdx = nextIdx;
+        try { if (typeof hintStepIdx !== "undefined") hintStepIdx = nextIdx; } catch {}
 
         if (typeof renderHintStep === "function") {
           try {
             renderHintStep();
+            if (typeof window.__cdSyncHint === "function") window.__cdSyncHint();
             return;
           } catch {}
         }
 
-        if (steps.length) {
-          renderFallbackStep(modal, idx, steps);
+        if (steps && steps[nextIdx]) {
+          const s = steps[nextIdx];
+          const stepEl = modal.querySelector("#cd-hint-step, .hint-step-label, [id*='hint-step']");
+          const bodyEl = modal.querySelector("#cd-hint-text, #cd-hint-body, .hint-body, .hint-text, blockquote, p");
+          if (stepEl) stepEl.textContent = `Hint ${nextIdx + 1}/${steps.length}`;
+          if (bodyEl) bodyEl.textContent = typeof s === "string" ? s : (s.text || s.message || s.detail || "");
         }
       };
 
