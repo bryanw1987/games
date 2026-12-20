@@ -640,15 +640,16 @@
         diceList = snap.docs.map((d) => {
           const data = d.data();
           return {
+            ...data,
             id: d.id,
             code: data.code || d.id,
             gameType: "jaimies_dice",
             gameName: "Jaimie's Dice",
             gameFile: "jaimiesdice.html",
             status: data.status || "lobby",
-            hostId: data.hostId || "",
+            hostId: data.hostId || data.hostUid || "",
             updatedAt: data.updatedAt || data.createdAt || null,
-            ...data
+            _roomCollection: "jaimiesdice_rooms"
           };
         });
         mergeAndRender();
@@ -657,15 +658,16 @@
         dialList = snap.docs.map((d) => {
           const data = d.data();
           return {
+            ...data,
             id: d.id,
             code: data.code || d.id,
             gameType: "dial_in",
             gameName: "DialIn",
             gameFile: "dialin.html",
             status: data.status || "lobby",
-            hostId: data.hostId || "",
+            hostId: data.hostId || data.hostUid || "",
             updatedAt: data.updatedAt || data.createdAt || null,
-            ...data
+            _roomCollection: "dialin_rooms"
           };
         });
         mergeAndRender();

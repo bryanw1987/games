@@ -450,7 +450,16 @@
         return;
       }
 
+      let recordedResultForRoom = window.__dialinRecordedRoom || null;
       if (roomData.status === "finished") {
+        if (window.__dialinRecordedRoom !== roomCode && me) {
+          window.__dialinRecordedRoom = roomCode;
+          const _sorted = [...players].sort((a, b) => (b.score || 0) - (a.score || 0));
+          const _winner = _sorted[0];
+          const _myP = players.find((p) => p.uid === me.uid);
+          const _won = Boolean(_winner && _winner.uid === me.uid);
+          window.ARCADE_AUTH?.recordGameResult?.({ gameId: "dial_in", won: _won, score: _myP?.score || 0 });
+        }
         showView("view-over");
         const sorted = [...players].sort((a, b) => (b.score || 0) - (a.score || 0));
         $("final-standings").innerHTML = sorted.map((p, i) => `
@@ -689,8 +698,12 @@
       const totalRounds = (roomData.turnOrder?.length || 1) * (roomData.turnsPerPlayer || 2);
       const nextRound = (roomData.round || 1) + 1;
       if (nextRound > totalRounds) {
+        const sorted = [...players].sort((a, b) => (b.score || 0) - (a.score || 0));
+        const winner = sorted[0];
         await updateDoc(doc(db, "dialin_rooms", roomCode), {
           status: "finished",
+          winnerUid: winner?.uid || "",
+          winnerName: winner?.name || "",
           updatedAt: serverTimestamp()
         });
         return;
