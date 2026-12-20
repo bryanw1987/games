@@ -2159,67 +2159,6 @@ function renderCaseShelf() {
     })();
 </script>
 <script type="module">
-    (function enforceCrimeDokuHintUX() {
-      const hideHint = () => {
-        const modal = document.getElementById("cd-hint-modal");
-        if (modal) {
-          modal.classList.add("hidden");
-          modal.setAttribute("aria-hidden", "true");
-          modal.style.setProperty("display", "none", "important");
-        }
-        document.querySelectorAll(".hint-target, .hint-elim, .hint-coord-tag, .cd-hint-overlay").forEach((el) => {
-          if (el.classList.contains("hint-coord-tag") || el.classList.contains("cd-hint-overlay")) {
-            el.remove();
-          } else {
-            el.classList.remove("hint-target", "hint-elim");
-          }
-        });
-      };
-
-      const showHint = () => {
-        const modal = document.getElementById("cd-hint-modal");
-        if (!modal) return;
-        modal.classList.remove("hidden");
-        modal.removeAttribute("aria-hidden");
-        modal.style.removeProperty("display");
-      };
-
-      document.addEventListener("click", (e) => {
-        const modal = document.getElementById("cd-hint-modal");
-        if (!modal) return;
-        const isOpen = !modal.classList.contains("hidden") && getComputedStyle(modal).display !== "none";
-        if (!isOpen) return;
-
-        const btn = e.target.closest("button, [role='button'], [data-close-hint]");
-        if (btn && modal.contains(btn)) {
-          const label = (btn.textContent || btn.getAttribute("aria-label") || "").trim().toLowerCase();
-          if (btn.matches("#cd-hint-close, #btn-close-hint, .hint-close, .modal-close, [data-close-hint]") || /^[×x✕✖]$/.test(label) || label.includes("close")) {
-            e.preventDefault();
-            e.stopPropagation();
-            e.stopImmediatePropagation();
-            hideHint();
-            return;
-          }
-        }
-
-        if (e.target === modal || e.target.matches(".hint-modal-backdrop")) {
-          e.preventDefault();
-          e.stopPropagation();
-          hideHint();
-        }
-      }, true);
-
-      document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") hideHint();
-      }, true);
-
-      const hintBtn = document.getElementById("btn-hint");
-      if (hintBtn) {
-        hintBtn.addEventListener("click", () => setTimeout(showHint, 0));
-      }
-    })();
-</script>
-<script type="module">
     (function enforceCrimeDokuHintStepper() {
       const getModal = () => document.getElementById("cd-hint-modal");
 
@@ -2315,46 +2254,143 @@ function renderCaseShelf() {
         }
       }, true);
     })();</script>
-<script type="module">
-    (function cdCaseShelfDelegated() {
-      document.addEventListener("click", (e) => {
-        const card = e.target.closest(".case-file-card");
-        if (!card) return;
-        e.preventDefault();
-        if (typeof launchCaseFromShelf === "function") {
-          launchCaseFromShelf(card);
-        }
-      });
-    })();
-</script>
-<script type="module">
-    (function cdLobbyCollapseFix() {
-      const setLobbyHidden = (hidden) => {
-        const shelfGrid = document.getElementById("cd-case-grid");
-        const soloCard = shelfGrid?.closest(".card, .panel, section, .dossier-card") || null;
-        const mpInput = document.getElementById("mp-name");
-        const mpCard = mpInput?.closest(".card, .panel, section, .dossier-card") || null;
-        [soloCard, mpCard].forEach((el) => {
-          if (!el || el.contains(document.getElementById("scene-grid"))) return;
-          if (hidden) {
-            el.dataset.cdCollapsed = "1";
-            el.style.setProperty("display", "none", "important");
-          } else if (el.dataset.cdCollapsed === "1") {
-            el.style.removeProperty("display");
-            delete el.dataset.cdCollapsed;
-          }
-        });
-      };
+<script>
+(function crimeDokuCleanController() {
+  const modal = () => document.getElementById("cd-hint-modal");
 
-      document.addEventListener("click", (e) => {
-        if (e.target.closest(".case-file-card, #btn-start-solo, #btn-start-case")) {
-          setTimeout(() => setLobbyHidden(true), 0);
-        }
-        if (e.target.closest("[id*='home'], [id*='back'], .back-btn")) {
-          setLobbyHidden(false);
-        }
-      }, true);
-    })();
+  function closeHintModal() {
+    const m = modal();
+    if (!m) return;
+    m.classList.add("hidden");
+    m.setAttribute("aria-hidden", "true");
+    m.style.setProperty("display", "none", "important");
+    document.querySelectorAll(".hint-coord-tag, .cd-hint-overlay").forEach((el) => el.remove());
+    document.querySelectorAll(".hint-target, .hint-elim, .hint-band, .hint-focus").forEach((el) => {
+      el.classList.remove("hint-target", "hint-elim", "hint-band", "hint-focus");
+    });
+  }
+
+  function getHintState() {
+    const m = modal();
+    const stepEl = m?.querySelector("#cd-hint-step, .hint-step-label, [id*='hint-step']");
+    const textEl = document.getElementById("cd-hint-text");
+    const match = (stepEl?.textContent || m?.textContent || "").match(/(\d+)\s*\/\s*(\d+)/);
+    const cur = match ? Number(match[1]) : 1;
+    const total = match ? Number(match[2]) : (Array.isArray(window.hintSteps) ? window.hintSteps.length : 1);
+    return { m, stepEl, textEl, cur, total };
+  }
+
+  function stepHintModal(delta) {
+    const { m, stepEl, textEl, cur, total } = getHintState();
+    if (!m) return;
+
+    const steps = Array.isArray(window.hintSteps) && window.hintSteps.length ? window.hintSteps : null;
+    const maxCount = steps ? steps.length : Math.max(1, total);
+    const nextIdx = Math.max(0, Math.min(maxCount - 1, (cur - 1) + delta));
+    window.hintStepIdx = nextIdx;
+
+    if (typeof window.renderHintStep === "function") {
+      try { window.renderHintStep(); } catch {}
+    }
+
+    if (stepEl) stepEl.textContent = `Hint ${nextIdx + 1}/${maxCount}`;
+    if (steps && steps[nextIdx] && textEl) {
+      const s = steps[nextIdx];
+      textEl.textContent = typeof s === "string" ? s : (s.text || s.message || s.detail || textEl.textContent);
+    }
+
+    const prevBtn = document.getElementById("cd-hint-prev");
+    const nextBtn = document.getElementById("cd-hint-next");
+    if (prevBtn) prevBtn.disabled = nextIdx <= 0;
+    if (nextBtn) nextBtn.disabled = nextIdx >= maxCount - 1;
+  }
+
+  function setLobbyCollapsed(collapsed) {
+    const shelf = document.getElementById("cd-case-grid");
+    const soloCard = shelf?.closest(".card, .panel, section, .dossier-card");
+    const mpInput = document.getElementById("mp-name");
+    const mpCard = mpInput?.closest(".card, .panel, section, .dossier-card");
+    const grid = document.getElementById("scene-grid");
+
+    [soloCard, mpCard].forEach((el) => {
+      if (!el || (grid && el.contains(grid))) return;
+      if (collapsed) {
+        el.dataset.cdCollapsed = "1";
+        el.style.setProperty("display", "none", "important");
+      } else if (el.dataset.cdCollapsed === "1") {
+        el.style.removeProperty("display");
+        delete el.dataset.cdCollapsed;
+      }
+    });
+  }
+
+  function syncGridAndAccuse() {
+    const grid = document.getElementById("scene-grid");
+    if (grid && grid.children.length > 0) {
+      const cObj = window.__cdActiveCase || {};
+      const cols = Number(cObj.cols) || Number(cObj.rows) || 6;
+      const rows = Number(cObj.rows) || cols;
+      const cellPx = cols >= 9 ? 46 : cols >= 7 ? 56 : 64;
+      grid.style.display = "grid";
+      grid.style.gridTemplateColumns = `repeat(${cols}, minmax(${Math.max(34, cellPx - 12)}px, ${cellPx}px))`;
+      grid.style.gridTemplateRows = `repeat(${rows}, minmax(${Math.max(34, cellPx - 12)}px, ${cellPx}px))`;
+    }
+
+    const acc = document.getElementById("accuse-select");
+    if (acc && acc.options.length === 0 && typeof getActiveCast === "function") {
+      const suspects = getActiveCast().filter((c) => !c.isVictim);
+      acc.innerHTML = `<option value="">Select suspect...</option>` +
+        suspects.map((s) => `<option value="${s.id}">${s.emoji || ""} ${s.name}</option>`).join("");
+    }
+  }
+
+  document.addEventListener("click", (e) => {
+    const target = e.target;
+    if (!(target instanceof Element)) return;
+
+    if (target.closest("#cd-hint-close")) {
+      e.preventDefault();
+      e.stopPropagation();
+      closeHintModal();
+      return;
+    }
+
+    if (target.closest("#cd-hint-next")) {
+      e.preventDefault();
+      e.stopPropagation();
+      stepHintModal(1);
+      return;
+    }
+
+    if (target.closest("#cd-hint-prev")) {
+      e.preventDefault();
+      e.stopPropagation();
+      stepHintModal(-1);
+      return;
+    }
+
+    const m = modal();
+    if (m && target === m) {
+      closeHintModal();
+      return;
+    }
+
+    if (target.closest(".case-file-card, #btn-start-solo, #btn-start-case")) {
+      setTimeout(() => {
+        setLobbyCollapsed(true);
+        syncGridAndAccuse();
+      }, 50);
+    }
+
+    if (target.closest("[id*='home'], [id*='back'], .back-btn")) {
+      setLobbyCollapsed(false);
+    }
+  }, true);
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeHintModal();
+  }, true);
+})();
 </script>
 </body>
 </html>
