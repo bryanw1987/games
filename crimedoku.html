@@ -124,6 +124,7 @@
       display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;
     }
     .suspects-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 8px;
@@ -833,7 +834,7 @@
       if (!prop) return false;
       if (isPropOccupiable(prop)) return false; if (prop.blocked === true) return true;
       const t = String(prop.type || "").toLowerCase();
-      return ["shrub", "wall", "table", "bed", "desk", "counter", "cabinet", "sofa", "couch", "fridge", "sink", "toilet", "island", "crate", "box"].some((k) => t.includes(k));
+      return ["shrub", "wall", "table", "bed", "desk", "counter", "cabinet", "sofa", "couch", "fridge", "sink", "toilet", "island", "crate", "box", "pool", "water", "tree", "rock", "boulder", "shelf", "tv", "speaker", "drum"].some((k) => t.includes(k));
     }
     let activeTool = "place";
     let placedMap = {}; // charId -> { r, c }
@@ -1045,7 +1046,7 @@
       if (changed) showToast("Removed suspect from a blocked object tile.");
     }
     function renderSuspects() { sanitizePlacementsAgainstProps();
-      $("suspects-grid").innerHTML = getActiveCast().map((p) => {
+      $("suspects-grid").innerHTML = [...getActiveCast()].sort((a, b) => (a.id === currentCase?.murdererId || a.role === "victim" ? 1 : 0) - (b.id === currentCase?.murdererId || b.role === "victim" ? 1 : 0)).map((p) => {
         const isSel = p.id === selectedCharId;
         const pos = placedMap[p.id];
         const roomShort = pos ? ROOM_DEFS[activeCase.rooms[pos.r][pos.c]].name : "";
