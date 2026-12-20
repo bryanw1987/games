@@ -977,6 +977,7 @@
           deck: [],
           deckCursor: 0,
           lastRoundResult: null,
+          hostHeartbeat: Date.now(),
           createdAt: serverTimestamp()
         });
 
@@ -1047,6 +1048,12 @@
       currentGameCode = code;
       $("header-code").textContent = code;
 
+      if (window.__bidblitzHbInterval) clearInterval(window.__bidblitzHbInterval);
+      window.__bidblitzHbInterval = setInterval(() => {
+        if (currentGameCode && currentGame && currentGame.hostId === currentUser?.uid && currentGame.status !== "finished") {
+          updateDoc(doc(db, "games", currentGameCode), { hostHeartbeat: Date.now() }).catch(() => {});
+        }
+      }, 20000);
       unsubGame = onSnapshot(doc(db, "games", code), (snap) => {
         if (!snap.exists()) {
           showToast("Game room was closed.");
