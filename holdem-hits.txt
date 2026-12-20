@@ -1,0 +1,20 @@
+﻿ 682: const SHOWDOWN_PAUSE_MS = 6000;
+ 791: if (currentTable && currentTable.status === "showdown" && mySeat) {
+1242: const midHand = t.status !== "waiting" && t.status !== "showdown";
+1369: const nextStatus = seats.filter((s) => s && s.chips > 0).length >= 2 ? "showdown" : "waiting";
+1666: status: "showdown",
+1713: let nextStatus = "showdown";
+1724: nextStatus = "showdown";
+1727: if (nextStatus === "showdown") {
+1728: await resolveShowdown(ref, seats, state.holeCards || {}, board, state.pot);
+1756: async function resolveShowdown(ref, seats, holeCards, board, totalPot) {
+1817: status: "showdown",
+1824: lastAction: `🏆 SHOWDOWN: ${summaryParts.join(" • ")}`,
+1890: // ==================== AUTOMATED HOST TICK (BOTS, DEAL, RUNOUT, SHOWDOWN, AFK) ====================
+1962: if (currentTable.status === "showdown") {
+1967: if (currentTable?.status === "showdown") dealNewHand();
+1968: }, SHOWDOWN_PAUSE_MS);
+1981: const isShowdown = currentTable.status === "showdown";
+1996: const showOpponentCards = isShowdown && getLiveSeatIndices(seats).length > 1;
+2042: sb.className = `status-banner ${isMyTurn ? "my-turn" : ""} ${isShowdown ? "win" : ""}`;
+2060: const showRebuy = mySeat && mySeat.chips === 0 && (currentTable.status === "waiting" || isShowdown || mySeat.folded);

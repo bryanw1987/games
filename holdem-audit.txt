@@ -1,0 +1,223 @@
+﻿=== dealNewHand (1437..1580) ===
+1437:     async function dealNewHand() {
+1438:       if (!currentTable || getDynamicHostUid(currentTable) !== currentUser?.uid) return;
+1439:       const seats = currentTable.seats.map((s) => (s ? { ...s } : null));
+1440: 
+1441:       for (let i = 0; i < seats.length; i++) {
+1442:         const s = seats[i];
+1443:         if (!s) continue;
+1444:         if (isBotSeat(s) && s.retireAfterHand) {
+1445:           seats[i] = null;
+1446:           continue;
+1447:         }
+1448:         if (isBotSeat(s) && s.chips <= 0) {
+1449:           s.chips = STARTING_CHIPS;
+1450:         }
+1451:       }
+1452: 
+1453:       const fundedIndices = [];
+1454:       seats.forEach((s, i) => {
+1455:         if (s && s.chips > 0) fundedIndices.push(i);
+1456:       });
+1457: 
+1458:       if (fundedIndices.length < 2) {
+1459:         await updateDoc(doc(db, "games", currentTableId), {
+1460:           seats,
+1461:           status: "waiting",
+1462:           turnSeat: -1,
+1463:           board: [],
+1464:           pot: 0,
+1465:           winnerSeats: [],
+1466:           lastAction: "⏳ Waiting for at least 2 players with chips...",
+1467:           lastActivityAt: Date.now()
+1468:         });
+1469:         return;
+1470:       }
+1471: 
+1472:       seats.forEach((s) => {
+1473:         if (!s) return;
+1474:         s.bet = 0;
+1475:         s.totalBet = 0;
+1476:         s.acted = false;
+1477:         s.allIn = false;
+1478:         s.lastMove = "";
+1479:         if (s.chips > 0) {
+1480:           s.folded = false;
+1481:           s.waitingForNextHand = false;
+1482:         } else {
+1483:           s.folded = true;
+1484:           s.waitingForNextHand = true;
+1485:           s.lastMove = "Busted";
+1486:         }
+1487:       });
+1488: 
+1489:       const deck = makeDeck();
+1490:       const holeCards = {};
+1491:       fundedIndices.forEach((idx) => {
+1492:         holeCards[String(idx)] = [deck.pop(), deck.pop()];
+1493:       });
+1494: 
+1495:       const prevDealer = currentTable.dealerSeat ?? -1;
+1496:       const dealerSeat = nextSeatMatching(seats, prevDealer, (s) => !s.waitingForNextHand);
+1497: 
+1498:       let sbSeat, bbSeat, firstToAct;
+1499:       if (fundedIndices.length === 2) {
+1500:         sbSeat = dealerSeat;
+1501:         bbSeat = nextSeatMatching(seats, dealerSeat, (s) => !s.waitingForNextHand);
+1502:         firstToAct = sbSeat;
+1503:       } else {
+1504:         sbSeat = nextSeatMatching(seats, dealerSeat, (s) => !s.waitingForNextHand);
+1505:         bbSeat = nextSeatMatching(seats, sbSeat, (s) => !s.waitingForNextHand);
+1506:         firstToAct = nextSeatMatching(seats, bbSeat, (s) => !s.waitingForNextHand);
+1507:       }
+1508: 
+1509:       const sbAmt = Math.min(seats[sbSeat].chips, currentTable.smallBlind || 500);
+1510:       seats[sbSeat].chips -= sbAmt;
+1511:       seats[sbSeat].bet = sbAmt;
+1512:       seats[sbSeat].totalBet = sbAmt;
+1513:       seats[sbSeat].lastMove = `SB ${fmtChips(sbAmt)}`;
+1514:       if (seats[sbSeat].chips === 0) seats[sbSeat].allIn = true;
+1515: 
+1516:       const bbAmt = Math.min(seats[bbSeat].chips, currentTable.bigBlind || 1000);
+1517:       seats[bbSeat].chips -= bbAmt;
+1518:       seats[bbSeat].bet = bbAmt;
+1519:       seats[bbSeat].totalBet = bbAmt;
+1520:       seats[bbSeat].lastMove = `BB ${fmtChips(bbAmt)}`;
+1521:       if (seats[bbSeat].chips === 0) seats[bbSeat].allIn = true;
+1522: 
+1523:       const pot = sbAmt + bbAmt;
+1524:       const currentBet = Math.max(sbAmt, bbAmt);
+1525:       const nextHandNum = (currentTable.handNum || 0) + 1;
+1526: 
+1527:       let turnSeat = firstToAct;
+1528:       if (seats[turnSeat].allIn) {
+1529:         turnSeat = nextSeatMatching(seats, turnSeat, (s) => !s.folded && !s.allIn && !s.waitingForNextHand);
+1530:       }
+1531: 
+1532:       await updateDoc(doc(db, "games", currentTableId), {
+1533:         status: "preflop",
+1534:         handNum: nextHandNum,
+1535:         dealerSeat,
+1536:         sbSeat,
+1537:         bbSeat,
+1538:         turnSeat,
+1539:         seats,
+1540:         pot,
+1541:         currentBet,
+1542:         minRaise: currentTable.bigBlind || 1000,
+1543:         deck,
+1544:         board: [],
+1545:         holeCards,
+1546:         winnerSeats: [],
+1547:         lastAction: `🃏 Hand #${nextHandNum} dealt! ${turnSeat !== -1 ? seats[turnSeat].name + " to act." : "All-In Runout!"}`,
+1548:         turnEndsAt: turnSeat !== -1 ? Date.now() + TURN_TIME_MS : 0,
+1549:         lastActivityAt: Date.now()
+1550:       });
+1551:     }
+1552: 
+1553:     $("btn-deal-now").addEventListener("click", dealNewHand);
+1554: 
+1555:     // ==================== REBUY $100,000 (ONLY WHEN BUSTED AT $0) ====================
+1556:     $("btn-rebuy").addEventListener("click", async () => {
+1557:       if (!currentTable || isSubmitting) return;
+1558:       const myIdx = currentTable.seats.findIndex((s) => s && s.uid === currentUser?.uid);
+1559:       if (myIdx === -1 || currentTable.seats[myIdx].chips > 0) return;
+1560: 
+1561:       isSubmitting = true;
+1562:       try {
+1563:         const seats = currentTable.seats.map((s) => (s ? { ...s } : null));
+1564:         seats[myIdx].chips = STARTING_CHIPS;
+1565:         seats[myIdx].lastMove = "Rebought $100K";
+1566:         saveBankroll(STARTING_CHIPS);
+1567:         await updateDoc(doc(db, "games", currentTableId), {
+1568:           seats,
+1569:           lastAction: `💵 ${seats[myIdx].name} rebought for $100,000!`,
+1570:           lastActivityAt: Date.now()
+1571:         });
+1572:         showToast("💵 Added $100,000 to your bankroll!");
+1573:       } catch (err) {
+1574:         showError(`Rebuy failed: ${err.message}`);
+1575:       } finally {
+1576:         isSubmitting = false;
+1577:       }
+1578:     });
+1579: 
+1580:     // ==================== PLAYER & BOT BETTING ACTIONS ====================
+
+=== submitPlayerMove (1581..1655) ===
+1581:     async function submitPlayerMove(seatIdx, moveType, raiseToVal = 0) {
+1582:       if (!currentTable || !isBettingStreet(currentTable.status) || currentTable.turnSeat !== seatIdx) return;
+1583: 
+1584:       const ref = doc(db, "games", currentTableId);
+1585:       const seats = currentTable.seats.map((s) => (s ? { ...s } : null));
+1586:       const p = seats[seatIdx];
+1587:       if (!p) return;
+1588: 
+1589:       let pot = currentTable.pot || 0;
+1590:       let currentBet = currentTable.currentBet || 0;
+1591:       let minRaise = currentTable.minRaise || currentTable.bigBlind || 1000;
+1592:       let msg = "";
+1593: 
+1594:       if (moveType === "fold") {
+1595:         p.folded = true;
+1596:         p.acted = true;
+1597:         p.lastMove = "Fold";
+1598:         msg = `👎 ${p.name} folded.`;
+1599:       } else if (moveType === "call_check") {
+1600:         const toCall = Math.max(0, currentBet - p.bet);
+1601:         if (toCall === 0) {
+1602:           p.acted = true;
+1603:           p.lastMove = "Check";
+1604:           msg = `✋ ${p.name} checked.`;
+1605:         } else {
+1606:           const paid = Math.min(p.chips, toCall);
+1607:           p.chips -= paid;
+1608:           p.bet += paid;
+1609:           p.totalBet += paid;
+1610:           pot += paid;
+1611:           p.acted = true;
+1612:           if (p.chips === 0) {
+1613:             p.allIn = true;
+1614:             p.lastMove = `All-In ${fmtChips(p.bet)}`;
+1615:             msg = `🔥 ${p.name} called ALL-IN (${fmtChips(paid)})!`;
+1616:           } else {
+1617:             p.lastMove = `Call ${fmtChips(paid)}`;
+1618:             msg = `✅ ${p.name} called ${fmtChips(paid)}.`;
+1619:           }
+1620:         }
+1621:       } else if (moveType === "raise") {
+1622:         const maxPossible = p.bet + p.chips;
+1623:         const target = Math.min(maxPossible, Math.max(raiseToVal, currentBet + minRaise));
+1624:         const added = Math.max(0, target - p.bet);
+1625:         p.chips -= added;
+1626:         p.bet += added;
+1627:         p.totalBet += added;
+1628:         pot += added;
+1629: 
+1630:         const raiseDiff = p.bet - currentBet;
+1631:         if (raiseDiff > 0) {
+1632:           if (raiseDiff >= minRaise) minRaise = raiseDiff;
+1633:           currentBet = p.bet;
+1634:           seats.forEach((s, i) => {
+1635:             if (s && i !== seatIdx && !s.folded && !s.allIn && !s.waitingForNextHand) {
+1636:               s.acted = false;
+1637:             }
+1638:           });
+1639:         }
+1640: 
+1641:         p.acted = true;
+1642:         if (p.chips === 0) {
+1643:           p.allIn = true;
+1644:           p.lastMove = `All-In ${fmtChips(p.bet)}`;
+1645:           msg = `🔥 ${p.name} pushed ALL-IN to ${fmtChips(p.bet)}!`;
+1646:         } else {
+1647:           p.lastMove = `Raise ${fmtChips(p.bet)}`;
+1648:           msg = `📈 ${p.name} raised to ${fmtChips(p.bet)}!`;
+1649:         }
+1650:       }
+1651: 
+1652:       const updatedState = { ...currentTable, pot, currentBet, minRaise };
+1653:       await advanceAfterAction(ref, seats, updatedState, msg);
+1654:     }
+1655: 
+
