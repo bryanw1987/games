@@ -664,6 +664,9 @@
       background: #1f2937 !important;
       color: #ffffff !important;
     }
+      #scene-grid { display: grid; gap: 2px; background: #1e293b; padding: 6px; border-radius: 10px; }
+    #scene-grid .cell { min-height: 40px; display: flex; align-items: center; justify-content: center; position: relative; color: #0f172a; font-weight: 700; }
+    .sc-portrait { display: flex; align-items: center; justify-content: center; position: relative; }
   </style>
   <link rel="icon" type="image/png" href="assets/crimedoku-icon.png" />
 </head>
@@ -1516,22 +1519,52 @@
         if (step.focus && r === step.focus.r && c === step.focus.c) el.classList.add("hint-focus");
       });
     }
-    function renderSuspects() { sanitizePlacementsAgainstProps();
-      $("suspects-grid").innerHTML = [...getActiveCast()].sort((a, b) => (a.id === getCrimeDokuCase()?.murdererId || a.role === "victim" ? 1 : 0) - (b.id === getCrimeDokuCase()?.murdererId || b.role === "victim" ? 1 : 0)).map((p) => {
-        const isSel = p.id === selectedCharId;
-        const pos = placedMap[p.id];
-        const roomShort = pos ? ROOM_DEFS[activeCase.rooms[pos.r][pos.c]].name : "";
-        return `
-          <div class="suspect-card ${isSel ? "selected" : ""}" data-char-id="${p.id}">
-            <div class="sc-portrait" style="background:${p.bg};">
-              <span>${p.emoji}</span>
-              ${pos ? `<span class="sc-placed-dot">✓ ${cdEscapeHtml(roomShort)}</span>` : ""}
+    const ZONE_COLORS = {
+      sky: "#bae6fd", lilac: "#e9d5ff", teal: "#99f6e4", mint: "#bbf7d0",
+      slate: "#cbd5e1", indigo: "#c7d2fe", cyan: "#a5f3fc", stone: "#e7e5e4",
+      rose: "#fecdd3", amber: "#fde68a", lime: "#d9f99d"
+    };
+
+    function resolveRoomInfo(z, r, c, caseObj) {
+      if (typeof ROOM_DEFS !== "undefined" && ROOM_DEFS[z]) return ROOM_DEFS[z];
+      const key = String(z ?? "room_0");
+      const zones = Array.isArray(caseObj?.zones) ? caseObj.zones : [];
+      const zIdx = zones.indexOf(key);
+      const paletteKey = ZONE_COLORS[key] ? key : (zones[zIdx] || Object.keys(ZONE_COLORS)[Math.abs(r * 7 + c) % 11]);
+      const bg = ZONE_COLORS[paletteKey] || "#e2e8f0";
+      return {
+        id: key,
+        name: key.replace(/[_-]+/g, " ").replace(/\b\w/g, (ch) => ch.toUpperCase()),
+        floor: "floor-zone",
+        bg,
+        labelAt: [0, 0]
+      };
+    }
+
+    function renderSuspects() {
+      if (typeof sanitizePlacementsAgainstProps === "function") sanitizePlacementsAgainstProps();
+      const cast = typeof getActiveCast === "function" ? getActiveCast() : [];
+      const cObj = getCrimeDokuCase?.() || activeCase || {};
+      $("suspects-grid").innerHTML = [...cast]
+        .sort((a, b) => (a.id === cObj?.murdererId || a.role === "victim" ? 1 : 0) - (b.id === cObj?.murdererId || b.role === "victim" ? 1 : 0))
+        .map((p) => {
+          const isSel = p.id === selectedCharId;
+          const pos = placedMap?.[p.id];
+          const rVal = pos ? cObj?.rooms?.[pos.r]?.[pos.c] : null;
+          const roomObj = pos ? resolveRoomInfo(rVal, pos.r, pos.c, cObj) : null;
+          const safeBg = /^#[0-9a-f]{3,8}$/i.test(String(p.bg || "")) ? p.bg : "#ffedd5";
+          const safeEmoji = p.emoji && !String(p.emoji).startsWith("#") ? p.emoji : "🕵️";
+          return `
+            <div class="suspect-card ${isSel ? "selected" : ""}" data-char-id="${p.id}">
+              <div class="sc-portrait" style="background:${safeBg};">
+                <span>${cdEscapeHtml(safeEmoji)}</span>
+                ${pos && roomObj ? `<span class="sc-placed-dot">✓ ${cdEscapeHtml(roomObj.name)}</span>` : ""}
+              </div>
+              <div class="sc-name">${cdEscapeHtml(p.name)}</div>
+              <div class="sc-clue">${cdEscapeHtml(cObj?.clues?.[p.id] || "")}</div>
             </div>
-            <div class="sc-name">${cdEscapeHtml(p.name)}</div>
-            <div class="sc-clue">${cdEscapeHtml(activeCase.clues[p.id])}</div>
-          </div>
-        `;
-      }).join("");
+          `;
+        }).join("");
     }
     function ensureXMarksSet() {
       if (typeof xMarks === "undefined" || xMarks === null) {
@@ -1596,12 +1629,7 @@
       for (let r = 0; r < rows; r++) {
         for (let col = 0; col < cols; col++) {
           const z = roomsGrid[r]?.[col] ?? "room_0";
-          const room = (typeof ROOM_DEFS !== "undefined" && ROOM_DEFS[z]) || {
-            id: z,
-            name: String(z).replace(/[_-]+/g, " ").replace(/\b\w/g, (ch) => ch.toUpperCase()),
-            floor: "floor-slate",
-            labelAt: [0, 0]
-          };
+          const room = resolveRoomInfo(z, r, col, caseObj);
           const key = `${r},${col}`;
           const prop = caseObj.props?.[key];
           const occupant = entries.find(([, p]) => p.r === r && p.c === col);
@@ -1632,7 +1660,7 @@
           }
           if (showLbl) inner += `<span class="room-label" data-room="${room.id || room.name}">${room.name}</span>`;
 
-          cells.push(`<div class="${cls}" data-r="${r}" data-c="${col}">${inner}</div>`);
+          const inlineBg = room.bg ? ` style="background:${room.bg};color:#0f172a;"` : ""; cells.push(`<div class="${cls}"${inlineBg} data-r="${r}" data-c="${col}">${inner}</div>`);
         }
       }
 
