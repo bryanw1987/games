@@ -1356,6 +1356,7 @@
       renderAll();
       syncMp();
     }
+    window.initCase = initCase;
 
             function getCrimeDokuCase() {
       if (typeof activeCase !== "undefined" && activeCase) return activeCase;
@@ -1954,12 +1955,13 @@
     }
 
     function launchCaseFromShelf(cardBtn) {
+      if (!cardBtn) return;
       const seed = Number(cardBtn.dataset.seed) || (typeof randomSeed === "function" ? randomSeed() : Date.now());
       const rows = Number(cardBtn.dataset.rows) || 6;
       const cols = Number(cardBtn.dataset.cols) || 6;
-      const title = cardBtn.querySelector(".case-file-title")?.textContent || "Case File";
+      const title = cardBtn.querySelector(".case-file-title")?.textContent?.trim() || "Case File";
 
-      const sizeSelect = cd$("grid-size") || cd$("solo-grid-size") || document.querySelector('select[id*="grid-size"]');
+      const sizeSelect = document.querySelector("#grid-size, #solo-grid-size, select[id*='grid-size'], select[id*='size']");
       if (sizeSelect) {
         const match = [...sizeSelect.options].find((o) => o.value.startsWith(`${rows}x${cols}`) || o.textContent.includes(`${rows}×${cols}`));
         if (match) {
@@ -1968,36 +1970,54 @@
         }
       }
 
-      const nameInput = cd$("solo-name");
-      if (nameInput && !nameInput.value.trim()) {
-        const headerBadge = document.querySelector('[class*="user"], [id*="user"]');
-        if (headerBadge && /Bryan/i.test(headerBadge.textContent || "")) {
-          nameInput.value = "Bryan";
+      try {
+        if (typeof placedMap !== "undefined" && placedMap && typeof placedMap === "object") {
+          for (const k of Object.keys(placedMap)) delete placedMap[k];
+        }
+        if (typeof ensureXMarksSet === "function") ensureXMarksSet().clear();
+      } catch {}
+
+      const initFn = (typeof window.initCase === "function") ? window.initCase : (typeof initCase === "function" ? initCase : null);
+      if (initFn) {
+        initFn(seed);
+      }
+
+      // Switch from lobby/menu to board regardless of exact wrapper IDs
+      const boardAnchor = document.querySelector("#board-grid, #grid, .board-grid, [id*='board-wrap'], [id*='game-board']");
+      const gameContainer = boardAnchor?.closest("section, main, [id*='game'], [id*='play'], [id*='case-view']")
+        || document.getElementById("game")
+        || document.getElementById("game-view")
+        || document.getElementById("play-screen");
+
+      const shelfContainer = cardBtn.closest("section, [id*='lobby'], [id*='menu'], [id*='start'], [id*='solo']")
+        || document.getElementById("lobby")
+        || document.getElementById("lobby-view");
+
+      if (gameContainer) {
+        gameContainer.classList.remove("hidden");
+        gameContainer.style.removeProperty("display");
+        if (getComputedStyle(gameContainer).display === "none") {
+          gameContainer.style.display = "block";
         }
       }
 
-      if (typeof window.initCase === "function") {
-        window.initCase(seed);
-      }
-
-      const lobby = cd$("lobby") || cd$("lobby-view") || cd$("start-screen");
-      const gameView = cd$("game") || cd$("game-view") || cd$("play-screen");
-      if (lobby && gameView) {
-        lobby.classList.add("hidden");
-        lobby.style.display = "none";
-        gameView.classList.remove("hidden");
-        gameView.style.display = "";
-      } else {
-        const startBtn = cd$("btn-start-solo") || cd$("btn-start-case") || cd$("btn-new-case");
-        if (startBtn && startBtn.offsetParent !== null) {
-          startBtn.click();
+      document.querySelectorAll("#lobby, #lobby-view, #start-screen, #menu-view, .lobby-screen").forEach((el) => {
+        if (el && !el.contains(boardAnchor)) {
+          el.classList.add("hidden");
+          el.style.display = "none";
         }
+      });
+
+      if (gameContainer) {
+        gameContainer.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else if (shelfContainer) {
+        const startBtn = shelfContainer.querySelector("#btn-start-solo, #btn-start-case, #btn-new-case, button[id*='start']");
+        if (startBtn && startBtn !== cardBtn) startBtn.click();
       }
 
       if (typeof showToast === "function") showToast(`Opened ${title}`);
     }
-
-    function renderCaseShelf() {
+function renderCaseShelf() {
       const grid = cd$("cd-case-grid");
       const progressEl = cd$("cd-case-progress");
       if (!grid) return;
@@ -2217,6 +2237,18 @@
           stepHint(-1);
         }
       }, true);
+    })();
+</script>
+<script type="module">
+    (function cdCaseShelfDelegated() {
+      document.addEventListener("click", (e) => {
+        const card = e.target.closest(".case-file-card");
+        if (!card) return;
+        e.preventDefault();
+        if (typeof launchCaseFromShelf === "function") {
+          launchCaseFromShelf(card);
+        }
+      });
     })();
 </script>
 </body>
