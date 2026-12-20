@@ -18,6 +18,37 @@
       --crimson: #e11d48;
       --green: #16a34a;
     }
+    :root {
+      --cd-bg: #0b1120;
+      --cd-panel: #131c31;
+      --cd-card: #ece6da;
+      --cd-ink: #141b29;
+      --cd-wall: #090d16;
+      --cd-accent: #d97706;
+      --cd-clue-ring: #38bdf8;
+    }
+    body.cd-high-contrast {
+      background: #060913 !important;
+      --cd-panel: #0f172a;
+      --cd-card: #f8fafc;
+      --cd-ink: #090d16;
+      --cd-wall: #020617;
+      --cd-accent: #f59e0b;
+    }
+    .suspect-card, .victim-card, .case-card {
+      background: var(--cd-card);
+      color: var(--cd-ink);
+      border-top: 4px solid var(--cd-accent);
+    }
+    .cell.edge-top { border-top: 3px solid var(--cd-wall) !important; box-shadow: inset 0 1px 0 rgba(203, 213, 225, 0.22); }
+    .cell.edge-right { border-right: 3px solid var(--cd-wall) !important; box-shadow: inset -1px 0 0 rgba(203, 213, 225, 0.22); }
+    .cell.edge-bottom { border-bottom: 3px solid var(--cd-wall) !important; box-shadow: inset 0 -1px 0 rgba(203, 213, 225, 0.22); }
+    .cell.edge-left { border-left: 3px solid var(--cd-wall) !important; box-shadow: inset 1px 0 0 rgba(203, 213, 225, 0.22); }
+    .zone-teal, .zone-cyan { background-color: rgba(15, 118, 110, 0.26) !important; }
+    .zone-rose, .zone-indigo { background-color: rgba(136, 19, 55, 0.24) !important; }
+    .zone-amber, .zone-lime { background-color: rgba(180, 83, 9, 0.24) !important; }
+    .zone-slate, .zone-stone { background-color: rgba(51, 65, 85, 0.34) !important; }
+    .zone-mint, .zone-lilac, .zone-sky { background-color: rgba(79, 70, 229, 0.22) !important; }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -457,7 +488,7 @@
       </div>
       <div class="row">
         <span id="header-room" class="btn btn-sm btn-gold hidden">CASE: <strong id="header-code">------</strong></span>
-        <button id="btn-open-help-top" class="btn btn-sm" type="button">How to Play</button>
+        <button id="btn-toggle-contrast" class="btn btn-ghost btn-sm" type="button">🌓 High Contrast</button>`n        <button id="btn-open-help-top" class="btn btn-sm" type="button">How to Play</button>
         <button id="btn-home-nav" class="btn btn-sm hidden" type="button">← CrimeDoku Home</button>
         <a href="./index.html" class="btn btn-sm" style="text-decoration:none;">🏠 Arcade Home</a>
       </div>
@@ -1556,5 +1587,21 @@
       </div>
     </div>
   </div>
+<script type="module">
+    (function initCrimeDokuTheme() {
+      const KEY = "crimedoku_high_contrast";
+      const btn = $("btn-toggle-contrast");
+      const apply = (hc) => {
+        document.body.classList.toggle("cd-high-contrast", hc);
+        if (btn) btn.textContent = hc ? "🕵️ Noir Dossier" : "🌓 High Contrast";
+      };
+      apply(localStorage.getItem(KEY) === "1");
+      btn?.addEventListener("click", () => {
+        const next = !document.body.classList.contains("cd-high-contrast");
+        localStorage.setItem(KEY, next ? "1" : "0");
+        apply(next);
+      });
+    })();
+</script>
 </body>
 </html>
