@@ -1641,6 +1641,8 @@
         const minCell = cols >= 9 ? 36 : cols >= 7 ? 42 : 46;
         const maxCell = cols >= 9 ? 58 : cols >= 7 ? 68 : 76;
         gridEl.style.gridTemplateColumns = `repeat(${cols}, minmax(${minCell}px, ${maxCell}px))`;
+        gridEl.style.gridTemplateRows = `repeat(${rows}, minmax(${minCell}px, ${maxCell}px))`;
+        gridEl.style.display = "grid";
         gridEl.innerHTML = cells.join("");
       }
 
@@ -2323,6 +2325,35 @@ function renderCaseShelf() {
           launchCaseFromShelf(card);
         }
       });
+    })();
+</script>
+<script type="module">
+    (function cdLobbyCollapseFix() {
+      const setLobbyHidden = (hidden) => {
+        const shelfGrid = document.getElementById("cd-case-grid");
+        const soloCard = shelfGrid?.closest(".card, .panel, section, .dossier-card") || null;
+        const mpInput = document.getElementById("mp-name");
+        const mpCard = mpInput?.closest(".card, .panel, section, .dossier-card") || null;
+        [soloCard, mpCard].forEach((el) => {
+          if (!el || el.contains(document.getElementById("scene-grid"))) return;
+          if (hidden) {
+            el.dataset.cdCollapsed = "1";
+            el.style.setProperty("display", "none", "important");
+          } else if (el.dataset.cdCollapsed === "1") {
+            el.style.removeProperty("display");
+            delete el.dataset.cdCollapsed;
+          }
+        });
+      };
+
+      document.addEventListener("click", (e) => {
+        if (e.target.closest(".case-file-card, #btn-start-solo, #btn-start-case")) {
+          setTimeout(() => setLobbyHidden(true), 0);
+        }
+        if (e.target.closest("[id*='home'], [id*='back'], .back-btn")) {
+          setLobbyHidden(false);
+        }
+      }, true);
     })();
 </script>
 </body>
