@@ -155,7 +155,7 @@
       </div>
       <div class="row">
         <span id="header-room" class="room-pill hidden">ROOM: <strong id="header-code">------</strong></span>
-        <button id="btn-leave" class="btn btn-ghost btn-sm hidden" type="button">Leave</button>
+        <button id="btn-leave" class="btn btn-ghost btn-sm hidden" type="button">Leave Room</button>
       </div>
     </header>
 
@@ -400,6 +400,11 @@
     }
 
     async function leaveRoom() {
+      if (window.__dialinHbInterval) { clearInterval(window.__dialinHbInterval); window.__dialinHbInterval = null; }
+      const _uid = me?.uid || window.ARCADE_AUTH?.currentUser?.uid;
+      if (roomCode && roomData && roomData.hostId === _uid) {
+        updateDoc(doc(db, "dialin_rooms", roomCode), { hostHeartbeat: -1 }).catch(() => {});
+      }
       if (unsubRoom) { unsubRoom(); unsubRoom = null; }
       if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
       roomCode = null;
