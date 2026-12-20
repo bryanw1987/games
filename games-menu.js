@@ -327,18 +327,25 @@ window.PARTY_GAMES = [
         <div class="gm-list">
           ${window.PARTY_GAMES.map(g => {
             const isCurrent = currentFile === g.file.toLowerCase();
+            const isSoon = Boolean(g.comingSoon || g.disabled);
+            const tag = isSoon ? "div" : "a";
+            const attrs = isSoon
+              ? `class="gm-card gm-coming-soon" style="opacity:0.55; pointer-events:none; cursor:not-allowed;" aria-disabled="true"`
+              : `class="gm-card ${isCurrent ? "active" : ""}" href="./${g.file}"`;
+            const badge = isSoon
+              ? ` <span style="font-size:10px; padding:2px 6px; border-radius:999px; background:#f59e0b; color:#0f172a; font-weight:700; margin-left:6px; vertical-align:middle;">Coming Soon</span>`
+              : "";
             return `
-              <a class="gm-card ${isCurrent ? "active" : ""}" href="./${g.file}">
+              <${tag} ${attrs}>
                 <div class="gm-icon">${renderGameIcon(g)}</div>
                 <div>
                   <div class="gm-title">
-                    ${g.name}
-                    ${g.players ? `<span class="gm-players">👥 ${g.players}</span>` : ""}
-                    ${isCurrent ? '<span class="gm-badge">Playing</span>' : ""}
+                    ${g.name}${badge}
                   </div>
-                  <div class="gm-desc">${g.desc}</div>
+                  <div class="gm-meta">${g.players || ""}</div>
+                  <div class="gm-desc">${g.desc || ""}</div>
                 </div>
-              </a>
+              </${tag}>
             `;
           }).join("")}
         </div>
