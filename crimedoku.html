@@ -864,7 +864,7 @@
       const t = $("toast"); t.textContent = msg; t.classList.remove("hidden");
       clearTimeout(t._tid); t._tid = setTimeout(() => t.classList.add("hidden"), 2500);
     }
-    function escapeHtml(s) {
+    function cdEscapeHtml(s) {
       return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
@@ -1462,10 +1462,10 @@
           <div class="suspect-card ${isSel ? "selected" : ""}" data-char-id="${p.id}">
             <div class="sc-portrait" style="background:${p.bg};">
               <span>${p.emoji}</span>
-              ${pos ? `<span class="sc-placed-dot">✓ ${escapeHtml(roomShort)}</span>` : ""}
+              ${pos ? `<span class="sc-placed-dot">✓ ${cdEscapeHtml(roomShort)}</span>` : ""}
             </div>
-            <div class="sc-name">${escapeHtml(p.name)}</div>
-            <div class="sc-clue">${escapeHtml(activeCase.clues[p.id])}</div>
+            <div class="sc-name">${cdEscapeHtml(p.name)}</div>
+            <div class="sc-clue">${cdEscapeHtml(activeCase.clues[p.id])}</div>
           </div>
         `;
       }).join("");
@@ -1688,7 +1688,7 @@
         const list = snap.docs.map((d) => d.data()).sort((a, b) => (b.solved ? 1 : 0) - (a.solved ? 1 : 0) || (b.placed || 0) - (a.placed || 0));
         $("mp-board").innerHTML = list.map((p) => `
           <div class="player-row">
-            <span>🕵️ ${escapeHtml(p.name || "Detective")}${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "crimegrid") : ""}</span>
+            <span>🕵️ ${cdEscapeHtml(p.name || "Detective")}${window.getRankBadgeHtml ? window.getRankBadgeHtml(p.uid, "crimegrid") : ""}</span>
             <span>${p.solved ? "SOLVED!" : `${p.placed || 0} / 6`}</span>
           </div>
         `).join("");
@@ -1758,6 +1758,13 @@
   </div>
 <script type="module">
     const cd$ = (id) => document.getElementById(id);
+    const cdEscapeHtml = (str) =>
+      String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
 
     (function initCrimeDokuTheme() {
       const KEY = "crimedoku_high_contrast";
