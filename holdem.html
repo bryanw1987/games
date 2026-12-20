@@ -1785,7 +1785,12 @@
           if (evals[idx].score > bestScore) bestScore = evals[idx].score;
         });
 
-        const tierWinners = eligible.filter((idx) => evals[idx].score === bestScore);
+        const dealerIdx = Number.isInteger(currentTable?.dealerSeat) ? currentTable.dealerSeat : 0;
+        const nSeats = seats.length || 1;
+        const tierWinners = eligible
+          .filter((idx) => evals[idx].score === bestScore)
+          .sort((a, b) => ((a - dealerIdx - 1 + nSeats) % nSeats) - ((b - dealerIdx - 1 + nSeats) % nSeats));
+
         const share = Math.floor(tierPot / tierWinners.length);
         let rem = tierPot - share * tierWinners.length;
 
@@ -1798,9 +1803,10 @@
       }
 
       const paidTotal = Object.values(winnings).reduce((a, b) => a + b, 0);
-      if (paidTotal === 0 && liveIndices.length > 0 && totalPot > 0) {
-        winnings[liveIndices[0]] = totalPot;
-        winnerSet.add(liveIndices[0]);
+      if (totalPot > paidTotal && liveIndices.length > 0) {
+        const fallbackIdx = winnerSet.size > 0 ? [...winnerSet][0] : liveIndices[0];
+        winnings[fallbackIdx] = (winnings[fallbackIdx] || 0) + (totalPot - paidTotal);
+        winnerSet.add(fallbackIdx);
       }
 
       const summaryParts = [];
@@ -1809,7 +1815,7 @@
         if (seats[idx]) {
           seats[idx].chips += amt;
           seats[idx].lastMove = `Won ${fmtChips(amt)}`;
-          summaryParts.push(`${seats[idx].name} (${evals[idx].label}) +${fmtChips(amt)}`);
+          summaryParts.push(`${seats[idx].name} (${evals[idx]?.label || "Hand"}) +${fmtChips(amt)}`);
         }
       });
 
