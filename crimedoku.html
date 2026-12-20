@@ -339,6 +339,7 @@
       <div id="cd-hint-text" class="hint-body"></div>
       <div class="hint-stepper">
         <button id="cd-hint-prev" class="btn btn-sm" type="button">‹ Prev</button>
+        <button id="cd-hint-basics" class="btn btn-sm" type="button">📖 Basics</button>
         <button id="cd-hint-next" class="btn btn-gold btn-sm" type="button">Next ›</button>
       </div>
     </div>
@@ -822,6 +823,17 @@
     });
     $("cd-hint-prev").addEventListener("click", () => { if (hintIdx > 0) { hintIdx--; renderHintStep(); } });
     $("cd-hint-next").addEventListener("click", () => { if (hintIdx < hintSteps.length - 1) { hintIdx++; renderHintStep(); } });
+    $("cd-hint-basics")?.addEventListener("click", () => {
+      $("cd-hint-counter").textContent = "How to Play Basics";
+      $("cd-hint-text").innerHTML = [
+        "<strong>1. One per row &amp; column:</strong> Every row and column holds exactly one person.",
+        "<strong>2. Rooms &amp; props:</strong> Blocked tiles (shrubs, walls, furniture) can't hold tokens; match clues to rooms and adjacent items.",
+        "<strong>3. Tools:</strong> Select a suspect card to <em>Place</em>, use <em>Mark X</em> to rule out squares, and <em>UNDO</em> anytime.",
+        "<strong>4. Murderer:</strong> Find who ends up alone with the Victim in the same room."
+      ].join("<br><br>");
+      $("cd-hint-prev").disabled = true;
+      $("cd-hint-next").disabled = true;
+    });
     $("cd-hint-close").addEventListener("click", closeHintModal);
     $("cd-hint-modal").addEventListener("click", (e) => { if (e.target === $("cd-hint-modal")) closeHintModal(); });
 
