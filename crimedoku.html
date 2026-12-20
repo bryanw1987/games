@@ -1545,8 +1545,31 @@
       }
       return xMarks;
     }
+    function ensureCaseFloor(cObj) {
+      if (!cObj || typeof cObj !== "object") return null;
+      const rows = Number(cObj.rows) || 6;
+      const cols = Number(cObj.cols) || 6;
+      if (!Array.isArray(cObj.floor)) {
+        cObj.floor = [];
+      }
+      const zones = Array.isArray(cObj.zones) && cObj.zones.length ? cObj.zones : ["Room A", "Room B", "Room C", "Room D"];
+      for (let r = 0; r < rows; r++) {
+        if (!Array.isArray(cObj.floor[r])) {
+          cObj.floor[r] = [];
+        }
+        for (let c = 0; c < cols; c++) {
+          if (!cObj.floor[r][c] || typeof cObj.floor[r][c] !== "object") {
+            const zIdx = (Math.floor((r / Math.max(1, rows)) * 2) * 2 + Math.floor((c / Math.max(1, cols)) * 2)) % zones.length;
+            cObj.floor[r][c] = { room: zones[zIdx], prop: null, blocked: false };
+          }
+        }
+      }
+      return cObj.floor;
+    }
 
     function renderBoard() {
+      const __c = (typeof getCrimeDokuCase === "function") ? getCrimeDokuCase() : null;
+      if (__c) ensureCaseFloor(__c);
       ensureXMarksSet();
       const entries = Object.entries(placedMap);
       const lockedRows = new Set(entries.map(([, p]) => p.r));
