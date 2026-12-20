@@ -1307,12 +1307,12 @@
         ? activeCase
         : (typeof currentCase !== "undefined" ? currentCase : null);
       if (!cObj || !cObj.props || typeof placedMap === "undefined") return;
+      let changed = false;
       for (const [id, pos] of Object.entries(placedMap || {})) {
         if (pos && typeof isPropBlocked === "function" && isPropBlocked(cObj, pos.r, pos.c)) {
           delete placedMap[id];
+          changed = true;
         }
-      }
-    }
       }
       if (changed && typeof showToast === "function") {
         showToast("Removed suspect from a blocked object tile.");
@@ -1870,7 +1870,8 @@
           const seed = Number(btn.dataset.seed);
           if (typeof window.initCase === "function") window.initCase(seed);
         });
-}
+      });
+    }
 
     document.querySelectorAll(".case-filter-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
