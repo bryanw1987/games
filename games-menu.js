@@ -34,6 +34,9 @@ window.PARTY_GAMES = [
     icon: "assets/crimedoku-icon.png",
     players: "1+ Players",
     desc: "Randomized 6×6 Murder Sudoku with unique solutions, dynamic clues, pencil notes, and live rooms."
+  ,
+    comingSoon: true,
+    disabled: true
   },
   {
     name: "CritterDoku",
