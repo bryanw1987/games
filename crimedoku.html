@@ -232,6 +232,17 @@
     .cell.edge-bottom { border-bottom: 3px solid rgba(15, 23, 42, 0.92) !important; }
     .cell.edge-left { border-left: 3px solid rgba(15, 23, 42, 0.92) !important; }
     .cell.void-cell { visibility: hidden; pointer-events: none; }
+    .cell.marked-x::after {
+      content: "✕";
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 1.15rem;
+      color: rgba(248, 113, 113, 0.72);
+      pointer-events: none;
+    }
     .cell.blocked::before {
       content: "🚫";
       position: absolute;
@@ -625,6 +636,9 @@
     ];
 
             const MURDOKU_BLUEPRINTS = [
+      { id: "garage_band", title: "The Garage Band",       rows: 7,  cols: 7,  notch: ["6,0"],                     vehicle: { r: 4, c: 1, emo: "🚗" }, zones: ["sky","sky","lilac","lilac","teal","teal","mint"] },
+      { id: "midnight",    title: "Midnight Rain",         rows: 7,  cols: 7,  notch: [],                        vehicle: { r: 4, c: 6, emo: "🚙" }, zones: ["slate","slate","indigo","indigo","cyan","cyan","stone"] },
+      { id: "flower",      title: "The Flower Store",      rows: 7,  cols: 7,  notch: [],                        vehicle: null,                    zones: ["rose","rose","mint","mint","amber","amber","rose"] },
       { id: "lake",    title: "Lake Fishing",          rows: 8,  cols: 8,  notch: ["0,0","0,1","7,6","7,7"], vehicle: { r: 2, c: 4, emo: "⛵" }, zones: ["teal","teal","slate","slate","teal","teal","cyan","cyan"] },
       { id: "courtyard",title: "Terracotta Courtyard", rows: 9,  cols: 9,  notch: [],                        vehicle: { r: 7, c: 2, emo: "🚗" }, zones: ["rose","rose","amber","amber","stone","stone","slate","slate","mint"] },
       { id: "preppers",title: "Preppers",              rows: 9,  cols: 9,  notch: [],                        vehicle: { r: 0, c: 6, emo: "🚙" }, zones: ["amber","amber","lime","lime","stone","stone","slate","slate","teal"] },
@@ -795,11 +809,29 @@
     // State
     let activeCase = null;
     let selectedCharId = "c0";
-        function isPropBlocked(caseObj, r, c) {
+            const OCCUPYABLE_PROP_TYPES = new Set(["car", "truck", "van", "boat", "horse", "mount", "kayak", "raft"]);
+    function isPropOccupiable(prop) {
+      if (!prop) return false;
+      if (prop.occupiable === true) return true;
+      return OCCUPYABLE_PROP_TYPES.has(String(prop.type || "").toLowerCase());
+    }
+    function isAdjacentToPropType(caseObj, r, c, propType, maxDist = 1) {
+      const props = caseObj?.props || {};
+      const target = String(propType || "").toLowerCase();
+      for (const [key, prop] of Object.entries(props)) {
+        if (String(prop?.type || "").toLowerCase() !== target) continue;
+        const [pr, pc] = key.split(",").map(Number);
+        if (Math.abs(pr - r) <= maxDist && Math.abs(pc - c) <= maxDist && !(pr === r && pc === c)) {
+          return true;
+        }
+      }
+      return false;
+    }
+    function isPropBlocked(caseObj, r, c) {
       const key = `${r},${c}`;
       const prop = caseObj?.props?.[key];
       if (!prop) return false;
-      if (prop.occupiable === true) return false; if (prop.blocked === true) return true;
+      if (isPropOccupiable(prop)) return false; if (prop.blocked === true) return true;
       const t = String(prop.type || "").toLowerCase();
       return ["shrub", "wall", "table", "bed", "desk", "counter", "cabinet", "sofa", "couch", "fridge", "sink", "toilet", "island", "crate", "box"].some((k) => t.includes(k));
     }
