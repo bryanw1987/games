@@ -2218,30 +2218,96 @@ function renderCaseShelf() {
 </script>
 <script type="module">
     (function enforceCrimeDokuHintStepper() {
+      const getModal = () => document.getElementById("cd-hint-modal");
+
+      const parseCounter = (modal) => {
+        const txt = modal?.textContent || "";
+        const m = txt.match(/Hint\s+(\d+)\s*\/\s*(\d+)/i);
+        if (!m) return null;
+        return { cur: Number(m[1]), total: Number(m[2]) };
+      };
+
+      const applyOverlayForStep = (step) => {
+        document.querySelectorAll(".hint-coord-tag, .cd-hint-overlay").forEach((el) => el.remove());
+        document.querySelectorAll(".hint-target, .hint-elim, .hint-band, .hint-focus").forEach((el) => {
+          el.classList.remove("hint-target", "hint-elim", "hint-band", "hint-focus");
+        });
+        if (!step) return;
+        const cells = step.cells || step.coords || [];
+        cells.forEach((pt) => {
+          const r = Array.isArray(pt) ? pt[0] : pt?.r;
+          const c = Array.isArray(pt) ? pt[1] : pt?.c;
+          if (r == null || c == null) return;
+          const el = document.querySelector(`#scene-grid .cell[data-r="${r}"][data-c="${c}"]`);
+          if (!el) return;
+          el.classList.add(step.type === "elim" ? "hint-elim" : "hint-target");
+          const tag = document.createElement("span");
+          tag.className = "hint-coord-tag";
+          tag.textContent = `R${Number(r) + 1}C${Number(c) + 1}`;
+          el.appendChild(tag);
+        });
+      };
+
+      const renderFallbackStep = (modal, idx, steps) => {
+        const step = steps[idx];
+        if (!step) return;
+        const stepEl = modal.querySelector("#cd-hint-step, .hint-step-label, [id*='hint-step']");
+        const bodyEl = modal.querySelector("#cd-hint-text, #cd-hint-body, .hint-body, .hint-text, blockquote, p");
+        if (stepEl) stepEl.textContent = `Hint ${idx + 1}/${steps.length}`;
+        if (bodyEl) bodyEl.textContent = step.text || step.message || step.detail || String(step);
+        applyOverlayForStep(step);
+      };
+
       const stepHint = (delta) => {
-        const modal = document.getElementById("cd-hint-modal");
+        const modal = getModal();
         if (!modal) return;
-        const steps = Array.isArray(window.hintSteps) ? window.hintSteps : (typeof hintSteps !== "undefined" ? hintSteps : []);
-        if (!steps.length) return;
-        let idx = (typeof hintStepIdx !== "undefined") ? hintStepIdx : 0;
-        idx = Math.max(0, Math.min(steps.length - 1, idx + delta));
-        if (typeof hintStepIdx !== "undefined") hintStepIdx = idx;
+
+        let steps = Array.isArray(window.hintSteps) && window.hintSteps.length
+          ? window.hintSteps
+          : (typeof hintSteps !== "undefined" && Array.isArray(hintSteps) ? hintSteps : []);
+
+        if (!steps.length && typeof buildHintSteps === "function") {
+          try {
+            const cObj = (typeof getCrimeDokuCase === "function" && getCrimeDokuCase()) || window.__cdActiveCase || null;
+            steps = buildHintSteps(cObj) || [];
+            window.hintSteps = steps;
+          } catch {}
+        }
+
+        const counter = parseCounter(modal);
+        const total = steps.length || counter?.total || 0;
+        if (!total) return;
+
+        let idx = typeof window.hintStepIdx === "number"
+          ? window.hintStepIdx
+          : (counter ? counter.cur - 1 : 0);
+
+        idx = Math.max(0, Math.min(total - 1, idx + delta));
         window.hintStepIdx = idx;
+        if (typeof hintStepIdx !== "undefined") {
+          try { hintStepIdx = idx; } catch {}
+        }
+
         if (typeof renderHintStep === "function") {
-          renderHintStep();
-        } else if (typeof openHintModal === "function") {
-          const cObj = (typeof getCrimeDokuCase === "function") ? getCrimeDokuCase() : null;
-          openHintModal(cObj, idx);
+          try {
+            renderHintStep();
+            return;
+          } catch {}
+        }
+
+        if (steps.length) {
+          renderFallbackStep(modal, idx, steps);
         }
       };
 
       document.addEventListener("click", (e) => {
-        const modal = document.getElementById("cd-hint-modal");
+        const modal = getModal();
         if (!modal || !modal.contains(e.target)) return;
         const btn = e.target.closest("button");
         if (!btn) return;
         const id = (btn.id || "").toLowerCase();
         const txt = (btn.textContent || "").trim().toLowerCase();
+
         if (id.includes("next") || txt.includes("next") || txt === "›" || txt === ">") {
           e.preventDefault();
           e.stopPropagation();
@@ -2254,8 +2320,7 @@ function renderCaseShelf() {
           stepHint(-1);
         }
       }, true);
-    })();
-</script>
+    })();</script>
 <script type="module">
     (function cdCaseShelfDelegated() {
       document.addEventListener("click", (e) => {
