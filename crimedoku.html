@@ -1585,27 +1585,34 @@
       const cells = [];
       for (let r = 0; r < 6; r++) {
         for (let c = 0; c < 6; c++) {
-          const z = activeCase.rooms[r][c];
-          const room = ROOM_DEFS[z];
+          const roomsGrid = Array.isArray(activeCase?.rooms) ? activeCase.rooms : [];
+          const maxR = (activeCase?.rows || roomsGrid.length || 6) - 1;
+          const maxC = (activeCase?.cols || roomsGrid[0]?.length || 6) - 1;
+          const z = roomsGrid[r]?.[c] ?? "room_0";
+          const room = ROOM_DEFS[z] || {
+            name: String(z).replace(/[_-]+/g, " ").replace(/\b\w/g, (ch) => ch.toUpperCase()),
+            floor: "floor-slate",
+            labelAt: [0, 0]
+          };
           const key = `${r},${c}`;
-          const prop = activeCase.props[key];
+          const prop = activeCase?.props?.[key];
           const occupant = entries.find(([, p]) => p.r === r && p.c === c);
           const occChar = occupant ? getActiveCast().find((x) => x.id === occupant[0]) : null;
           const isX = !occChar && ensureXMarksSet().has(key);
 
           const cls = [
             "cell",
-            room.floor,
+            room.floor || "floor-slate",
             prop?.type === "carpet" ? "cell-carpet" : "",
             prop?.blocked ? "blocked" : "",
             !occChar && !prop?.blocked && (lockedRows.has(r) || lockedCols.has(c)) ? "row-col-blocked" : "",
-            r === 0 || activeCase.rooms[r-1][c] !== z ? "wt" : "",
-            r === 5 || activeCase.rooms[r+1][c] !== z ? "wb" : "",
-            c === 0 || activeCase.rooms[r][c-1] !== z ? "wl" : "",
-            c === 5 || activeCase.rooms[r][c+1] !== z ? "wr" : ""
+            r === 0 || roomsGrid[r-1]?.[c] !== z ? "wt" : "",
+            r >= maxR || roomsGrid[r+1]?.[c] !== z ? "wb" : "",
+            c === 0 || roomsGrid[r]?.[c-1] !== z ? "wl" : "",
+            c >= maxC || roomsGrid[r]?.[c+1] !== z ? "wr" : ""
           ].filter(Boolean).join(" ");
 
-          const showLbl = room.labelAt[0] === r && room.labelAt[1] === c;
+          const showLbl = Array.isArray(room.labelAt) && room.labelAt[0] === r && room.labelAt[1] === c;
           let inner = "";
           if (prop && prop.emo) {
             inner += `<span class="${occChar ? "cell-prop-small" : "cell-prop"}">${prop.emo}</span>`;
