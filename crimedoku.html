@@ -623,7 +623,8 @@
       </div>
       <div class="row">
         <span id="header-room" class="btn btn-sm btn-gold hidden">CASE: <strong id="header-code">------</strong></span>
-        <button id="btn-toggle-contrast" class="btn btn-ghost btn-sm" type="button">🌓 High Contrast</button>`n        <button id="btn-open-help-top" class="btn btn-sm" type="button">How to Play</button>
+        <button id="btn-toggle-contrast" class="btn btn-ghost btn-sm" type="button">🌓 High Contrast</button>
+        <button id="btn-open-help-top" class="btn btn-sm" type="button">How to Play</button>
         <button id="btn-home-nav" class="btn btn-sm hidden" type="button">← CrimeDoku Home</button>
         <a href="./index.html" class="btn btn-sm" style="text-decoration:none;">🏠 Arcade Home</a>
       </div>
@@ -1232,7 +1233,7 @@
 
 
 
-    window.initCase = initCase; function initCase(seed, mpMeta = null) {
+    function initCase(seed, mpMeta = null) {
       if (typeof closeHintModal === "function") closeHintModal();
       const requestedSize = mpMeta?.gridSize ? Number(mpMeta.gridSize) : (mpMeta ? 6 : getSelectedGridSize());
       if (requestedSize !== 6 && EXTRA_CASES[requestedSize]) {
@@ -1779,7 +1780,8 @@
       const solved = getSolvedCaseIds();
       solved.add(caseId);
       localStorage.setItem(CD_SOLVED_KEY, JSON.stringify([...solved]));
-      renderCaseShelf();
+      if (typeof initCase === "function") window.initCase = initCase;
+    renderCaseShelf();
     }
 
     function getCatalogCases() {
@@ -1872,14 +1874,17 @@
       btn.addEventListener("click", () => {
         cdCaseDiff = btn.dataset.diff || "all";
         document.querySelectorAll(".case-filter-btn").forEach((b) => b.classList.toggle("active", b === btn));
-        renderCaseShelf();
+        if (typeof initCase === "function") window.initCase = initCase;
+    renderCaseShelf();
       });
     });
     $("cd-case-sort")?.addEventListener("change", (e) => {
       cdCaseSort = e.target.value || "diff";
-      renderCaseShelf();
+      if (typeof initCase === "function") window.initCase = initCase;
+    renderCaseShelf();
     });
     $("cd-case-random")?.addEventListener("click", () => $("btn-new-case")?.click());
+    if (typeof initCase === "function") window.initCase = initCase;
     renderCaseShelf();
     window.addEventListener("DOMContentLoaded", renderCaseShelf);
     setTimeout(renderCaseShelf, 250);
