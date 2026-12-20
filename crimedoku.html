@@ -376,7 +376,7 @@
       font-size: 0.78rem;
       font-weight: 700;
     }
-    .case-shelf-grid { max-height: 420px; overflow-y: auto; padding-right: 4px;
+    .case-shelf-grid { max-height: 540px; overflow-y: auto; padding-right: 4px;
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
       gap: 12px;
@@ -1791,25 +1791,38 @@
       }
     }
 
+    function inferCaseDifficulty(bp, rows, cols) {
+      if (bp && bp.difficulty) return bp.difficulty;
+      const area = (rows || 6) * (cols || 6);
+      if (area <= 36) return "Very Easy";
+      if (area <= 49) return "Easy";
+      if (area <= 64) return "Medium";
+      return "Hard";
+    }
+
     function getCatalogCases() {
-      const diffs = ["Very Easy", "Easy", "Medium", "Hard"];
       const bps = Array.isArray(window.MURDOKU_BLUEPRINTS) ? window.MURDOKU_BLUEPRINTS : [];
-      return bps.map((bp, i) => ({
-        id: bp.id || `case_${i}`,
-        title: bp.title || `Case #${i + 1}`,
-        rows: bp.rows || 7,
-        cols: bp.cols || 7,
-        notch: new Set(bp.notch || []),
-        vehicle: bp.vehicle || null,
-        zones: bp.zones || [],
-        difficulty: bp.difficulty || diffs[i % diffs.length],
-        seed: 1000 + (i + 1) * 7919
-      }));
+      return bps.map((bp, i) => {
+        const rows = bp.rows || 7;
+        const cols = bp.cols || 7;
+        return {
+          id: bp.id || `case_${i}`,
+          title: bp.title || `Case #${i + 1}`,
+          rows,
+          cols,
+          notch: new Set(bp.notch || []),
+          vehicle: bp.vehicle || null,
+          zones: bp.zones || [],
+          difficulty: inferCaseDifficulty(bp, rows, cols),
+          seed: 1000 + (i + 1) * 7919
+        };
+      });
     }
 
     function renderMiniBoardHtml(c) {
       const cols = Math.min(c.cols, 10);
       const rows = Math.min(c.rows, 10);
+      const palette = ["#1e293b", "#134e4a", "#4c1d95", "#78350f", "#1d4ed8", "#831843"];
       const cells = [];
       for (let r = 0; r < rows; r++) {
         for (let col = 0; col < cols; col++) {
@@ -1819,12 +1832,57 @@
           } else if (c.vehicle && c.vehicle.r === r && c.vehicle.c === col) {
             cells.push('<span class="case-mini-cell is-vehicle"></span>');
           } else {
-            const z = c.zones[col % Math.max(1, c.zones.length)] || "";
-            cells.push(`<span class="case-mini-cell zone-${String(z).replace(/[^a-z0-9_-]/gi, "")}"></span>`);
+            const roomIdx = (Math.floor((r / Math.max(1, rows)) * 2) * 2 + Math.floor((col / Math.max(1, cols)) * 2)) % palette.length;
+            const bg = palette[(roomIdx + (c.zones.length ? col % c.zones.length : 0)) % palette.length];
+            cells.push(`<span class="case-mini-cell" style="background:${bg};"></span>`);
           }
         }
       }
       return `<div class="case-mini-grid" style="grid-template-columns:repeat(${cols},1fr);">${cells.join("")}</div>`;
+    }
+
+    function launchCaseFromShelf(cardBtn) {
+      const seed = Number(cardBtn.dataset.seed) || (typeof randomSeed === "function" ? randomSeed() : Date.now());
+      const rows = Number(cardBtn.dataset.rows) || 6;
+      const cols = Number(cardBtn.dataset.cols) || 6;
+      const title = cardBtn.querySelector(".case-file-title")?.textContent || "Case File";
+
+      const sizeSelect = cd$("grid-size") || cd$("solo-grid-size") || document.querySelector('select[id*="grid-size"]');
+      if (sizeSelect) {
+        const match = [...sizeSelect.options].find((o) => o.value.startsWith(`${rows}x${cols}`) || o.textContent.includes(`${rows}×${cols}`));
+        if (match) {
+          sizeSelect.value = match.value;
+          sizeSelect.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+      }
+
+      const nameInput = cd$("solo-name");
+      if (nameInput && !nameInput.value.trim()) {
+        const headerBadge = document.querySelector('[class*="user"], [id*="user"]');
+        if (headerBadge && /Bryan/i.test(headerBadge.textContent || "")) {
+          nameInput.value = "Bryan";
+        }
+      }
+
+      if (typeof window.initCase === "function") {
+        window.initCase(seed);
+      }
+
+      const lobby = cd$("lobby") || cd$("lobby-view") || cd$("start-screen");
+      const gameView = cd$("game") || cd$("game-view") || cd$("play-screen");
+      if (lobby && gameView) {
+        lobby.classList.add("hidden");
+        lobby.style.display = "none";
+        gameView.classList.remove("hidden");
+        gameView.style.display = "";
+      } else {
+        const startBtn = cd$("btn-start-solo") || cd$("btn-start-case") || cd$("btn-new-case");
+        if (startBtn && startBtn.offsetParent !== null) {
+          startBtn.click();
+        }
+      }
+
+      if (typeof showToast === "function") showToast(`Opened ${title}`);
     }
 
     function renderCaseShelf() {
@@ -1852,13 +1910,13 @@
       grid.innerHTML = list.map((c) => {
         const isSolved = solved.has(c.id);
         return `
-          <button class="case-file-card ${isSolved ? "is-solved" : ""}" data-seed="${c.seed}" data-case-id="${c.id}" type="button">
+          <button class="case-file-card ${isSolved ? "is-solved" : ""}" data-seed="${c.seed}" data-rows="${c.rows}" data-cols="${c.cols}" data-case-id="${cdEscapeHtml(c.id)}" type="button">
             <span class="case-file-pin"></span>
             ${isSolved ? '<span class="case-solved-stamp">SOLVED</span>' : ""}
             ${renderMiniBoardHtml(c)}
-            <div class="case-file-title">${c.title}</div>
+            <div class="case-file-title">${cdEscapeHtml(c.title)}</div>
             <div class="case-file-meta">
-              <span class="case-diff-badge">${c.difficulty}</span>
+              <span class="case-diff-badge">${cdEscapeHtml(c.difficulty)}</span>
               <span>${c.rows}×${c.cols}</span>
             </div>
           </button>
@@ -1866,10 +1924,7 @@
       }).join("");
 
       grid.querySelectorAll(".case-file-card").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const seed = Number(btn.dataset.seed);
-          if (typeof window.initCase === "function") window.initCase(seed);
-        });
+        btn.addEventListener("click", () => launchCaseFromShelf(btn));
       });
     }
 
