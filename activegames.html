@@ -307,6 +307,7 @@
 
     const HEARTBEAT_TIMEOUT_MS = 65 * 1000;
     const NEW_ROOM_GRACE_MS = 45 * 1000;
+    const ROOM_COLLECTION_MAX_AGE_MS = 45 * 60 * 1000;
 
     const TYPE_MAP = {
       trivia:            { name: "TriviaPulse",       file: "triviapulse.html",     icon: "⚡" },
@@ -460,8 +461,38 @@
           const filled = g.seats.filter(Boolean);
           const hostObj = filled.find((s) => s.uid === g.hostId) || filled[0];
           roomMetaCache[g.id] = {
-            hostName: hostObj?.name || "Host",
+            hostName: hostObj?.name || g.hostName || "Host",
             playerCount: filled.length
+          };
+          continue;
+        }
+        if (g._roomCollection) {
+          let count = 0;
+          let hostName = g.hostName || "";
+          if (Array.isArray(g.players)) {
+            count = g.players.length;
+            const h = g.players.find((p) => p?.uid === g.hostId || p?.uid === g.hostUid) || g.players[0];
+            if (!hostName) hostName = h?.name || "";
+          } else if (g.players && typeof g.players === "object") {
+            const vals = Object.values(g.players);
+            count = vals.length;
+            const h = vals.find((p) => p?.uid === g.hostId || p?.uid === g.hostUid) || vals[0];
+            if (!hostName) hostName = h?.name || "";
+          }
+          if (!count) {
+            try {
+              const subSnap = await getDocs(collection(db, g._roomCollection, g.id, "players"));
+              if (!subSnap.empty) {
+                const plist = subSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+                count = plist.length;
+                const h = plist.find((p) => p.uid === g.hostId || p.uid === g.hostUid || p.id === g.hostId) || plist[0];
+                if (!hostName) hostName = h?.name || "";
+              }
+            } catch {}
+          }
+          roomMetaCache[g.id] = {
+            hostName: hostName || "Host",
+            playerCount: count || 1
           };
           continue;
         }
