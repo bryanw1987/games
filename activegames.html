@@ -335,6 +335,8 @@
       spin_word:         { name: "SpinWord",          file: "spinword.html",        icon: "🎡" },
       euchre:            { name: "Euchre",            file: "euchre.html",          icon: "♠️" },
       holdem:            { name: "Texas Hold'em",     file: "holdem.html",          icon: "♠️" },
+      critter_doku:      { name: "CritterDoku",       file: "critterdoku.html",     icon: "🐾" },
+      critterdoku:       { name: "CritterDoku",       file: "critterdoku.html",     icon: "🐾" },
       bingo_bash:        { name: "BingoBash",         file: "bingobash.html",       icon: "🎱" },
       fleet_strike:      { name: "FleetStrike",       file: "fleetstrike.html",     icon: "🚢" }
     };
@@ -658,9 +660,9 @@
     });
 
     function startListeners(user) {
-      let gamesList = [], diceList = [], dialList = [];
+      let gamesList = [], diceList = [], dialList = [], critterList = [];
       const mergeAndRender = () => {
-        allGamesSnap = [...gamesList, ...diceList, ...dialList];
+        allGamesSnap = [...gamesList, ...diceList, ...dialList, ...critterList];
         renderGames(getLiveGames());
       };
       onSnapshot(collection(db, "games"), (snap) => {

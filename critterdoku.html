@@ -274,7 +274,7 @@
       </div>
       <div class="row">
         <span id="header-room" class="room-pill hidden">ROOM: <strong id="header-code">------</strong></span>
-        <button id="btn-home-nav" class="btn btn-ghost btn-sm hidden" type="button">🏠 Menu</button>
+        <button id="btn-leave-room" class="btn btn-ghost btn-sm hidden" type="button">Leave Room</button>`n        <button id="btn-home-nav" class="btn btn-ghost btn-sm hidden" type="button">🏠 Menu</button>
       </div>
     </header>
 
@@ -552,7 +552,7 @@
       $("brand-icon").textContent = emo;
       $("hint-emo").textContent = emo;
       $("puzzle-title").textContent = `${size}×${size} ${THEMES[themeKey].label} (#${String(seed).slice(-4)})`;
-      $("header-room").classList.toggle("hidden", !isMultiplayer);
+      $("header-room").classList.toggle("hidden", !isMultiplayer);`n      if ($("btn-leave-room")) $("btn-leave-room").classList.toggle("hidden", !isMultiplayer);
       if (isMultiplayer) $("header-code").textContent = mpCode;
       $("mp-scoreboard-wrap").classList.toggle("hidden", !isMultiplayer);
       $("btn-home-nav").classList.remove("hidden");
@@ -703,9 +703,9 @@
       }
     });
 
-    $("btn-home-nav").addEventListener("click", () => {
+    $("btn-leave-room")?.addEventListener("click", async () => { if (typeof leaveMultiplayer === "function") await leaveMultiplayer(); else if (typeof cleanup === "function") cleanup(); });`n    $("btn-home-nav").addEventListener("click", () => {
       clearInterval(timerId);
-      if (unsubRoom) { unsubRoom(); unsubRoom = null; }
+      if (window.__critterHbInterval) { clearInterval(window.__critterHbInterval); window.__critterHbInterval = null; }`n      const _uid = auth?.currentUser?.uid || window.ARCADE_AUTH?.currentUser?.uid;`n      if (isMultiplayer && mpCode && lobbyHostId && lobbyHostId === _uid) { updateDoc(doc(db, "critterdoku_rooms", mpCode), { hostHeartbeat: -1 }).catch(() => {}); }`n      if (unsubRoom) { unsubRoom(); unsubRoom = null; }
       if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
       isMultiplayer = false;
       mpCode = null;
@@ -761,7 +761,7 @@
 
     $("btn-lobby-leave").addEventListener("click", () => {
       closeLobby();
-      if (unsubRoom) { unsubRoom(); unsubRoom = null; }
+      if (window.__critterHbInterval) { clearInterval(window.__critterHbInterval); window.__critterHbInterval = null; }`n      const _uid = auth?.currentUser?.uid || window.ARCADE_AUTH?.currentUser?.uid;`n      if (isMultiplayer && mpCode && lobbyHostId && lobbyHostId === _uid) { updateDoc(doc(db, "critterdoku_rooms", mpCode), { hostHeartbeat: -1 }).catch(() => {}); }`n      if (unsubRoom) { unsubRoom(); unsubRoom = null; }
       if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
       mpCode = null;
       isMultiplayer = false;
@@ -785,6 +785,13 @@
       if (unsubRoom) unsubRoom();
       if (unsubPlayers) unsubPlayers();
 
+      if (window.__critterHbInterval) clearInterval(window.__critterHbInterval);
+      window.__critterHbInterval = setInterval(() => {
+        const uid = auth?.currentUser?.uid || window.ARCADE_AUTH?.currentUser?.uid;
+        if (isMultiplayer && mpCode && lobbyHostId && lobbyHostId === uid) {
+          updateDoc(doc(db, "critterdoku_rooms", mpCode), { hostHeartbeat: Date.now(), gameType: "critter_doku" }).catch(() => {});
+        }
+      }, 20000);
       unsubRoom = onSnapshot(doc(db, "critterdoku_rooms", code), async (snap) => {
         if (!snap.exists()) return;
         const d = snap.data();
