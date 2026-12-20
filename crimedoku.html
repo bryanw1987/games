@@ -664,6 +664,31 @@
       background: #1f2937 !important;
       color: #ffffff !important;
     }
+  /* CLEAN_GRID_GUARD_START */
+    #scene-grid {
+      display: grid;
+      gap: 0;
+      background: #0f172a;
+      padding: 4px;
+      border-radius: 10px;
+      width: fit-content;
+      margin: 0 auto;
+    }
+    #scene-grid .cell {
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      color: #0f172a;
+      font-weight: 700;
+      border: 1px solid rgba(15, 23, 42, 0.14);
+    }
+    #scene-grid .cell.wt { border-top: 3px solid #0f172a; }
+    #scene-grid .cell.wb { border-bottom: 3px solid #0f172a; }
+    #scene-grid .cell.wl { border-left: 3px solid #0f172a; }
+    #scene-grid .cell.wr { border-right: 3px solid #0f172a; }
+/* CLEAN_GRID_GUARD_END */
   </style>
   <link rel="icon" type="image/png" href="assets/crimedoku-icon.png" />
 </head>
@@ -1569,6 +1594,38 @@
       return cObj.floor;
     }
 
+        const ROOM_REGION_PALETTE = [
+      "#e2e8f0", "#dbeafe", "#fef3c7", "#dcfce7", "#fce7f3",
+      "#e0e7ff", "#ccfbf1", "#ffedd5", "#f3e8ff", "#fef9c3"
+    ];
+
+    function getContiguousRoomGrid(caseObj, rows, cols) {
+      const src = Array.isArray(caseObj?.rooms) ? caseObj.rooms : [];
+      const zones = Array.isArray(caseObj?.zones) && caseObj.zones.length ? caseObj.zones : null;
+      const grid = Array.from({ length: rows }, (_, r) =>
+        Array.from({ length: cols }, (__, c) => {
+          const val = src[r]?.[c];
+          if (typeof val === "number" || (typeof val === "string" && val.length > 0)) return val;
+          if (zones) {
+            const zIdx = Math.min(zones.length - 1, Math.floor((r / Math.max(1, rows)) * zones.length));
+            return `zone_${zones[zIdx]}_${zIdx}`;
+          }
+          const bandR = Math.min(2, Math.floor((r * 3) / Math.max(1, rows)));
+          const bandC = Math.min(2, Math.floor((c * 3) / Math.max(1, cols)));
+          return `room_${bandR * 3 + bandC}`;
+        })
+      );
+
+      const keys = [...new Set(grid.flat())];
+      const colorMap = new Map();
+      keys.forEach((k, i) => {
+        const def = typeof ROOM_DEFS !== "undefined" && ROOM_DEFS[k];
+        colorMap.set(k, def?.bg || ROOM_REGION_PALETTE[i % ROOM_REGION_PALETTE.length]);
+      });
+
+      return { grid, colorMap };
+    }
+
     function renderBoard(caseArg) {
       const caseObj = caseArg
         || (typeof activeCase !== "undefined" && activeCase)
@@ -2390,6 +2447,58 @@ function renderCaseShelf() {
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") closeHintModal();
   }, true);
+})();
+</script>
+<script>
+(function cdCleanBoardSync() {
+  function syncBoard() {
+    const grid = document.getElementById("scene-grid");
+    const cObj = window.__cdActiveCase || (typeof activeCase !== "undefined" ? activeCase : null);
+    if (!grid || !cObj) return;
+
+    const rows = Number(cObj.rows) || (Array.isArray(cObj.rooms) ? cObj.rooms.length : 6) || 6;
+    const cols = Number(cObj.cols) || (Array.isArray(cObj.rooms?.[0]) ? cObj.rooms[0].length : rows) || rows;
+    const cellPx = cols >= 9 ? 48 : cols >= 7 ? 58 : 68;
+
+    grid.style.setProperty("display", "grid", "important");
+    grid.style.setProperty("grid-template-columns", `repeat(${cols}, ${cellPx}px)`, "important");
+    grid.style.setProperty("grid-template-rows", `repeat(${rows}, ${cellPx}px)`, "important");
+
+    const { grid: roomGrid, colorMap } = getContiguousRoomGrid(cObj, rows, cols);
+    const cells = grid.querySelectorAll(".cell[data-r][data-c]");
+    cells.forEach((cell) => {
+      const r = Number(cell.dataset.r);
+      const c = Number(cell.dataset.c);
+      const key = roomGrid[r]?.[c];
+      const bg = colorMap.get(key) || "#e2e8f0";
+      cell.style.background = bg;
+      cell.style.width = `${cellPx}px`;
+      cell.style.height = `${cellPx}px`;
+      cell.classList.toggle("wt", r === 0 || roomGrid[r - 1]?.[c] !== key);
+      cell.classList.toggle("wb", r === rows - 1 || roomGrid[r + 1]?.[c] !== key);
+      cell.classList.toggle("wl", c === 0 || roomGrid[r]?.[c - 1] !== key);
+      cell.classList.toggle("wr", c === cols - 1 || roomGrid[r]?.[c + 1] !== key);
+    });
+
+    const acc = document.getElementById("accuse-select");
+    if (acc && acc.options.length <= 1 && typeof getActiveCast === "function") {
+      const suspects = getActiveCast().filter((s) => !s.isVictim && s.role !== "victim");
+      acc.innerHTML = `<option value="">Select suspect...</option>` +
+        suspects.map((s) => `<option value="${s.id}">${s.emoji || "🕵️"} ${s.name}</option>`).join("");
+    }
+  }
+
+  const origRenderAll = window.renderAll;
+  if (typeof origRenderAll === "function") {
+    window.renderAll = function (...args) {
+      const res = origRenderAll.apply(this, args);
+      syncBoard();
+      return res;
+    };
+  }
+  document.addEventListener("DOMContentLoaded", () => setTimeout(syncBoard, 100));
+  window.addEventListener("load", () => setTimeout(syncBoard, 150));
+  setInterval(syncBoard, 500);
 })();
 </script>
 </body>
