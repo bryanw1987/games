@@ -696,15 +696,21 @@
 
     function renderAll() { renderSuspects(); renderBoard(); }
 
-        function renderCaseShelf() {
+            function renderCaseShelf() {
+      const safeEsc = (v) => (typeof esc === "function" ? esc(String(v ?? "")) : String(v ?? "").replace(/[&<>"']/g, (m) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])));
+      const gridEl = document.getElementById("cd-case-grid");
+      const progEl = document.getElementById("cd-case-progress");
+      if (!gridEl) return;
+
       const items = [
         { size: 6, title: "Standard Floor Plan", diff: "Very Easy", fallback: "#134e4a" },
         { size: 7, title: "Midnight Rehearsal",  diff: "Easy",      fallback: "#1d4ed8" },
         { size: 9, title: "Cedar Pines",         diff: "Medium",    fallback: "#78350f" }
       ];
-      $("cd-case-progress").textContent = `${items.length} cases`;
-      $("cd-case-grid").innerHTML = items.map((it) => {
-        const preset = (typeof PRESET_CASES !== "undefined" && PRESET_CASES[it.size]) ? PRESET_CASES[it.size] : null;
+      if (progEl) progEl.textContent = `${items.length} cases`;
+
+      gridEl.innerHTML = items.map((it) => {
+        const preset = (typeof PRESET_CASES !== "undefined" && PRESET_CASES && PRESET_CASES[it.size]) ? PRESET_CASES[it.size] : null;
         const rooms = preset?.rooms || (it.size === 6 && typeof ROOM_MAP_6 !== "undefined" ? ROOM_MAP_6 : null);
         const defs = preset?.roomDefs || (it.size === 6 && typeof ROOM_DEFS_6 !== "undefined" ? ROOM_DEFS_6 : null);
 
@@ -712,17 +718,18 @@
         for (let r = 0; r < it.size; r++) {
           for (let c = 0; c < it.size; c++) {
             const key = rooms?.[r]?.[c];
-            const bg = (key !== undefined && defs?.[key]?.bg) ? defs[key].bg : it.fallback;
-            miniCells.push(`<span class="case-mini-cell" style="background:${bg};"></span>`);
+            const def = (key !== undefined && defs) ? (defs[key] || defs[String(key)]) : null;
+            const bg = def?.bg || def?.color || it.fallback;
+            miniCells.push(`<span class="case-mini-cell" style="display:block;aspect-ratio:1/1;background:${bg};"></span>`);
           }
         }
         return `
-          <button class="case-file-card" data-size="${it.size}" type="button">
-            <div class="case-mini-grid" style="grid-template-columns:repeat(${it.size},1fr);">
+          <button class="case-file-card" data-size="${it.size}" type="button" style="display:flex;flex-direction:column;gap:8px;text-align:left;">
+            <div class="case-mini-grid" style="display:grid;grid-template-columns:repeat(${it.size},minmax(0,1fr));gap:1px;width:100%;aspect-ratio:1/1;border-radius:6px;overflow:hidden;">
               ${miniCells.join("")}
             </div>
-            <div class="case-file-title">${esc(it.title)}</div>
-            <div class="case-file-meta"><span>${esc(it.diff)}</span><span>${it.size}×${it.size}</span></div>
+            <div class="case-file-title">${safeEsc(it.title)}</div>
+            <div class="case-file-meta"><span>${safeEsc(it.diff)}</span><span>${it.size}×${it.size}</span></div>
           </button>
         `;
       }).join("");
