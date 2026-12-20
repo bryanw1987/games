@@ -697,20 +697,30 @@
 
     function renderCaseShelf() {
       const items = [
-        { size: 6, title: "Standard Floor Plan", diff: "Very Easy", bg: "#134e4a" },
-        { size: 7, title: "Midnight Rehearsal",  diff: "Easy",      bg: "#1d4ed8" },
-        { size: 9, title: "Cedar Pines",         diff: "Medium",    bg: "#78350f" }
+        { size: 6, title: "Standard Floor Plan", diff: "Very Easy", rooms: ROOM_MAP_6, defs: ROOM_DEFS_6 },
+        { size: 7, title: "Midnight Rehearsal",  diff: "Easy",      rooms: PRESET_CASES[7].rooms, defs: PRESET_CASES[7].roomDefs },
+        { size: 9, title: "Cedar Pines",         diff: "Medium",    rooms: PRESET_CASES[9].rooms, defs: PRESET_CASES[9].roomDefs }
       ];
       $("cd-case-progress").textContent = `${items.length} cases`;
-      $("cd-case-grid").innerHTML = items.map((it) => `
-        <button class="case-file-card" data-size="${it.size}" type="button">
-          <div class="case-mini-grid" style="grid-template-columns:repeat(${it.size},1fr);">
-            ${Array.from({ length: it.size * it.size }, () => `<span class="case-mini-cell" style="background:${it.bg};"></span>`).join("")}
-          </div>
-          <div class="case-file-title">${esc(it.title)}</div>
-          <div class="case-file-meta"><span>${esc(it.diff)}</span><span>${it.size}×${it.size}</span></div>
-        </button>
-      `).join("");
+      $("cd-case-grid").innerHTML = items.map((it) => {
+        const miniCells = [];
+        for (let r = 0; r < it.size; r++) {
+          for (let c = 0; c < it.size; c++) {
+            const key = it.rooms[r][c];
+            const bg = it.defs[key]?.bg || "#475569";
+            miniCells.push(`<span class="case-mini-cell" style="background:${bg};"></span>`);
+          }
+        }
+        return `
+          <button class="case-file-card" data-size="${it.size}" type="button">
+            <div class="case-mini-grid" style="grid-template-columns:repeat(${it.size},1fr);">
+              ${miniCells.join("")}
+            </div>
+            <div class="case-file-title">${esc(it.title)}</div>
+            <div class="case-file-meta"><span>${esc(it.diff)}</span><span>${it.size}×${it.size}</span></div>
+          </button>
+        `;
+      }).join("");
     }
 
     $("cd-case-grid").addEventListener("click", (e) => {
@@ -793,9 +803,18 @@
     }
     $("btn-hint").addEventListener("click", () => {
       if (!activeCase) return;
-      hintSteps = activeCase.cast.map((p) => {
+      const lockedCols = new Set(Object.values(placedMap).map((p) => p.c));
+      hintSteps = activeCase.cast.flatMap((p) => {
         const pos = activeCase.solution[p.id];
-        return { r: pos.r, c: pos.c, text: `${p.name}: "${activeCase.clues[p.id]}" — check Row ${pos.r + 1}, Col ${pos.c + 1}.` };
+        const roomName = activeCase.roomDefs[activeCase.rooms[pos.r][pos.c]]?.name || "the matching room";
+        const openCols = [];
+        for (let c = 0; c < activeCase.cols; c++) {
+          if (!lockedCols.has(c) && !activeCase.props[`${pos.r},${c}`]?.blocked) openCols.push(c + 1);
+        }
+        return [
+          { r: pos.r, c: -1, text: `${p.name}: "${activeCase.clues[p.id]}" — scan ${roomName} and rule out blocked tiles.` },
+          { r: pos.r, c: -1, text: `${p.name} fits Row ${pos.r + 1}. Open columns right now: ${openCols.join(", ") || "none — review placements"}.` }
+        ];
       });
       hintIdx = 0;
       $("cd-hint-modal").classList.remove("hidden");
