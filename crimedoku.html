@@ -247,6 +247,56 @@
       pointer-events: none;
       z-index: 4;
     }
+        .hint-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 90;
+    }
+    .hint-modal-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface, #131c31);
+      border: 1px solid var(--border, rgba(255,255,255,0.16));
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+    .hint-modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .hint-step-counter {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #38bdf8;
+      letter-spacing: 0.04em;
+    }
+    .hint-body {
+      font-size: 0.96rem;
+      line-height: 1.5;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .hint-coords-active .cell[data-r][data-c]::after {
+      content: attr(data-coord);
+      position: absolute;
+      left: 3px;
+      bottom: 2px;
+      font-size: 0.62rem;
+      font-weight: 700;
+      color: rgba(125, 211, 252, 0.85);
+      pointer-events: none;
+    }
     .hint-stepper {
       display: flex;
       align-items: center;
@@ -995,6 +1045,7 @@
 
 
     function initCase(seed, mpMeta = null) {
+      if (typeof closeHintModal === "function") closeHintModal();
       const requestedSize = mpMeta?.gridSize ? Number(mpMeta.gridSize) : (mpMeta ? 6 : getSelectedGridSize());
       if (requestedSize !== 6 && EXTRA_CASES[requestedSize]) {
         const tpl = EXTRA_CASES[requestedSize];
@@ -1069,23 +1120,108 @@
         let hintSteps = [];
     let hintStepIdx = 0;
 
+    function setHintCoordsEnabled(enabled) {
+      const grid = document.querySelector("#board-grid, #grid, .grid, .board-grid");
+      if (!grid) return;
+      grid.classList.toggle("hint-coords-active", Boolean(enabled));
+      if (enabled) {
+        grid.querySelectorAll(".cell[data-r][data-c]").forEach((el) => {
+          const r = Number(el.dataset.r) + 1;
+          const c = Number(el.dataset.c) + 1;
+          el.dataset.coord = `R${r}C${c}`;
+        });
+      }
+    }
+
+    function describeCellContext(cObj, r, c) {
+      const key = `${r},${c}`;
+      const prop = cObj?.props?.[key];
+      const room = cObj?.rooms?.[key] || cObj?.roomGrid?.[r]?.[c] || "";
+      const parts = [];
+      if (room) parts.push(room);
+      if (prop) {
+        const label = prop.label || prop.type || "object";
+        if (isPropOccupiable(prop)) parts.push(`occupiable ${label}`);
+        else if (isPropBlocked(cObj, r, c)) parts.push(`blocked ${label}`);
+        else parts.push(label);
+      }
+      return parts.length ? ` (${parts.join(", ")})` : "";
+    }
+
+    function closeHintModal() {
+      $("cd-hint-modal")?.classList.add("hidden");
+      setHintCoordsEnabled(false);
+      applyHintHighlights(null);
+    }
+
+    function renderHintModal() {
+      if (!hintSteps.length) return;
+      hintStepIdx = Math.max(0, Math.min(hintStepIdx, hintSteps.length - 1));
+      const step = hintSteps[hintStepIdx];
+      $("cd-hint-counter").textContent = `Hint ${hintStepIdx + 1}/${hintSteps.length}`;
+      $("cd-hint-text").textContent = step.text;
+      $("cd-hint-prev").disabled = hintStepIdx === 0;
+      $("cd-hint-next").disabled = hintStepIdx >= hintSteps.length - 1;
+      setHintCoordsEnabled(true);
+      applyHintHighlights(step);
+    }
+
+    function openHintModal(cObj) {
+      hintSteps = buildHintSteps(cObj);
+      if (!hintSteps.length) {
+        showToast("No step-by-step hints available for this board yet.");
+        return;
+      }
+      // Start near the first unplaced or mis-placed suspect so it stays useful
+      const cast = typeof getActiveCast === "function" ? getActiveCast() : [];
+      const firstNeeded = cast.findIndex((p) => {
+        const sol = cObj?.solution?.[p.id];
+        const cur = placedMap?.[p.id];
+        return sol && (!cur || cur.r !== sol.r || cur.c !== sol.c);
+      });
+      hintStepIdx = firstNeeded >= 0 ? Math.min(firstNeeded, hintSteps.length - 1) : 0;
+      $("cd-hint-modal")?.classList.remove("hidden");
+      renderHintModal();
+    }
+
     function buildHintSteps(cObj) {
       if (!cObj || !cObj.solution) return [];
       const cast = typeof getActiveCast === "function" ? getActiveCast() : [];
       const steps = [];
       const victim = cast.find((p) => p.role === "victim" || p.id === cObj.victimId);
       const murderer = cast.find((p) => p.id === cObj.murdererId);
+      const boardTitle = cObj.title || cObj.blueprintTitle || "this board";
 
-      // Build ordered deduction steps from each suspect's clue + final solution coordinate
+      const blockedCount = Object.entries(cObj.props || {}).filter(([k, v]) => {
+        const [pr, pc] = k.split(",").map(Number);
+        return isPropBlocked(cObj, pr, pc) && v;
+      }).length;
+
+      if (blockedCount > 0) {
+        steps.push({
+          text: `On ${boardTitle}, ${blockedCount} obstacle tile(s) (like pools, walls, or furniture) can't hold anyone unless a clue specifically names an occupiable ride/seat.`,
+          row: -1,
+          col: -1,
+          focus: null
+        });
+      }
+
       for (const p of cast) {
         if (victim && p.id === victim.id) continue;
         const pos = cObj.solution[p.id];
         if (!pos) continue;
-        const rNum = pos.r + 1;
-        const cNum = pos.c + 1;
-        const clue = (cObj.clues && cObj.clues[p.id]) ? cObj.clues[p.id] : "";
+        const clue = (cObj.clues && cObj.clues[p.id]) ? cObj.clues[p.id] : "their clue";
+        const ctx = describeCellContext(cObj, pos.r, pos.c);
+        const nearbyProps = [];
+        for (const [key, prop] of Object.entries(cObj.props || {})) {
+          const [pr, pc] = key.split(",").map(Number);
+          if (Math.abs(pr - pos.r) <= 1 && Math.abs(pc - pos.c) <= 1 && !(pr === pos.r && pc === pos.c)) {
+            nearbyProps.push(prop.label || prop.type);
+          }
+        }
+        const nearText = nearbyProps.length ? ` Adjacent to ${[...new Set(nearbyProps)].slice(0, 2).join(" / ")}.` : "";
         steps.push({
-          text: `${p.name}: check "${clue || "their room clue"}". That isolates ${p.name} in R${rNum} C${cNum}.`,
+          text: `${p.name}: re-read "${clue}". Check R${pos.r + 1} C${pos.c + 1}${ctx}—it stays clear of row/col conflicts.${nearText}`,
           row: pos.r,
           col: pos.c,
           focus: { r: pos.r, c: pos.c }
@@ -1096,7 +1232,7 @@
         const vp = cObj.solution[victim.id];
         const mName = murderer ? murderer.name : "the murderer";
         steps.push({
-          text: `That leaves ${victim.name} (The Victim) in R${vp.r + 1} C${vp.c + 1} — alone with ${mName}!`,
+          text: `Final deduction: ${victim.name} (The Victim) sits at R${vp.r + 1} C${vp.c + 1}${describeCellContext(cObj, vp.r, vp.c)}, sharing the room with ${mName}.`,
           row: vp.r,
           col: vp.c,
           focus: { r: vp.r, c: vp.c }
@@ -1404,5 +1540,21 @@
 
   <script src="games-menu.js?v=9"></script>
   <script type="module" src="arcade-auth.js?v=3"></script>
+  <div id="cd-hint-modal" class="hint-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="cd-hint-title">
+    <div class="hint-modal-card">
+      <div class="hint-modal-head">
+        <div>
+          <div id="cd-hint-title" style="font-weight:900; font-size:1.05rem;">💡 Case Hint</div>
+          <div id="cd-hint-counter" class="hint-step-counter">Hint 1/1</div>
+        </div>
+        <button id="cd-hint-close" class="btn btn-ghost btn-sm" type="button">✕</button>
+      </div>
+      <div id="cd-hint-text" class="hint-body"></div>
+      <div class="hint-stepper">
+        <button id="cd-hint-prev" class="btn btn-ghost btn-sm" type="button">‹ Prev</button>
+        <button id="cd-hint-next" class="btn btn-primary btn-sm" type="button">Next ›</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
