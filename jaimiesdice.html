@@ -502,6 +502,7 @@
           code,
           hostId: me.uid,
           status: "lobby",
+          hostHeartbeat: Date.now(),
           targetScore: target,
           exactMode: $("exact-mode").value === "true",
           turnPoints: 0,

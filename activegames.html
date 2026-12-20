@@ -401,14 +401,7 @@
       const hasFreshHb = typeof hb === "number" && hb > 0 && (now - hb) < HEARTBEAT_TIMEOUT_MS;
       if (hasFreshHb) return true;
 
-      if (g._roomCollection === "jaimiesdice_rooms" || g._roomCollection === "dialin_rooms") {
-        const updatedMs = g.updatedAt?.toMillis ? g.updatedAt.toMillis()
-          : (g.updatedAt?.seconds ? g.updatedAt.seconds * 1000 : 0);
-        const createdMs = getCreatedMs(g);
-        const stamp = Math.max(updatedMs, createdMs);
-        // Hide room-collection entries with no timestamp or older than 45 min when heartbeat is absent
-        return stamp > 0 && (now - stamp) < ROOM_COLLECTION_MAX_AGE_MS;
-      }
+      
 
       const created = getCreatedMs(g);
       if (!hb && created > 0 && (now - created) < NEW_ROOM_GRACE_MS) return true;
