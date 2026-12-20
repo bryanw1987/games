@@ -233,6 +233,27 @@
     .cell.edge-bottom { border-bottom: 3px solid rgba(15, 23, 42, 0.92) !important; }
     .cell.edge-left { border-left: 3px solid rgba(15, 23, 42, 0.92) !important; }
     .cell.void-cell { visibility: hidden; pointer-events: none; }
+        .cell.hint-band {
+      box-shadow: inset 0 0 0 2px rgba(56, 189, 248, 0.85) !important;
+      background-color: rgba(56, 189, 248, 0.14) !important;
+    }
+    .cell.hint-focus::before {
+      content: "";
+      position: absolute;
+      inset: 4px;
+      border-radius: 999px;
+      border: 3px solid #38bdf8;
+      box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.85);
+      pointer-events: none;
+      z-index: 4;
+    }
+    .hint-stepper {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+    }
     .cell.marked-x::after {
       content: "✕";
       position: absolute;
@@ -1044,6 +1065,57 @@
         }
       }
       if (changed) showToast("Removed suspect from a blocked object tile.");
+    }
+        let hintSteps = [];
+    let hintStepIdx = 0;
+
+    function buildHintSteps(cObj) {
+      if (!cObj || !cObj.solution) return [];
+      const cast = typeof getActiveCast === "function" ? getActiveCast() : [];
+      const steps = [];
+      const victim = cast.find((p) => p.role === "victim" || p.id === cObj.victimId);
+      const murderer = cast.find((p) => p.id === cObj.murdererId);
+
+      // Build ordered deduction steps from each suspect's clue + final solution coordinate
+      for (const p of cast) {
+        if (victim && p.id === victim.id) continue;
+        const pos = cObj.solution[p.id];
+        if (!pos) continue;
+        const rNum = pos.r + 1;
+        const cNum = pos.c + 1;
+        const clue = (cObj.clues && cObj.clues[p.id]) ? cObj.clues[p.id] : "";
+        steps.push({
+          text: `${p.name}: check "${clue || "their room clue"}". That isolates ${p.name} in R${rNum} C${cNum}.`,
+          row: pos.r,
+          col: pos.c,
+          focus: { r: pos.r, c: pos.c }
+        });
+      }
+
+      if (victim && cObj.solution[victim.id]) {
+        const vp = cObj.solution[victim.id];
+        const mName = murderer ? murderer.name : "the murderer";
+        steps.push({
+          text: `That leaves ${victim.name} (The Victim) in R${vp.r + 1} C${vp.c + 1} — alone with ${mName}!`,
+          row: vp.r,
+          col: vp.c,
+          focus: { r: vp.r, c: vp.c }
+        });
+      }
+      return steps;
+    }
+
+    function applyHintHighlights(step) {
+      document.querySelectorAll(".cell.hint-band, .cell.hint-focus").forEach((el) => {
+        el.classList.remove("hint-band", "hint-focus");
+      });
+      if (!step) return;
+      document.querySelectorAll(".cell[data-r][data-c]").forEach((el) => {
+        const r = Number(el.dataset.r);
+        const c = Number(el.dataset.c);
+        if (r === step.row || c === step.col) el.classList.add("hint-band");
+        if (step.focus && r === step.focus.r && c === step.focus.c) el.classList.add("hint-focus");
+      });
     }
     function renderSuspects() { sanitizePlacementsAgainstProps();
       $("suspects-grid").innerHTML = [...getActiveCast()].sort((a, b) => (a.id === currentCase?.murdererId || a.role === "victim" ? 1 : 0) - (b.id === currentCase?.murdererId || b.role === "victim" ? 1 : 0)).map((p) => {
