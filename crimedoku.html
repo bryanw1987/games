@@ -696,19 +696,23 @@
 
     function renderAll() { renderSuspects(); renderBoard(); }
 
-    function renderCaseShelf() {
+        function renderCaseShelf() {
       const items = [
-        { size: 6, title: "Standard Floor Plan", diff: "Very Easy", rooms: ROOM_MAP_6, defs: ROOM_DEFS_6 },
-        { size: 7, title: "Midnight Rehearsal",  diff: "Easy",      rooms: PRESET_CASES[7].rooms, defs: PRESET_CASES[7].roomDefs },
-        { size: 9, title: "Cedar Pines",         diff: "Medium",    rooms: PRESET_CASES[9].rooms, defs: PRESET_CASES[9].roomDefs }
+        { size: 6, title: "Standard Floor Plan", diff: "Very Easy", fallback: "#134e4a" },
+        { size: 7, title: "Midnight Rehearsal",  diff: "Easy",      fallback: "#1d4ed8" },
+        { size: 9, title: "Cedar Pines",         diff: "Medium",    fallback: "#78350f" }
       ];
       $("cd-case-progress").textContent = `${items.length} cases`;
       $("cd-case-grid").innerHTML = items.map((it) => {
+        const preset = (typeof PRESET_CASES !== "undefined" && PRESET_CASES[it.size]) ? PRESET_CASES[it.size] : null;
+        const rooms = preset?.rooms || (it.size === 6 && typeof ROOM_MAP_6 !== "undefined" ? ROOM_MAP_6 : null);
+        const defs = preset?.roomDefs || (it.size === 6 && typeof ROOM_DEFS_6 !== "undefined" ? ROOM_DEFS_6 : null);
+
         const miniCells = [];
         for (let r = 0; r < it.size; r++) {
           for (let c = 0; c < it.size; c++) {
-            const key = it.rooms[r][c];
-            const bg = it.defs[key]?.bg || "#475569";
+            const key = rooms?.[r]?.[c];
+            const bg = (key !== undefined && defs?.[key]?.bg) ? defs[key].bg : it.fallback;
             miniCells.push(`<span class="case-mini-cell" style="background:${bg};"></span>`);
           }
         }
