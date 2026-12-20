@@ -1359,13 +1359,13 @@
 
             function getCrimeDokuCase() {
       if (typeof activeCase !== "undefined" && activeCase) return activeCase;
-      if (typeof currentCase !== "undefined" && currentCase) return currentCase;
+      if (typeof currentCase !== "undefined" && getCrimeDokuCase()) return getCrimeDokuCase();
       return null;
     }
     function sanitizePlacementsAgainstProps() {
       const cObj = (typeof activeCase !== "undefined" && activeCase)
         ? activeCase
-        : (typeof currentCase !== "undefined" ? currentCase : null);
+        : (typeof currentCase !== "undefined" ? getCrimeDokuCase() : null);
       if (!cObj || !cObj.props || typeof placedMap === "undefined") return;
       let changed = false;
       for (const [id, pos] of Object.entries(placedMap || {})) {
@@ -1639,7 +1639,7 @@
             if (p.r === r && p.c === c) delete placedMap[id];
           }
           xMarks.delete(key);
-          (() => { if (isPropBlocked(currentCase, r, c)) { showToast("Blocked object — nobody can stand there."); return; } return placedMap[selectedCharId] = { r, c }; })();
+          (() => { if (isPropBlocked(getCrimeDokuCase(), r, c)) { showToast("Blocked object — nobody can stand there."); return; } return placedMap[selectedCharId] = { r, c }; })();
         }
       }
       renderAll();
@@ -2140,6 +2140,46 @@
       if (hintBtn) {
         hintBtn.addEventListener("click", () => setTimeout(showHint, 0));
       }
+    })();
+</script>
+<script type="module">
+    (function enforceCrimeDokuHintStepper() {
+      const stepHint = (delta) => {
+        const modal = document.getElementById("cd-hint-modal");
+        if (!modal) return;
+        const steps = Array.isArray(window.hintSteps) ? window.hintSteps : (typeof hintSteps !== "undefined" ? hintSteps : []);
+        if (!steps.length) return;
+        let idx = (typeof hintStepIdx !== "undefined") ? hintStepIdx : 0;
+        idx = Math.max(0, Math.min(steps.length - 1, idx + delta));
+        if (typeof hintStepIdx !== "undefined") hintStepIdx = idx;
+        window.hintStepIdx = idx;
+        if (typeof renderHintStep === "function") {
+          renderHintStep();
+        } else if (typeof openHintModal === "function") {
+          const cObj = (typeof getCrimeDokuCase === "function") ? getCrimeDokuCase() : null;
+          openHintModal(cObj, idx);
+        }
+      };
+
+      document.addEventListener("click", (e) => {
+        const modal = document.getElementById("cd-hint-modal");
+        if (!modal || !modal.contains(e.target)) return;
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        const id = (btn.id || "").toLowerCase();
+        const txt = (btn.textContent || "").trim().toLowerCase();
+        if (id.includes("next") || txt.includes("next") || txt === "›" || txt === ">") {
+          e.preventDefault();
+          e.stopPropagation();
+          e.stopImmediatePropagation();
+          stepHint(1);
+        } else if (id.includes("prev") || txt.includes("prev") || txt === "‹" || txt === "<") {
+          e.preventDefault();
+          e.stopPropagation();
+          e.stopImmediatePropagation();
+          stepHint(-1);
+        }
+      }, true);
     })();
 </script>
 </body>
