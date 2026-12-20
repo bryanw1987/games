@@ -278,7 +278,8 @@
       pointer-events: none;
       z-index: 4;
     }
-        .hint-modal-backdrop {
+        #cd-hint-modal.hidden { display: none !important; }
+    .hint-modal-backdrop {
       position: fixed;
       inset: 0;
       background: rgba(2, 6, 23, 0.72);
@@ -375,7 +376,7 @@
       font-size: 0.78rem;
       font-weight: 700;
     }
-    .case-shelf-grid {
+    .case-shelf-grid { max-height: 420px; overflow-y: auto; padding-right: 4px;
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
       gap: 12px;
@@ -1585,18 +1586,14 @@
       renderAll(); syncMp();
     });
 
-    $("btn-hint").addEventListener("click", () => {
-      for (const p of getActiveCast()) {
-        const sol = activeCase.solution[p.id];
-        const cur = placedMap[p.id];
-        if (!cur || cur.r !== sol.r || cur.c !== sol.c) {
-          pushHistory();
-          placedMap[p.id] = { r: sol.r, c: sol.c };
-          xMarks.delete(`${sol.r},${sol.c}`);
-          renderAll(); syncMp();
-          showToast(`💡 Placed ${p.name} in the ${ROOM_DEFS[activeCase.rooms[sol.r][sol.c]].name}!`);
-          return;
-        }
+    $("btn-hint").addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const cObj = (typeof getCrimeDokuCase === "function")
+        ? getCrimeDokuCase()
+        : (typeof activeCase !== "undefined" ? activeCase : null);
+      if (typeof openHintModal === "function") {
+        openHintModal(cObj);
       }
     });
 
