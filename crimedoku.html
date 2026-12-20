@@ -328,6 +328,141 @@
       color: rgba(125, 211, 252, 0.85);
       pointer-events: none;
     }
+        .case-shelf {
+      margin: 14px 0 18px;
+      padding: 16px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 18px;
+    }
+    .case-shelf-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .case-shelf-filters {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .case-filter-btn {
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(30, 41, 59, 0.75);
+      color: #e2e8f0;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .case-filter-btn.active {
+      background: var(--cd-accent, #d97706);
+      border-color: transparent;
+      color: #090d16;
+    }
+    .case-shelf-sort {
+      margin-left: auto;
+      padding: 5px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: #0f172a;
+      color: #e2e8f0;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .case-shelf-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+      gap: 12px;
+    }
+    .case-file-card {
+      position: relative;
+      text-align: left;
+      padding: 10px;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: var(--cd-panel, #131c31);
+      border-top: 4px solid var(--cd-accent, #d97706);
+      color: #f8fafc;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .case-file-card:hover {
+      transform: translateY(-2px);
+      border-color: #38bdf8;
+    }
+    .case-file-card.is-solved {
+      border-color: rgba(34, 197, 94, 0.65);
+    }
+    .case-file-pin {
+      position: absolute;
+      top: 7px;
+      right: 9px;
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: #94a3b8;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+    }
+    .case-mini-grid {
+      display: grid;
+      gap: 1px;
+      background: #090d16;
+      padding: 2px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      aspect-ratio: 1 / 1;
+    }
+    .case-mini-cell {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 1px;
+    }
+    .case-mini-cell.is-void {
+      background: transparent;
+    }
+    .case-mini-cell.is-vehicle {
+      background: #38bdf8;
+    }
+    .case-file-title {
+      font-size: 0.86rem;
+      font-weight: 800;
+      line-height: 1.25;
+      margin-bottom: 5px;
+    }
+    .case-file-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #94a3b8;
+    }
+    .case-diff-badge {
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(217, 119, 6, 0.2);
+      color: #fbbf24;
+      text-transform: uppercase;
+    }
+    .case-solved-stamp {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(22, 163, 74, 0.92);
+      color: #fff;
+      font-size: 0.64rem;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      z-index: 2;
+    }
     .hint-stepper {
       display: flex;
       align-items: center;
@@ -509,6 +644,28 @@
           <h3>🕵️ Solo Case</h3>
           <p style="font-size:0.86rem; color:var(--muted); margin-bottom:10px;">Every case generates a fresh floor plan, prop placement, and verified room/object clues.</p>
           <div class="grid-2">
+          <section id="cd-case-shelf" class="case-shelf" aria-label="Select a case file">
+            <div class="case-shelf-head">
+              <div>
+                <div style="font-weight:900; font-size:1rem;">🗂️ Case Files</div>
+                <div id="cd-case-progress" style="font-size:0.8rem; color:#94a3b8;">0 cases • 0 solved</div>
+              </div>
+              <button id="cd-case-random" class="btn btn-ghost btn-sm" type="button">🎲 Random Case</button>
+            </div>
+            <div class="case-shelf-filters">
+              <button class="case-filter-btn active" data-diff="all" type="button">All</button>
+              <button class="case-filter-btn" data-diff="very easy" type="button">Very Easy</button>
+              <button class="case-filter-btn" data-diff="easy" type="button">Easy</button>
+              <button class="case-filter-btn" data-diff="medium" type="button">Medium</button>
+              <button class="case-filter-btn" data-diff="hard" type="button">Hard</button>
+              <select id="cd-case-sort" class="case-shelf-sort" aria-label="Sort cases">
+                <option value="diff">Sort: Difficulty</option>
+                <option value="size">Sort: Grid Size</option>
+                <option value="title">Sort: Title</option>
+              </select>
+            </div>
+            <div id="cd-case-grid" class="case-shelf-grid"></div>
+          </section>
             <div>
               <label for="solo-name">Detective</label>
               <input id="solo-name" type="text" maxlength="16" placeholder="e.g. Bryan" />
@@ -1602,6 +1759,128 @@
         apply(next);
       });
     })();
+</script>
+<script type="module">
+    const CD_SOLVED_KEY = "crimedoku_completed";
+    let cdCaseDiff = "all";
+    let cdCaseSort = "diff";
+
+    function getSolvedCaseIds() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(CD_SOLVED_KEY) || "[]");
+        return new Set(Array.isArray(raw) ? raw : []);
+      } catch {
+        return new Set();
+      }
+    }
+
+    function markCaseSolved(caseId) {
+      if (!caseId) return;
+      const solved = getSolvedCaseIds();
+      solved.add(caseId);
+      localStorage.setItem(CD_SOLVED_KEY, JSON.stringify([...solved]));
+      renderCaseShelf();
+    }
+
+    function getCatalogCases() {
+      const diffs = ["Very Easy", "Easy", "Medium", "Hard"];
+      const bps = typeof MURDOKU_BLUEPRINTS !== "undefined" ? MURDOKU_BLUEPRINTS : [];
+      return bps.map((bp, i) => ({
+        id: bp.id || `case_${i}`,
+        title: bp.title || `Case #${i + 1}`,
+        rows: bp.rows || 7,
+        cols: bp.cols || 7,
+        notch: new Set(bp.notch || []),
+        vehicle: bp.vehicle || null,
+        zones: bp.zones || [],
+        difficulty: bp.difficulty || diffs[i % diffs.length],
+        seed: 1000 + (i + 1) * 7919
+      }));
+    }
+
+    function renderMiniBoardHtml(c) {
+      const cols = Math.min(c.cols, 10);
+      const rows = Math.min(c.rows, 10);
+      const cells = [];
+      for (let r = 0; r < rows; r++) {
+        for (let col = 0; col < cols; col++) {
+          const key = `${r},${col}`;
+          if (c.notch.has(key)) {
+            cells.push('<span class="case-mini-cell is-void"></span>');
+          } else if (c.vehicle && c.vehicle.r === r && c.vehicle.c === col) {
+            cells.push('<span class="case-mini-cell is-vehicle"></span>');
+          } else {
+            const z = c.zones[col % Math.max(1, c.zones.length)] || "";
+            cells.push(`<span class="case-mini-cell zone-${escapeHtml(z)}"></span>`);
+          }
+        }
+      }
+      return `<div class="case-mini-grid" style="grid-template-columns:repeat(${cols},1fr);">${cells.join("")}</div>`;
+    }
+
+    function renderCaseShelf() {
+      const grid = $("cd-case-grid");
+      const progressEl = $("cd-case-progress");
+      if (!grid) return;
+
+      const rank = { "very easy": 1, "easy": 2, "medium": 3, "hard": 4 };
+      const solved = getSolvedCaseIds();
+      const allCases = getCatalogCases();
+
+      let list = allCases.filter((c) => cdCaseDiff === "all" || c.difficulty.toLowerCase() === cdCaseDiff);
+      if (cdCaseSort === "size") {
+        list = [...list].sort((a, b) => (a.rows * a.cols) - (b.rows * b.cols));
+      } else if (cdCaseSort === "title") {
+        list = [...list].sort((a, b) => a.title.localeCompare(b.title));
+      } else {
+        list = [...list].sort((a, b) => (rank[a.difficulty.toLowerCase()] || 9) - (rank[b.difficulty.toLowerCase()] || 9));
+      }
+
+      if (progressEl) {
+        progressEl.textContent = `${allCases.length} cases • ${solved.size} solved`;
+      }
+
+      grid.innerHTML = list.map((c) => {
+        const isSolved = solved.has(c.id);
+        return `
+          <button class="case-file-card ${isSolved ? "is-solved" : ""}" data-seed="${c.seed}" data-case-id="${escapeHtml(c.id)}" type="button">
+            <span class="case-file-pin"></span>
+            ${isSolved ? '<span class="case-solved-stamp">SOLVED</span>' : ""}
+            ${renderMiniBoardHtml(c)}
+            <div class="case-file-title">${escapeHtml(c.title)}</div>
+            <div class="case-file-meta">
+              <span class="case-diff-badge">${escapeHtml(c.difficulty)}</span>
+              <span>${c.rows}×${c.cols}</span>
+            </div>
+          </button>
+        `;
+      }).join("");
+
+      grid.querySelectorAll(".case-file-card").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const seed = Number(btn.dataset.seed) || randomSeed();
+          if (typeof initCase === "function") initCase(seed);
+          if (typeof isMultiplayer !== "undefined" && isMultiplayer && db && mpCode) {
+            await updateDoc(doc(db, "games", mpCode), { seed, updatedAt: Date.now() }).catch(() => {});
+          }
+          showToast(`Loaded ${btn.querySelector(".case-file-title")?.textContent || "case"}`);
+        });
+      });
+    }
+
+    document.querySelectorAll(".case-filter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        cdCaseDiff = btn.dataset.diff || "all";
+        document.querySelectorAll(".case-filter-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        renderCaseShelf();
+      });
+    });
+    $("cd-case-sort")?.addEventListener("change", (e) => {
+      cdCaseSort = e.target.value || "diff";
+      renderCaseShelf();
+    });
+    $("cd-case-random")?.addEventListener("click", () => $("btn-new-case")?.click());
+    renderCaseShelf();
 </script>
 </body>
 </html>
