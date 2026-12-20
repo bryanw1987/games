@@ -866,9 +866,9 @@
                                 <p class="card-desc">${escapeHtml(game.desc || "")}</p>
                             </div>
                             <div class="card-footer">
-                                <span class="play-pill">${(g.comingSoon || g.disabled) ? "Coming Soon" : "Play Now &rarr;"}</span>
+                                <span class="play-pill">Play Now &rarr;</span>
                             </div>
-                        ${(g.comingSoon || g.disabled) ? "</div>" : "</a>"}
+                        </a>
                     `;
                 }).join("");
             }
