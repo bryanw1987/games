@@ -1295,16 +1295,24 @@
       syncMp();
     }
 
-        function sanitizePlacementsAgainstProps() {
-      if (!currentCase) return;
+            function getCrimeDokuCase() {
+      if (typeof activeCase !== "undefined" && activeCase) return activeCase;
+      if (typeof currentCase !== "undefined" && currentCase) return currentCase;
+      return null;
+    }
+    function sanitizePlacementsAgainstProps() {
+      const cObj = getCrimeDokuCase();
+      if (!cObj || !cObj.props) return;
       let changed = false;
       for (const [id, pos] of Object.entries(placedMap || {})) {
-        if (pos && isPropBlocked(currentCase, pos.r, pos.c)) {
+        if (pos && isPropBlocked(cObj, pos.r, pos.c)) {
           delete placedMap[id];
           changed = true;
         }
       }
-      if (changed) showToast("Removed suspect from a blocked object tile.");
+      if (changed && typeof showToast === "function") {
+        showToast("Removed suspect from a blocked object tile.");
+      }
     }
         let hintSteps = [];
     let hintStepIdx = 0;
@@ -1443,7 +1451,7 @@
       });
     }
     function renderSuspects() { sanitizePlacementsAgainstProps();
-      $("suspects-grid").innerHTML = [...getActiveCast()].sort((a, b) => (a.id === currentCase?.murdererId || a.role === "victim" ? 1 : 0) - (b.id === currentCase?.murdererId || b.role === "victim" ? 1 : 0)).map((p) => {
+      $("suspects-grid").innerHTML = [...getActiveCast()].sort((a, b) => (a.id === getCrimeDokuCase()?.murdererId || a.role === "victim" ? 1 : 0) - (b.id === getCrimeDokuCase()?.murdererId || b.role === "victim" ? 1 : 0)).map((p) => {
         const isSel = p.id === selectedCharId;
         const pos = placedMap[p.id];
         const roomShort = pos ? ROOM_DEFS[activeCase.rooms[pos.r][pos.c]].name : "";
@@ -1746,7 +1754,7 @@
     </div>
   </div>
 <script type="module">
-    (function initCrimeDokuTheme() {
+    (function initCrimeDokuTheme() { const $ = (id) => document.getElementById(id);
       const KEY = "crimedoku_high_contrast";
       const btn = $("btn-toggle-contrast");
       const apply = (hc) => {
@@ -1762,7 +1770,7 @@
     })();
 </script>
 <script type="module">
-    const CD_SOLVED_KEY = "crimedoku_completed";
+    const $ = (id) => document.getElementById(id); const CD_SOLVED_KEY = "crimedoku_completed";
     let cdCaseDiff = "all";
     let cdCaseSort = "diff";
 
