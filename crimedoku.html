@@ -227,6 +227,11 @@
       ) !important;
       outline: 1px dashed rgba(248, 113, 113, 0.45);
     }
+    .cell.edge-top { border-top: 3px solid rgba(15, 23, 42, 0.92) !important; }
+    .cell.edge-right { border-right: 3px solid rgba(15, 23, 42, 0.92) !important; }
+    .cell.edge-bottom { border-bottom: 3px solid rgba(15, 23, 42, 0.92) !important; }
+    .cell.edge-left { border-left: 3px solid rgba(15, 23, 42, 0.92) !important; }
+    .cell.void-cell { visibility: hidden; pointer-events: none; }
     .cell.blocked::before {
       content: "🚫";
       position: absolute;
@@ -619,7 +624,18 @@
       { id: "V",  name: "Viraj",     emoji: "🧔",   bg: "#fef3c7", isVictim: true }
     ];
 
-        function buildNotchedMask(rows, cols, rng) {
+            const MURDOKU_BLUEPRINTS = [
+      { id: "lake",    title: "Lake Fishing",          rows: 8,  cols: 8,  notch: ["0,0","0,1","7,6","7,7"], vehicle: { r: 2, c: 4, emo: "⛵" }, zones: ["teal","teal","slate","slate","teal","teal","cyan","cyan"] },
+      { id: "courtyard",title: "Terracotta Courtyard", rows: 9,  cols: 9,  notch: [],                        vehicle: { r: 7, c: 2, emo: "🚗" }, zones: ["rose","rose","amber","amber","stone","stone","slate","slate","mint"] },
+      { id: "preppers",title: "Preppers",              rows: 9,  cols: 9,  notch: [],                        vehicle: { r: 0, c: 6, emo: "🚙" }, zones: ["amber","amber","lime","lime","stone","stone","slate","slate","teal"] },
+      { id: "museum",  title: "Abandoned Museum",      rows: 9,  cols: 9,  notch: [],                        vehicle: null,                    zones: ["indigo","indigo","slate","slate","amber","amber","rose","rose","teal"] },
+      { id: "retire",  title: "Retirement Community",  rows: 10, cols: 10, notch: [],                        vehicle: null,                    zones: ["cyan","cyan","amber","amber","slate","slate","mint","mint","rose","rose"] }
+    ];
+    function pickBlueprint(seed) {
+      const idx = Math.abs(seed | 0) % MURDOKU_BLUEPRINTS.length;
+      return MURDOKU_BLUEPRINTS[idx];
+    }
+    function buildNotchedMask(rows, cols, rng) {
       const mask = new Set();
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) mask.add(`${r},${c}`);
