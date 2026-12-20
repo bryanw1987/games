@@ -1569,36 +1569,42 @@
     }
 
     function renderBoard(caseArg) {
-      const c = caseArg
+      const caseObj = caseArg
         || (typeof activeCase !== "undefined" && activeCase)
         || (typeof currentCase !== "undefined" && currentCase)
         || (typeof getCrimeDokuCase === "function" && getCrimeDokuCase())
         || window.__cdActiveCase
         || null;
-      if (!c) return;
-      window.__cdActiveCase = c;
-      ensureCaseFloor(c);
+      if (!caseObj) return;
+      window.__cdActiveCase = caseObj;
+      ensureCaseFloor(caseObj);
       ensureXMarksSet();
-      const entries = Object.entries(placedMap);
+
+      const roomsGrid = Array.isArray(caseObj.rooms) ? caseObj.rooms : [];
+      const rows = Number(caseObj.rows) || roomsGrid.length || 6;
+      const cols = Number(caseObj.cols) || roomsGrid[0]?.length || 6;
+      const maxR = rows - 1;
+      const maxC = cols - 1;
+
+      const entries = Object.entries(placedMap || {});
       const lockedRows = new Set(entries.map(([, p]) => p.r));
       const lockedCols = new Set(entries.map(([, p]) => p.c));
+      const cast = typeof getActiveCast === "function" ? getActiveCast() : [];
 
       const cells = [];
-      for (let r = 0; r < 6; r++) {
-        for (let c = 0; c < 6; c++) {
-          const roomsGrid = Array.isArray(activeCase?.rooms) ? activeCase.rooms : [];
-          const maxR = (activeCase?.rows || roomsGrid.length || 6) - 1;
-          const maxC = (activeCase?.cols || roomsGrid[0]?.length || 6) - 1;
-          const z = roomsGrid[r]?.[c] ?? "room_0";
-          const room = ROOM_DEFS[z] || {
+      for (let r = 0; r < rows; r++) {
+        for (let col = 0; col < cols; col++) {
+          const z = roomsGrid[r]?.[col] ?? "room_0";
+          const room = (typeof ROOM_DEFS !== "undefined" && ROOM_DEFS[z]) || {
+            id: z,
             name: String(z).replace(/[_-]+/g, " ").replace(/\b\w/g, (ch) => ch.toUpperCase()),
             floor: "floor-slate",
             labelAt: [0, 0]
           };
-          const key = `${r},${c}`;
-          const prop = activeCase?.props?.[key];
-          const occupant = entries.find(([, p]) => p.r === r && p.c === c);
-          const occChar = occupant ? getActiveCast().find((x) => x.id === occupant[0]) : null;
+          const key = `${r},${col}`;
+          const prop = caseObj.props?.[key];
+          const occupant = entries.find(([, p]) => p.r === r && p.c === col);
+          const occChar = occupant ? cast.find((x) => x.id === occupant[0]) : null;
           const isX = !occChar && ensureXMarksSet().has(key);
 
           const cls = [
@@ -1606,14 +1612,14 @@
             room.floor || "floor-slate",
             prop?.type === "carpet" ? "cell-carpet" : "",
             prop?.blocked ? "blocked" : "",
-            !occChar && !prop?.blocked && (lockedRows.has(r) || lockedCols.has(c)) ? "row-col-blocked" : "",
-            r === 0 || roomsGrid[r-1]?.[c] !== z ? "wt" : "",
-            r >= maxR || roomsGrid[r+1]?.[c] !== z ? "wb" : "",
-            c === 0 || roomsGrid[r]?.[c-1] !== z ? "wl" : "",
-            c >= maxC || roomsGrid[r]?.[c+1] !== z ? "wr" : ""
+            !occChar && !prop?.blocked && (lockedRows.has(r) || lockedCols.has(col)) ? "row-col-blocked" : "",
+            r === 0 || roomsGrid[r-1]?.[col] !== z ? "wt" : "",
+            r >= maxR || roomsGrid[r+1]?.[col] !== z ? "wb" : "",
+            col === 0 || roomsGrid[r]?.[col-1] !== z ? "wl" : "",
+            col >= maxC || roomsGrid[r]?.[col+1] !== z ? "wr" : ""
           ].filter(Boolean).join(" ");
 
-          const showLbl = Array.isArray(room.labelAt) && room.labelAt[0] === r && room.labelAt[1] === c;
+          const showLbl = Array.isArray(room.labelAt) && room.labelAt[0] === r && room.labelAt[1] === col;
           let inner = "";
           if (prop && prop.emo) {
             inner += `<span class="${occChar ? "cell-prop-small" : "cell-prop"}">${prop.emo}</span>`;
@@ -1625,13 +1631,24 @@
           }
           if (showLbl) inner += `<span class="room-label" data-room="${room.id || room.name}">${room.name}</span>`;
 
-          cells.push(`<div class="${cls}" data-r="${r}" data-c="${c}">${inner}</div>`);
+          cells.push(`<div class="${cls}" data-r="${r}" data-c="${col}">${inner}</div>`);
         }
       }
-      $("scene-grid").innerHTML = cells.join("");
-      $("placed-readout").textContent = `Placed: ${entries.length} / 6`;
-    }
 
+      const gridEl = $("scene-grid");
+      if (gridEl) {
+        const minCell = cols >= 9 ? 36 : cols >= 7 ? 42 : 46;
+        const maxCell = cols >= 9 ? 58 : cols >= 7 ? 68 : 76;
+        gridEl.style.gridTemplateColumns = `repeat(${cols}, minmax(${minCell}px, ${maxCell}px))`;
+        gridEl.innerHTML = cells.join("");
+      }
+
+      const placedEl = $("placed-readout");
+      if (placedEl) {
+        const totalTargets = cast.length || rows;
+        placedEl.textContent = `Placed: ${entries.length} / ${totalTargets}`;
+      }
+    }
     function renderAll() { renderSuspects(); renderBoard(); }
 
     $("suspects-grid").addEventListener("click", (e) => {
