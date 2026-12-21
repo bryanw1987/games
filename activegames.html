@@ -425,7 +425,18 @@
       const m = Math.floor(secs / 60);
       const s = secs % 60;
       return `${m}:${String(s).padStart(2, "0")}`;
+    }    function pickHostName(g, plist) {
+      const direct = g.hostName || g.hostUsername || g.hostDisplayName || g.creatorName || g.ownerName || "";
+      if (direct && String(direct).trim() && String(direct).trim().toLowerCase() !== "host") {
+        return String(direct).trim();
+      }
+      const hUid = getHostUid(g);
+      const list = Array.isArray(plist) ? plist : [];
+      const hostObj = list.find((p) => p && (p.uid === hUid || p.id === hUid || p.userId === hUid || p.isHost)) || list[0];
+      const fromPlayer = hostObj?.name || hostObj?.username || hostObj?.displayName || hostObj?.screenName || "";
+      return String(fromPlayer || direct || "Host").trim();
     }
+
 
     function getHostUid(g) {
       if (g.hostId) return g.hostId;
@@ -463,7 +474,7 @@
           const filled = g.seats.filter(Boolean);
           const hostObj = filled.find((s) => s.uid === g.hostId) || filled[0];
           roomMetaCache[g.id] = {
-            hostName: hostObj?.name || g.hostName || "Host",
+            hostName: pickHostName(g, filled),
             playerCount: filled.length
           };
           continue;
@@ -493,7 +504,7 @@
             } catch {}
           }
           roomMetaCache[g.id] = {
-            hostName: hostName || "Host",
+            hostName: pickHostName(g, Array.isArray(g.players) ? g.players : (g.players && typeof g.players === "object" ? Object.values(g.players) : [])),
             playerCount: count || 1
           };
           continue;
@@ -504,7 +515,7 @@
           const plist = snap.docs.map((d) => d.data());
           const hostObj = plist.find((p) => p.uid === g.hostId) || plist[0];
           roomMetaCache[g.id] = {
-            hostName: hostObj?.name || "Host",
+            hostName: pickHostName(g, plist),
             playerCount: plist.length
           };
         } catch {
