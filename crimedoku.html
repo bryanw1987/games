@@ -1081,6 +1081,20 @@
     });
 
     renderCaseShelf();
+  
+    let __lastResumeAt = 0;
+    function arcadeResumeReattach() {
+      if (document.visibilityState === "hidden") return;
+      const now = Date.now();
+      if (now - __lastResumeAt < 1500) return;
+      __lastResumeAt = now;
+      if (typeof roomCode !== "undefined" && roomCode && typeof attachMp === "function") {
+        try { attachMp(roomCode); } catch {}
+      }
+    }
+    document.addEventListener("visibilitychange", arcadeResumeReattach);
+    window.addEventListener("pageshow", arcadeResumeReattach);
+    window.addEventListener("online", arcadeResumeReattach);
   </script>
   <script src="games-menu.js?v=10"></script>
   <script type="module" src="arcade-auth.js?v=3"></script>
