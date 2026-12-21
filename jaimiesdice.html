@@ -275,7 +275,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
-      getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot,
+      getFirestore, doc, setDoc, getDoc, getDocs, updateDoc, onSnapshot,
       collection, query, where, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
@@ -606,11 +606,29 @@
                 updatedAt: serverTimestamp()
               });
             } else {
+              const projected = bankedScore + newTurnPts;
+              const wonNow = roomData.exactMode ? (projected === target) : (projected >= target);
+              if (wonNow) {
+                await setDoc(doc(db, "jaimiesdice_players", `${roomCode}_${me.uid}`), { score: projected }, { merge: true });
+                await updateDoc(doc(db, "jaimiesdice_rooms", roomCode), {
+                  lastRoll: roll,
+                  rollId: Date.now(),
+                  turnPoints: 0,
+                  status: "finished",
+                  winnerId: me.uid,
+                  winnerName: pName,
+                  lastMessage: `🏆 ${pName} rolled a ${roll} and hit ${projected} pts to win!`,
+                  updatedAt: serverTimestamp()
+                });
+              } else {
+
               await updateDoc(doc(db, "jaimiesdice_rooms", roomCode), {
                 lastRoll: roll, rollId: Date.now(),
                 turnPoints: newTurnPts,
                 lastMessage: `${pName} rolled a ${roll}! Turn total is now ${newTurnPts}.`,
                 updatedAt: serverTimestamp()
+              }
+
               });
             }
           }
@@ -668,9 +686,60 @@
         render();
       }
     });
+    async function jaimiesResumeSync() {
+      if (document.visibilityState === "hidden" || !roomCode) return;
+      try {
+        const rSnap = await getDoc(doc(db, "jaimiesdice_rooms", roomCode));
+        if (rSnap.exists()) {
+          roomData = rSnap.data();
+          render();
+        }
+        const pSnap = await getDocs(query(collection(db, "jaimiesdice_players"), where("roomCode", "==", roomCode)));
+        players = pSnap.docs.map((d) => d.data());
+        render();
+      } catch {}
+    }
+    document.addEventListener("visibilitychange", jaimiesResumeSync);
+    window.addEventListener("pageshow", jaimiesResumeSync);
+    window.addEventListener("online", jaimiesResumeSync);
+
   </script>
 
-  <script src="games-menu.js?v=10"></script>
-  <script type="module" src="arcade-auth.js?v=3"></script>
+  <script src="games-menu.js?v=10">
+    async function jaimiesResumeSync() {
+      if (document.visibilityState === "hidden" || !roomCode) return;
+      try {
+        const rSnap = await getDoc(doc(db, "jaimiesdice_rooms", roomCode));
+        if (rSnap.exists()) {
+          roomData = rSnap.data();
+          render();
+        }
+        const pSnap = await getDocs(query(collection(db, "jaimiesdice_players"), where("roomCode", "==", roomCode)));
+        players = pSnap.docs.map((d) => d.data());
+        render();
+      } catch {}
+    }
+    document.addEventListener("visibilitychange", jaimiesResumeSync);
+    window.addEventListener("pageshow", jaimiesResumeSync);
+    window.addEventListener("online", jaimiesResumeSync);
+</script>
+  <script type="module" src="arcade-auth.js?v=3">
+    async function jaimiesResumeSync() {
+      if (document.visibilityState === "hidden" || !roomCode) return;
+      try {
+        const rSnap = await getDoc(doc(db, "jaimiesdice_rooms", roomCode));
+        if (rSnap.exists()) {
+          roomData = rSnap.data();
+          render();
+        }
+        const pSnap = await getDocs(query(collection(db, "jaimiesdice_players"), where("roomCode", "==", roomCode)));
+        players = pSnap.docs.map((d) => d.data());
+        render();
+      } catch {}
+    }
+    document.addEventListener("visibilitychange", jaimiesResumeSync);
+    window.addEventListener("pageshow", jaimiesResumeSync);
+    window.addEventListener("online", jaimiesResumeSync);
+</script>
 </body>
 </html>
