@@ -1354,6 +1354,20 @@
     }
 
     ensureAuth().catch(() => {});
+  
+    let __lastResumeAt = 0;
+    function arcadeResumeReattach() {
+      if (document.visibilityState === "hidden") return;
+      const now = Date.now();
+      if (now - __lastResumeAt < 1500) return;
+      __lastResumeAt = now;
+      if (typeof currentGameCode !== "undefined" && currentGameCode && typeof enterRoom === "function") {
+        try { enterRoom(currentGameCode); } catch {}
+      }
+    }
+    document.addEventListener("visibilitychange", arcadeResumeReattach);
+    window.addEventListener("pageshow", arcadeResumeReattach);
+    window.addEventListener("online", arcadeResumeReattach);
   </script>
 
   <script src="games-menu.js?v=10"></script>
