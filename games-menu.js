@@ -29,16 +29,6 @@ window.PARTY_GAMES = [
     desc: "Guess the price — closest without going over wins! First to 3."
   },
   {
-    name: "CrimeDoku",
-    file: "crimedoku.html",
-    icon: "assets/crimedoku-icon.png",
-    players: "1+ Players",
-    desc: "Randomized 6×6 Murder Sudoku with unique solutions, dynamic clues, pencil notes, and live rooms."
-  ,
-    comingSoon: true,
-    disabled: true
-  },
-  {
     name: "CritterDoku",
     file: "critterdoku.html",
     icon: "🦊",
